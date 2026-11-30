@@ -52,6 +52,7 @@ export interface Agreement {
   auditTrail: AuditEvent[];
   witnessRequired?: boolean;
   witnessName?: string;
+  fields?: TemplateField[];
 }
 
 export interface Receipt {
@@ -102,18 +103,20 @@ export interface PricingPlan {
 
 export interface TemplateField {
   id: string;
-  type: 'Text' | 'Date' | 'Dropdown' | 'Checkbox' | 'File upload' | 'Signature' | 'Initials' | 'Witness' | 'Payment details' | 'Thumb Impression';
+  type: 'Text' | 'Text Input' | 'Full Name' | 'Company Name' | 'Date' | 'Dropdown' | 'Checkbox' | 'File upload' | 'Signature' | 'Initials' | 'Witness' | 'Payment details' | 'Thumb Impression';
   label: string;
   placeholder?: string;
   required: boolean;
   signingMethod?: 'Basic electronic (drawn)' | 'OTP verified' | 'Aadhaar eSign' | 'DSC';
   value?: string;
+  checked?: boolean;
   page?: number;
   x?: number; // Normalized 0..100 percentage from left edge of page
   y?: number; // Normalized 0..100 percentage from top edge of page
   width?: number; // Normalized percentage width
   height?: number; // Normalized percentage height
   assignedRole?: 'Recipient' | 'Witness' | 'Sender';
+  assignedRecipientEmail?: string;
 }
 
 export interface TemplateVersionSummary {

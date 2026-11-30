@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { UserPlus, Edit3, Mail, Clock, RefreshCw } from 'lucide-react';
+import { UserPlus, Edit3, Mail, Clock, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { TeamMember } from '../../types';
@@ -23,7 +23,13 @@ interface InvitationRow {
 const DEPARTMENTS = ['HR', 'Legal', 'Ops', 'Sales', 'Executive', 'Finance', 'General'];
 
 export const TeamRolesView: React.FC = () => {
-  const { teamMembers, setTeamMembers, addToast } = useApp();
+  const { teamMembers, setTeamMembers, addToast, entitlements, setActiveView, currentRole } = useApp();
+
+  const isPlatformOwner = currentRole === 'platform_owner' || currentRole === 'super_admin';
+  const hasSeatLimit = !isPlatformOwner && !entitlements?.exempt_from_quotas && entitlements?.max_users !== -1 && Boolean(entitlements?.max_users);
+  const seatLimit = entitlements?.max_users ?? -1;
+  const usedSeats = (entitlements?.active_users ?? teamMembers.length) + (entitlements?.pending_invitations ?? 0);
+  const isSeatLimitReached = hasSeatLimit && seatLimit > 0 && usedSeats >= seatLimit;
 
   const [roles, setRoles] = useState<RoleOption[]>([]);
   const [invitations, setInvitations] = useState<InvitationRow[]>([]);
@@ -200,9 +206,16 @@ export const TeamRolesView: React.FC = () => {
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-            Team & Roles
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+              Team &amp; Roles
+            </h2>
+            {hasSeatLimit && (
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full">
+                {usedSeats} / {seatLimit} seats used
+              </span>
+            )}
+          </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Invite employees, assign workspace roles, and manage active access
           </p>
@@ -228,6 +241,27 @@ export const TeamRolesView: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {isSeatLimitReached && (
+        <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-start gap-2.5 text-amber-800 dark:text-amber-200">
+            <AlertTriangle size={16} className="shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+            <div>
+              <strong className="font-semibold">Team member seat limit reached ({usedSeats}/{seatLimit}).</strong>
+              <div className="text-amber-700 dark:text-amber-300">
+                Your company subscription allows up to {seatLimit} team members. Upgrade your plan to invite more team members.
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveView('subscription')}
+            className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-brand-600 text-white font-medium hover:bg-brand-700 transition-colors shrink-0 shadow-subtle"
+          >
+            Upgrade Plan
+          </button>
+        </div>
+      )}
 
       {/* Team Members Table */}
       <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden">

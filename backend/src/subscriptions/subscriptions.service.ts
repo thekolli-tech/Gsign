@@ -1,11 +1,15 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException, Optional } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { ActivateManualSubscriptionDto } from './dto/activate-manual.dto';
 import { UpdateSubscriptionPlanDto } from './dto/update-plan.dto';
+import { EntitlementService, resolvePlanFeatures } from './entitlement.service';
 
 @Injectable()
 export class SubscriptionsService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() private readonly entitlementService?: EntitlementService,
+  ) {}
 
   /**
    * Get all active paid subscription plans (Public)
@@ -257,9 +261,27 @@ export class SubscriptionsService {
     }
 
     const sub = res.rows[0];
+    const now = new Date();
+    let effectiveStatus = String(sub.status || 'NONE').toUpperCase();
+    const periodEnd = sub.current_period_end ? new Date(sub.current_period_end) : null;
+    if (effectiveStatus === 'ACTIVE' && periodEnd && periodEnd <= now) {
+      effectiveStatus = 'EXPIRED';
+      await this.db.executeWithTenantContext(tenantId, async (client) => {
+        await client.query(
+          `UPDATE tenant_subscriptions SET status = 'EXPIRED', updated_at = NOW() WHERE id = $1`,
+          [sub.id],
+        );
+      });
+    }
     return {
       has_subscription: true,
       ...sub,
+      status: effectiveStatus,
+      is_expired: effectiveStatus === 'EXPIRED',
+      can_access_paid_services:
+        effectiveStatus === 'ACTIVE' ||
+        (effectiveStatus === 'CANCELLED' && Boolean(periodEnd && periodEnd > now)),
+      entitlement_features: resolvePlanFeatures(sub.plan_slug),
     };
   }
 
@@ -373,6 +395,23 @@ export class SubscriptionsService {
       }
 
       const sub = subRes.rows[0];
+      const now = new Date();
+      let effectiveStatus = String(sub.status || 'NONE').toUpperCase();
+      const periodEndTime = sub.current_period_end ? new Date(sub.current_period_end) : null;
+      if (effectiveStatus === 'ACTIVE' && periodEndTime && periodEndTime <= now) {
+        effectiveStatus = 'EXPIRED';
+        await client.query(
+          `UPDATE tenant_subscriptions SET status = 'EXPIRED', updated_at = NOW() WHERE id = $1`,
+          [sub.id],
+        );
+      }
+      const isExpired =
+        effectiveStatus === 'EXPIRED' ||
+        (effectiveStatus === 'CANCELLED' && Boolean(periodEndTime && periodEndTime <= now));
+      const canAccess =
+        effectiveStatus === 'ACTIVE' ||
+        (effectiveStatus === 'CANCELLED' && Boolean(periodEndTime && periodEndTime > now));
+
       const maxAgreements = Number(sub.max_agreements_per_month);
       const maxUsers = Number(sub.max_users);
 
@@ -380,11 +419,15 @@ export class SubscriptionsService {
         has_subscription: true,
         plan_name: sub.plan_name,
         plan_slug: sub.plan_slug,
-        status: sub.status,
+        status: effectiveStatus,
         billing_cycle: sub.billing_cycle,
         current_period_start: sub.current_period_start,
         current_period_end: sub.current_period_end,
         grace_period_end: sub.grace_period_end,
+        can_access_paid_services: canAccess,
+        is_expired: isExpired,
+        features: canAccess ? resolvePlanFeatures(sub.plan_slug) : {},
+        users_over_limit: maxUsers !== -1 && activeUsers > maxUsers,
         period_start: periodStart,
         period_end: periodEnd,
         agreements_created: agreementsCreated,

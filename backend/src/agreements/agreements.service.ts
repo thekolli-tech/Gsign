@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   HttpException,
   HttpStatus,
@@ -198,22 +199,39 @@ export class AgreementsService {
 
       if (!user?.isPlatformOwner) {
         const subRes = await client.query(
-          `SELECT sp.name AS plan_name, sp.max_agreements_per_month
+          `SELECT ts.id, sp.name AS plan_name, sp.max_agreements_per_month, ts.status, ts.current_period_end
            FROM tenant_subscriptions ts
            JOIN subscription_plans sp ON sp.id = ts.plan_id
            WHERE ts.tenant_id = $1::uuid
-             AND (
-               (UPPER(ts.status) IN ('ACTIVE', 'TRIALING') AND (ts.current_period_end IS NULL OR ts.current_period_end >= NOW() OR (ts.grace_period_end IS NOT NULL AND ts.grace_period_end > NOW())))
-               OR (UPPER(ts.status) = 'PAST_DUE' AND ts.grace_period_end IS NOT NULL AND ts.grace_period_end > NOW())
-             )
            ORDER BY ts.updated_at DESC NULLS LAST, ts.created_at DESC
            LIMIT 1`,
           [tenantId],
         );
-        const activeSub = subRes.rows[0];
-        if (!activeSub) {
+        const subRow = subRes.rows[0];
+        if (!subRow) {
           throw new ForbiddenException('An active subscription plan is required to create agreements.');
         }
+        if (
+          String(subRow.status).toUpperCase() === 'ACTIVE' &&
+          subRow.current_period_end &&
+          new Date(subRow.current_period_end) <= new Date()
+        ) {
+          await client.query(
+            `UPDATE tenant_subscriptions SET status = 'EXPIRED', updated_at = NOW() WHERE id = $1::uuid`,
+            [subRow.id],
+          );
+          throw new ForbiddenException({
+            message: 'Paid workspace access blocked: Your company subscription has expired. Please renew your subscription.',
+            error_code: 'SUBSCRIPTION_EXPIRED',
+          });
+        }
+        if (String(subRow.status).toUpperCase() !== 'ACTIVE') {
+          throw new ForbiddenException({
+            message: 'An active subscription plan is required to create agreements.',
+            error_code: String(subRow.status).toUpperCase() === 'EXPIRED' ? 'SUBSCRIPTION_EXPIRED' : 'SUBSCRIPTION_INACTIVE',
+          });
+        }
+        const activeSub = subRow;
 
         await client.query(
           `INSERT INTO usage_records (tenant_id, period_start, period_end)
@@ -248,9 +266,12 @@ export class AgreementsService {
         );
         const maxAgreements = Number(activeSub.max_agreements_per_month);
         if (maxAgreements !== -1 && usedAgreements >= maxAgreements) {
-          throw new ForbiddenException(
-            `Monthly agreement limit (${maxAgreements}) reached for the ${activeSub.plan_name} plan. Please upgrade your subscription to create more agreements.`,
-          );
+          throw new ConflictException({
+            message: `Monthly agreement limit (${maxAgreements}) reached for the ${activeSub.plan_name} plan. Please upgrade your subscription to create more agreements.`,
+            error_code: 'DOCUMENT_QUOTA_EXCEEDED',
+            limit: maxAgreements,
+            used: usedAgreements,
+          });
         }
       }
 

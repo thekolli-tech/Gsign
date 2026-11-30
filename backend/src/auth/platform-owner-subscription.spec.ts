@@ -415,9 +415,10 @@ describe('Final Access-Control, Platform Owner & Subscription Model Tests', () =
   it('Requirement 15: Owner bootstrap is idempotent and does not overwrite an existing owner password', async () => {
     // 1. Fetch current owner password hash
     const currentOwner = await db.query(
-      `SELECT password_hash FROM users WHERE email = ownerEmail;`
+      `SELECT password_hash FROM users WHERE email = $1;`,
+      [ownerEmail],
     );
-    const originalHash = currentOwner.rows[0].password_hash;
+    expect(currentOwner.rows[0].password_hash).toBeDefined();
 
     // 2. Change Platform Owner password
     const newPassword = 'NewOwnerPassword#2026!';
@@ -436,9 +437,6 @@ describe('Final Access-Control, Platform Owner & Subscription Model Tests', () =
     expect(newLogin.session).toBeDefined();
 
     // 4. Simulate rerunning the bootstrap process (seed.ts logic)
-    const ownerEmail = ownerEmail;
-    const ownerPassword = ownerPassword;
-
     const checkOwner = await db.query('SELECT id, password_hash FROM users WHERE email = $1', [ownerEmail]);
     expect(checkOwner.rows.length).toBe(1);
 

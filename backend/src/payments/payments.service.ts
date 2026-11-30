@@ -2,11 +2,13 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  BadGatewayException,
   ForbiddenException,
   ConflictException,
   HttpException,
   HttpStatus,
   Optional,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
@@ -17,11 +19,18 @@ import { AcknowledgeReceiptDto, CreateReceiptDto } from './dto/receipt.dto';
 import {
   CheckoutStatusDto,
   InitiateCheckoutDto,
+  InitiateTenantSubscriptionCheckoutDto,
   PaymentState,
   PaymentWebhookConfirmDto,
   TransitionCheckoutDto,
+  VerifyRazorpayCheckoutDto,
+  VerifyTenantRazorpayCheckoutDto,
 } from './dto/checkout.dto';
-import { resolvePaymentProviderAdapter } from './payment-provider.adapter';
+import {
+  RazorpayPaymentAdapter,
+  getRazorpayKeyMode,
+  resolvePaymentProviderAdapter,
+} from './payment-provider.adapter';
 import { verifyCheckoutAccessToken } from './checkout-token.util';
 import * as crypto from 'crypto';
 
@@ -30,7 +39,8 @@ export const PAYMENT_STATE_TRANSITIONS: Record<PaymentState, PaymentState[]> = {
   PAYMENT_PROCESSING: ['PAYMENT_FAILED', 'PAYMENT_CANCELLED', 'PAYMENT_COMPLETED'],
   PAYMENT_FAILED: ['PAYMENT_PENDING', 'PAYMENT_PROCESSING', 'PAYMENT_CANCELLED'],
   PAYMENT_CANCELLED: ['PAYMENT_PENDING'],
-  PAYMENT_COMPLETED: [],
+  PAYMENT_COMPLETED: ['PAYMENT_REFUNDED'],
+  PAYMENT_REFUNDED: [],
 };
 
 @Injectable()
@@ -417,24 +427,57 @@ export class PaymentsService {
     });
   }
 
-  private async enforceCheckoutRateLimit(ip: string): Promise<void> {
-    if (!this.redis) return;
+  private async enforceIpRateLimit(
+    prefix: string,
+    ip: string,
+    maxRequests: number,
+    tooManyMessage: string,
+  ): Promise<void> {
+    const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+    if (!this.redis) {
+      if (isProd) {
+        throw new ServiceUnavailableException(
+          'Rate-limiting service is temporarily unavailable. Please try again shortly.',
+        );
+      }
+      return;
+    }
     const safeIp = (ip || 'unknown').replace(/[^a-zA-Z0-9.:_-]/g, '');
-    const key = `checkout_init:rl:${safeIp}`;
+    const key = `${prefix}:${safeIp}`;
     try {
       const count = await this.redis.incr(key);
       if (count === 1) {
         await this.redis.expire(key, 900);
       }
-      if (count > 10) {
-        throw new HttpException(
-          'Too many checkout initiation attempts. Please wait 15 minutes before trying again.',
-          HttpStatus.TOO_MANY_REQUESTS,
-        );
+      if (count > maxRequests) {
+        throw new HttpException(tooManyMessage, HttpStatus.TOO_MANY_REQUESTS);
       }
     } catch (err) {
       if (err instanceof HttpException) throw err;
+      if (isProd) {
+        throw new ServiceUnavailableException(
+          'Rate-limiting service is temporarily unavailable. Please try again shortly.',
+        );
+      }
     }
+  }
+
+  private async enforceCheckoutRateLimit(ip: string): Promise<void> {
+    await this.enforceIpRateLimit(
+      'checkout_init:rl',
+      ip,
+      10,
+      'Too many checkout initiation attempts. Please wait 15 minutes before trying again.',
+    );
+  }
+
+  private async enforceCheckoutVerifyRateLimit(ip: string): Promise<void> {
+    await this.enforceIpRateLimit(
+      'checkout_verify:rl',
+      ip,
+      20,
+      'Too many payment verification attempts. Please wait before trying again.',
+    );
   }
 
   private assertValidPaymentTransition(from: string, to: PaymentState): void {
@@ -502,46 +545,66 @@ export class PaymentsService {
         throw new BadRequestException('Selected subscription plan is not active or not eligible for self-serve checkout.');
       }
 
-      // 3. Idempotency check (explicit idempotency_key or existing active PAYMENT_PENDING/PAYMENT_PROCESSING checkout)
+      // 3. Resolve payment adapter before checking pending replays
+      const adapter = resolvePaymentProviderAdapter();
+
+      // 4. Idempotency check (explicit idempotency_key or existing active PAYMENT_PENDING/PAYMENT_PROCESSING checkout for same provider)
       if (dto.idempotency_key?.trim()) {
         const idemRes = await client.query(
-          `SELECT id, checkout_reference, status, amount, currency, provider, provider_transaction_id, metadata
-           FROM payments
-           WHERE idempotency_key = $1
-             AND registration_id = $2::uuid
+          `SELECT p.id, p.checkout_reference, p.status, p.amount, p.currency, p.provider, p.provider_transaction_id, p.metadata,
+                  ts.status AS subscription_status
+           FROM payments p
+           LEFT JOIN tenant_subscriptions ts ON ts.tenant_id = p.tenant_id
+           WHERE p.idempotency_key = $1
+             AND p.registration_id = $2::uuid
+             AND p.provider = $3
            LIMIT 1`,
-          [dto.idempotency_key.trim(), reg.id],
+          [dto.idempotency_key.trim(), reg.id, adapter.providerName],
         );
         if (idemRes.rows.length > 0) {
           const existing = idemRes.rows[0];
           const meta = existing.metadata || {};
-          return {
-            success: true,
-            idempotent_replay: true,
-            payment_id: existing.id,
-            checkout_reference: existing.checkout_reference,
-            status: existing.status,
-            amount: Number(existing.amount),
-            currency: existing.currency,
-            billing_cycle: meta.billing_cycle || dto.billing_cycle,
-            plan_name: meta.plan_name || plan.name,
-            provider: existing.provider,
-            mode: meta.mode || (existing.provider === 'SIMULATED' ? 'simulated_dev' : 'manual_pending'),
-            is_simulated: existing.provider === 'SIMULATED',
-            subscription_status: 'PAYMENT_PENDING',
-          };
+          const samePlanAndCycle =
+            (!meta.plan_id || meta.plan_id === plan.id) &&
+            (!meta.billing_cycle || meta.billing_cycle === dto.billing_cycle);
+          if (samePlanAndCycle && (existing.provider !== 'RAZORPAY' || meta.razorpay_order_id)) {
+            return {
+              success: true,
+              idempotent_replay: true,
+              payment_id: existing.id,
+              checkout_reference: existing.checkout_reference,
+              status: existing.status,
+              amount: Number(existing.amount),
+              currency: existing.currency,
+              billing_cycle: meta.billing_cycle || dto.billing_cycle,
+              plan_name: meta.plan_name || plan.name,
+              provider: existing.provider,
+              mode: meta.mode || (existing.provider === 'SIMULATED' ? 'simulated_dev' : 'manual_pending'),
+              is_simulated: existing.provider === 'SIMULATED',
+              gateway_order_id: meta.razorpay_order_id || undefined,
+              gateway_key_id: existing.provider === 'RAZORPAY' ? process.env.RAZORPAY_KEY_ID?.trim() : undefined,
+              gateway_mode: existing.provider === 'RAZORPAY' ? (meta.gateway_mode || getRazorpayKeyMode()) : undefined,
+              subscription_status: existing.subscription_status || 'PAYMENT_PENDING',
+            };
+          }
         }
       }
 
       const activePendingRes = await client.query(
-        `SELECT id, checkout_reference, status, amount, currency, provider, metadata
-         FROM payments
-         WHERE registration_id = $1::uuid
-           AND status IN ('PAYMENT_PENDING', 'PAYMENT_PROCESSING')
-           AND amount = $2
-         ORDER BY created_at DESC
+        `SELECT p.id, p.checkout_reference, p.status, p.amount, p.currency, p.provider, p.metadata,
+                ts.status AS subscription_status
+         FROM payments p
+         LEFT JOIN tenant_subscriptions ts ON ts.tenant_id = p.tenant_id
+         WHERE p.registration_id = $1::uuid
+           AND p.status IN ('PAYMENT_PENDING', 'PAYMENT_PROCESSING')
+           AND p.amount = $2
+           AND p.provider = $3
+           AND COALESCE(p.metadata->>'plan_id', '') = $4
+           AND COALESCE(p.metadata->>'billing_cycle', '') = $5
+           AND ($3 <> 'RAZORPAY' OR COALESCE(p.metadata->>'razorpay_order_id', '') <> '')
+         ORDER BY p.created_at DESC
          LIMIT 1`,
-        [reg.id, serverAmount],
+        [reg.id, serverAmount, adapter.providerName, plan.id, dto.billing_cycle],
       );
       if (activePendingRes.rows.length > 0) {
         const existing = activePendingRes.rows[0];
@@ -559,11 +622,14 @@ export class PaymentsService {
           provider: existing.provider,
           mode: meta.mode || (existing.provider === 'SIMULATED' ? 'simulated_dev' : 'manual_pending'),
           is_simulated: existing.provider === 'SIMULATED',
-          subscription_status: 'PAYMENT_PENDING',
+          gateway_order_id: meta.razorpay_order_id || undefined,
+          gateway_key_id: existing.provider === 'RAZORPAY' ? process.env.RAZORPAY_KEY_ID?.trim() : undefined,
+          gateway_mode: existing.provider === 'RAZORPAY' ? (meta.gateway_mode || getRazorpayKeyMode()) : undefined,
+          subscription_status: existing.subscription_status || 'PAYMENT_PENDING',
         };
       }
 
-      // 4. Resolve payment adapter and create PAYMENT_PENDING record (NEVER activate subscription here)
+      // 5. Create gateway order & PAYMENT_PENDING record (NEVER activate subscription here)
       const subRes = await client.query(
         `SELECT id FROM tenant_subscriptions WHERE tenant_id = $1::uuid LIMIT 1`,
         [reg.tenant_id],
@@ -571,7 +637,6 @@ export class PaymentsService {
       const subscriptionId = subRes.rows[0]?.id || null;
 
       const checkoutReference = `CHK-${new Date().getFullYear()}-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
-      const adapter = resolvePaymentProviderAdapter();
       const sessionInit = await adapter.createCheckoutSession({
         checkoutReference,
         amountInr: serverAmount,
@@ -605,6 +670,8 @@ export class PaymentsService {
             billing_cycle: dto.billing_cycle,
             mode: sessionInit.mode,
             is_simulated: sessionInit.isSimulated,
+            razorpay_order_id: sessionInit.gatewayOrderId || null,
+            gateway_mode: sessionInit.gatewayMode || null,
           }),
         ],
       );
@@ -640,6 +707,9 @@ export class PaymentsService {
         mode: sessionInit.mode,
         is_simulated: sessionInit.isSimulated,
         checkout_url: sessionInit.checkoutUrl,
+        gateway_order_id: sessionInit.gatewayOrderId,
+        gateway_key_id: sessionInit.gatewayKeyId,
+        gateway_mode: sessionInit.gatewayMode,
         subscription_status: 'PAYMENT_PENDING',
       };
     });
@@ -735,6 +805,783 @@ export class PaymentsService {
         [row.id, dto.status, JSON.stringify({ transition_reason: dto.reason || null })],
       );
       return upd.rows[0];
+    });
+  }
+
+  private async completeVerifiedPaymentInTx(
+    client: any,
+    payment: any,
+    params: {
+      checkoutReference: string;
+      providerTransactionId: string;
+      actorEmail: string;
+      auditAction: string;
+      auditReason: string;
+      extraMetadata?: Record<string, any>;
+    },
+  ) {
+    if (payment.status === 'PAYMENT_COMPLETED' || payment.status === 'COMPLETED') {
+      return {
+        success: true,
+        already_completed: true,
+        checkout_reference: params.checkoutReference,
+        status: payment.status,
+      };
+    }
+
+    const txReplayRes = await client.query(
+      `SELECT id FROM payments
+       WHERE provider_transaction_id = $1
+         AND id <> $2::uuid
+         AND status IN ('PAYMENT_COMPLETED', 'COMPLETED')
+       LIMIT 1`,
+      [params.providerTransactionId.trim(), payment.id],
+    );
+    if (txReplayRes.rows.length > 0) {
+      throw new ConflictException('Provider transaction ID has already been applied to another payment.');
+    }
+
+    const contactRes = await client.query(
+      `SELECT t.name AS company_name,
+              COALESCE(cr.admin_email, t.contact_email) AS recipient_email,
+              COALESCE(cr.admin_full_name, t.name) AS recipient_name
+       FROM tenants t
+       LEFT JOIN company_registrations cr ON cr.id = $2
+       WHERE t.id = $1::uuid
+       LIMIT 1`,
+      [payment.tenant_id, payment.registration_id || null],
+    );
+    const contact = contactRes.rows[0];
+    const planName = payment.metadata?.plan_name || 'GSIGN Subscription';
+    const billingCycle = payment.metadata?.billing_cycle === 'annual' ? 'annual' : 'monthly';
+    const durationMonths = billingCycle === 'annual' ? 12 : 1;
+    const invoiceNum = `INV-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+
+    try {
+      await client.query(
+        `UPDATE payments
+         SET status = 'PAYMENT_COMPLETED',
+             provider_transaction_id = $2,
+             metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb,
+             verified_at = NOW()
+         WHERE id = $1::uuid`,
+        [payment.id, params.providerTransactionId.trim(), JSON.stringify(params.extraMetadata || {})],
+      );
+    } catch (err: any) {
+      if (err?.code === '23505') {
+        throw new ConflictException('Provider transaction ID has already been applied to another payment.');
+      }
+      throw err;
+    }
+
+    if (payment.subscription_id) {
+      const targetPlanId = payment.metadata?.plan_id || null;
+      await client.query(
+        `UPDATE tenant_subscriptions
+         SET status = 'ACTIVE',
+             plan_id = COALESCE($3::uuid, plan_id),
+             billing_cycle = COALESCE($4, billing_cycle),
+             current_period_start = NOW(),
+             current_period_end = NOW() + ($2 || ' months')::interval,
+             grace_period_end = NULL,
+             updated_at = NOW()
+         WHERE id = $1::uuid`,
+        [payment.subscription_id, durationMonths.toString(), targetPlanId, billingCycle],
+      );
+    }
+
+    await client.query(
+      `UPDATE tenants SET status = 'Active', updated_at = NOW() WHERE id = $1::uuid`,
+      [payment.tenant_id],
+    );
+
+    if (payment.registration_id) {
+      await client.query(
+        `UPDATE company_registrations SET status = 'COMPLETED', updated_at = NOW() WHERE id = $1::uuid`,
+        [payment.registration_id],
+      );
+    }
+
+    const taxAmount = Number(payment.amount) * 0.18;
+    const totalAmount = Number(payment.amount) + taxAmount;
+    await client.query(
+      `INSERT INTO invoices (tenant_id, payment_id, invoice_number, amount, tax_amount, total_amount, status)
+       VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, 'PAID')`,
+      [payment.tenant_id, payment.id, invoiceNum, payment.amount, taxAmount, totalAmount],
+    );
+
+    await client.query(
+      `INSERT INTO audit_logs (actor_email, actor_role, action, target_type, target_id, tenant_id, reason, metadata)
+       VALUES ($1, 'SYSTEM', $2, 'PAYMENT', $3, $4::uuid, $5, $6::jsonb)`,
+      [
+        params.actorEmail,
+        params.auditAction,
+        payment.id,
+        payment.tenant_id,
+        params.auditReason,
+        JSON.stringify({
+          checkout_reference: params.checkoutReference,
+          provider_transaction_id: params.providerTransactionId,
+          invoice_number: invoiceNum,
+        }),
+      ],
+    );
+
+    if (this.emailService && contact?.recipient_email) {
+      await this.emailService
+        .sendNotification({
+          template: 'payment_confirmation',
+          to: contact.recipient_email,
+          tenantId: payment.tenant_id,
+          idempotencyKey: `pay_ok:${params.checkoutReference}`,
+          payload: {
+            recipientName: contact.recipient_name || 'Customer',
+            companyName: contact.company_name || 'Your Company',
+            planName,
+            amountInr: Number(payment.amount),
+            checkoutReference: params.checkoutReference,
+          },
+          safeMetadata: { checkout_reference: params.checkoutReference, invoice_number: invoiceNum },
+        })
+        .catch(() => {});
+    }
+
+    return {
+      success: true,
+      already_completed: false,
+      checkout_reference: params.checkoutReference,
+      status: 'PAYMENT_COMPLETED',
+      invoice_number: invoiceNum,
+    };
+  }
+
+  async verifyRazorpayCheckout(dto: VerifyRazorpayCheckoutDto, ip?: string) {
+    await this.enforceCheckoutVerifyRateLimit(ip || 'unknown');
+    const normalizedEmail = dto.admin_email.trim().toLowerCase();
+    try {
+      verifyCheckoutAccessToken(dto.checkout_access_token, undefined, normalizedEmail);
+    } catch (err: any) {
+      throw new ForbiddenException(err?.message || 'Invalid or expired checkout access token.');
+    }
+
+    const razorpay = new RazorpayPaymentAdapter();
+    if (
+      !razorpay.verifyCheckoutSignature({
+        orderId: dto.razorpay_order_id,
+        paymentId: dto.razorpay_payment_id,
+        signature: dto.razorpay_signature,
+      })
+    ) {
+      throw new UnauthorizedException('Invalid Razorpay checkout payment signature.');
+    }
+
+    const cleanRef = dto.checkout_reference.trim();
+    const cleanOrderId = dto.razorpay_order_id.trim();
+    const cleanPaymentId = dto.razorpay_payment_id.trim();
+
+    // 1. Read-only pre-check outside any transaction / FOR UPDATE lock
+    const preCheck = await this.db.executeAsSuperAdmin(async (client) => {
+      const payRes = await client.query(
+        `SELECT p.id, p.tenant_id, p.subscription_id, p.registration_id, p.checkout_reference,
+                p.amount, p.currency, p.provider, p.provider_transaction_id, p.status, p.metadata,
+                cr.admin_email, cr.business_email
+         FROM payments p
+         JOIN company_registrations cr ON cr.id = p.registration_id
+         WHERE p.checkout_reference = $1
+         LIMIT 1`,
+        [cleanRef],
+      );
+      if (payRes.rows.length === 0) {
+        throw new NotFoundException('Checkout reference not found.');
+      }
+      const row = payRes.rows[0];
+      try {
+        verifyCheckoutAccessToken(dto.checkout_access_token, row.registration_id, normalizedEmail);
+      } catch (err: any) {
+        throw new ForbiddenException(err?.message || 'Not authorized to verify this checkout.');
+      }
+      if (
+        normalizedEmail !== String(row.admin_email || '').toLowerCase() &&
+        normalizedEmail !== String(row.business_email || '').toLowerCase()
+      ) {
+        throw new ForbiddenException('Not authorized to verify this checkout.');
+      }
+      if (row.provider !== 'RAZORPAY') {
+        throw new BadRequestException('Checkout record is not a Razorpay payment.');
+      }
+      const expectedOrderId = row.metadata?.razorpay_order_id || row.provider_transaction_id;
+      if (!expectedOrderId || expectedOrderId !== cleanOrderId) {
+        throw new BadRequestException('Razorpay order ID mismatch.');
+      }
+      const txReplayRes = await client.query(
+        `SELECT id FROM payments
+         WHERE provider_transaction_id = $1
+           AND id <> $2::uuid
+           AND status IN ('PAYMENT_COMPLETED', 'COMPLETED', 'PAYMENT_REFUNDED')
+         LIMIT 1`,
+        [cleanPaymentId, row.id],
+      );
+      if (txReplayRes.rows.length > 0) {
+        throw new ConflictException('Razorpay payment ID has already been applied to another transaction.');
+      }
+      return { row, expectedOrderId };
+    });
+
+    if (preCheck.row.status === 'PAYMENT_COMPLETED' || preCheck.row.status === 'COMPLETED') {
+      return {
+        success: true,
+        already_completed: true,
+        checkout_reference: preCheck.row.checkout_reference,
+        status: preCheck.row.status,
+      };
+    }
+
+    // 2. External Razorpay Payments API call strictly OUTSIDE DB transaction & FOR UPDATE lock
+    let rzpPayment: Awaited<ReturnType<RazorpayPaymentAdapter['fetchPaymentDetails']>>;
+    try {
+      rzpPayment = await razorpay.fetchPaymentDetails(cleanPaymentId);
+    } catch (err: any) {
+      throw new BadGatewayException(
+        err?.message || 'Unable to verify payment status with Razorpay API. Please retry or await webhook.',
+      );
+    }
+
+    const expectedPaise = Math.round(Number(preCheck.row.amount) * 100);
+    if (rzpPayment.order_id !== preCheck.expectedOrderId) {
+      throw new BadRequestException('Razorpay payment does not belong to the expected order.');
+    }
+    if (Number(rzpPayment.amount) !== expectedPaise) {
+      throw new BadRequestException('Razorpay payment amount mismatch.');
+    }
+    if (String(rzpPayment.currency || '').toUpperCase() !== 'INR') {
+      throw new BadRequestException('Razorpay payment currency mismatch.');
+    }
+    if (rzpPayment.status !== 'authorized' && rzpPayment.status !== 'captured') {
+      throw new BadRequestException(
+        `Razorpay payment is not captured (current status: ${rzpPayment.status || 'unknown'}).`,
+      );
+    }
+
+    // 3. Acquire FOR UPDATE lock, re-read & revalidate state before activation
+    return this.db.executeAsSuperAdmin(async (client) => {
+      const payRes = await client.query(
+        `SELECT p.id, p.tenant_id, p.subscription_id, p.registration_id, p.checkout_reference,
+                p.amount, p.currency, p.provider, p.provider_transaction_id, p.status, p.metadata,
+                cr.admin_email, cr.business_email
+         FROM payments p
+         JOIN company_registrations cr ON cr.id = p.registration_id
+         WHERE p.checkout_reference = $1
+         FOR UPDATE`,
+        [cleanRef],
+      );
+      if (payRes.rows.length === 0) {
+        throw new NotFoundException('Checkout reference not found.');
+      }
+      const payment = payRes.rows[0];
+
+      // Safe race handling: webhook or concurrent request completed while Payments API was in flight
+      if (payment.status === 'PAYMENT_COMPLETED' || payment.status === 'COMPLETED') {
+        return {
+          success: true,
+          already_completed: true,
+          checkout_reference: payment.checkout_reference,
+          status: payment.status,
+        };
+      }
+
+      const lockedExpectedOrderId = payment.metadata?.razorpay_order_id || payment.provider_transaction_id;
+      if (!lockedExpectedOrderId || lockedExpectedOrderId !== cleanOrderId) {
+        throw new BadRequestException('Razorpay order ID mismatch.');
+      }
+
+      const txReplayRes = await client.query(
+        `SELECT id FROM payments
+         WHERE provider_transaction_id = $1
+           AND id <> $2::uuid
+           AND status IN ('PAYMENT_COMPLETED', 'COMPLETED', 'PAYMENT_REFUNDED')
+         LIMIT 1`,
+        [cleanPaymentId, payment.id],
+      );
+      if (txReplayRes.rows.length > 0) {
+        throw new ConflictException('Razorpay payment ID has already been applied to another transaction.');
+      }
+
+      if (rzpPayment.status === 'authorized') {
+        if (payment.status === 'PAYMENT_PENDING') {
+          await client.query(
+            `UPDATE payments
+             SET status = 'PAYMENT_PROCESSING',
+                 metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb
+             WHERE id = $1::uuid`,
+            [
+              payment.id,
+              JSON.stringify({
+                razorpay_order_id: lockedExpectedOrderId,
+                razorpay_payment_id: cleanPaymentId,
+                checkout_signature_verified: true,
+              }),
+            ],
+          );
+        }
+        return {
+          success: true,
+          awaiting_capture: true,
+          checkout_reference: payment.checkout_reference,
+          status: 'PAYMENT_PROCESSING',
+        };
+      }
+
+      if (process.env.RAZORPAY_REQUIRE_WEBHOOK_ONLY === 'true') {
+        if (payment.status === 'PAYMENT_PENDING') {
+          await client.query(
+            `UPDATE payments
+             SET status = 'PAYMENT_PROCESSING',
+                 metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb
+             WHERE id = $1::uuid`,
+            [
+              payment.id,
+              JSON.stringify({
+                razorpay_order_id: lockedExpectedOrderId,
+                razorpay_payment_id: cleanPaymentId,
+                checkout_signature_verified: true,
+              }),
+            ],
+          );
+        }
+        return {
+          success: true,
+          awaiting_webhook: true,
+          checkout_reference: payment.checkout_reference,
+          status: 'PAYMENT_PROCESSING',
+        };
+      }
+
+      this.assertValidPaymentTransition(payment.status, 'PAYMENT_COMPLETED');
+      return this.completeVerifiedPaymentInTx(client, payment, {
+        checkoutReference: payment.checkout_reference,
+        providerTransactionId: cleanPaymentId,
+        actorEmail: 'razorpay-checkout@gsign.in',
+        auditAction: 'RAZORPAY_CHECKOUT_VERIFIED',
+        auditReason: 'Razorpay checkout HMAC-SHA256 signature and Payments API capture verified',
+        extraMetadata: {
+          razorpay_order_id: lockedExpectedOrderId,
+          razorpay_payment_id: cleanPaymentId,
+          checkout_signature_verified: true,
+        },
+      });
+    });
+  }
+
+  async handleRazorpayWebhook(
+    rawBody: Buffer | string,
+    signature?: string,
+    eventIdHeader?: string,
+  ) {
+    const razorpay = new RazorpayPaymentAdapter();
+    if (!razorpay.verifyWebhookSignature(rawBody, signature)) {
+      throw new UnauthorizedException('Invalid or missing Razorpay webhook signature.');
+    }
+
+    let payload: any;
+    try {
+      const rawText = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : String(rawBody);
+      payload = JSON.parse(rawText);
+    } catch {
+      throw new BadRequestException('Invalid Razorpay webhook JSON payload.');
+    }
+
+    const eventName = String(payload?.event || '').trim();
+    const supportedEvents = new Set([
+      'payment.authorized',
+      'payment.captured',
+      'payment.failed',
+      'order.paid',
+      'refund.created',
+      'refund.processed',
+      'refund.failed',
+    ]);
+    if (!supportedEvents.has(eventName)) {
+      return { success: true, ignored: true, event: eventName || 'unknown' };
+    }
+
+    const paymentEntity = payload?.payload?.payment?.entity || null;
+    const orderEntity = payload?.payload?.order?.entity || null;
+    const refundEntity = payload?.payload?.refund?.entity || null;
+
+    const checkoutRef =
+      paymentEntity?.notes?.checkout_reference ||
+      orderEntity?.notes?.checkout_reference ||
+      refundEntity?.notes?.checkout_reference ||
+      null;
+    const orderId = paymentEntity?.order_id || orderEntity?.id || null;
+    const razorpayPaymentId = paymentEntity?.id || refundEntity?.payment_id || null;
+    const entityId = refundEntity?.id || razorpayPaymentId || orderId || 'unknown';
+    const eventKey = (eventIdHeader || `${eventName}:${entityId}:${payload?.created_at || ''}`).trim();
+
+    return this.db.executeAsSuperAdmin(async (client) => {
+      const payRes = await client.query(
+        `SELECT p.id, p.tenant_id, p.subscription_id, p.registration_id, p.checkout_reference,
+                p.amount, p.currency, p.provider, p.provider_transaction_id, p.status, p.metadata,
+                p.verified_at, p.created_at
+         FROM payments p
+         WHERE ($1::text IS NOT NULL AND p.checkout_reference = $1)
+            OR ($2::text IS NOT NULL AND (p.provider_transaction_id = $2 OR p.metadata->>'razorpay_order_id' = $2))
+            OR ($3::text IS NOT NULL AND (p.provider_transaction_id = $3 OR p.metadata->>'razorpay_payment_id' = $3))
+         LIMIT 1
+         FOR UPDATE`,
+        [checkoutRef, orderId, razorpayPaymentId],
+      );
+      if (payRes.rows.length === 0) {
+        throw new NotFoundException('Matching GSIGN payment record not found for Razorpay webhook.');
+      }
+      const payment = payRes.rows[0];
+      const meta = payment.metadata || {};
+      const seenEvents: string[] = Array.isArray(meta.processed_razorpay_events)
+        ? meta.processed_razorpay_events
+        : [];
+      if (seenEvents.includes(eventKey)) {
+        return {
+          success: true,
+          duplicate_event: true,
+          event: eventName,
+          checkout_reference: payment.checkout_reference,
+          status: payment.status,
+        };
+      }
+
+      const nextSeenEvents = [...seenEvents.slice(-49), eventKey];
+      const recordSeenEvent = async (extraMeta: Record<string, any> = {}) => {
+        await client.query(
+          `UPDATE payments
+           SET metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb
+           WHERE id = $1::uuid`,
+          [payment.id, JSON.stringify({ ...extraMeta, processed_razorpay_events: nextSeenEvents })],
+        );
+      };
+
+      const expectedPaise = Math.round(Number(payment.amount) * 100);
+      const isAlreadyCompleted =
+        payment.status === 'PAYMENT_COMPLETED' || payment.status === 'COMPLETED';
+
+      if (eventName === 'payment.authorized') {
+        if (isAlreadyCompleted) {
+          await recordSeenEvent();
+          return {
+            success: true,
+            already_completed: true,
+            event: eventName,
+            checkout_reference: payment.checkout_reference,
+            status: payment.status,
+          };
+        }
+        const nextStatus = payment.status === 'PAYMENT_PENDING' ? 'PAYMENT_PROCESSING' : payment.status;
+        await client.query(
+          `UPDATE payments
+           SET status = $2,
+               metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb
+           WHERE id = $1::uuid`,
+          [
+            payment.id,
+            nextStatus,
+            JSON.stringify({
+              razorpay_order_id: orderId || meta.razorpay_order_id || null,
+              razorpay_payment_id: razorpayPaymentId || meta.razorpay_payment_id || null,
+              processed_razorpay_events: nextSeenEvents,
+            }),
+          ],
+        );
+        await client.query(
+          `INSERT INTO audit_logs (actor_email, actor_role, action, target_type, target_id, tenant_id, reason, metadata)
+           VALUES ('razorpay-webhook@gsign.in', 'SYSTEM', 'RAZORPAY_PAYMENT_AUTHORIZED', 'PAYMENT', $1, $2::uuid, 'Razorpay payment authorized; awaiting capture', $3::jsonb)`,
+          [payment.id, payment.tenant_id, JSON.stringify({ event: eventName, razorpay_payment_id: razorpayPaymentId, order_id: orderId })],
+        );
+        return { success: true, event: eventName, checkout_reference: payment.checkout_reference, status: nextStatus };
+      }
+
+      if (eventName === 'payment.captured' || eventName === 'order.paid') {
+        const entityAmount = eventName === 'order.paid'
+          ? Number(orderEntity?.amount_paid ?? orderEntity?.amount ?? expectedPaise)
+          : Number(paymentEntity?.amount ?? expectedPaise);
+        const entityCurrency = String(
+          (eventName === 'order.paid' ? orderEntity?.currency : paymentEntity?.currency) || payment.currency,
+        ).toUpperCase();
+
+        if (
+          Math.abs(entityAmount - expectedPaise) > 1 ||
+          entityCurrency !== String(payment.currency).toUpperCase()
+        ) {
+          throw new BadRequestException('Razorpay webhook amount or currency mismatch.');
+        }
+
+        if (isAlreadyCompleted) {
+          await recordSeenEvent({
+            razorpay_order_id: orderId || meta.razorpay_order_id || null,
+            razorpay_payment_id: razorpayPaymentId || meta.razorpay_payment_id || null,
+          });
+          return {
+            success: true,
+            already_completed: true,
+            event: eventName,
+            checkout_reference: payment.checkout_reference,
+            status: payment.status,
+          };
+        }
+
+        this.assertValidPaymentTransition(payment.status, 'PAYMENT_COMPLETED');
+        return this.completeVerifiedPaymentInTx(client, payment, {
+          checkoutReference: payment.checkout_reference,
+          providerTransactionId: String(razorpayPaymentId || orderId || payment.provider_transaction_id),
+          actorEmail: 'razorpay-webhook@gsign.in',
+          auditAction: 'PAYMENT_WEBHOOK_COMPLETED',
+          auditReason: `Verified Razorpay ${eventName} webhook activated subscription`,
+          extraMetadata: {
+            razorpay_order_id: orderId || meta.razorpay_order_id || null,
+            razorpay_payment_id: razorpayPaymentId || meta.razorpay_payment_id || null,
+            processed_razorpay_events: nextSeenEvents,
+          },
+        });
+      }
+
+      if (eventName === 'payment.failed') {
+        if (isAlreadyCompleted) {
+          await recordSeenEvent();
+          return {
+            success: true,
+            already_completed: true,
+            ignored_out_of_order_failure: true,
+            event: eventName,
+            checkout_reference: payment.checkout_reference,
+            status: payment.status,
+          };
+        }
+
+        this.assertValidPaymentTransition(payment.status, 'PAYMENT_FAILED');
+        await client.query(
+          `UPDATE payments
+           SET status = 'PAYMENT_FAILED',
+               provider_transaction_id = COALESCE($2, provider_transaction_id),
+               metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb
+           WHERE id = $1::uuid`,
+          [
+            payment.id,
+            razorpayPaymentId,
+            JSON.stringify({
+              razorpay_order_id: orderId || meta.razorpay_order_id || null,
+              razorpay_payment_id: razorpayPaymentId || meta.razorpay_payment_id || null,
+              processed_razorpay_events: nextSeenEvents,
+            }),
+          ],
+        );
+        await client.query(
+          `INSERT INTO audit_logs (actor_email, actor_role, action, target_type, target_id, tenant_id, reason, metadata)
+           VALUES ('razorpay-webhook@gsign.in', 'SYSTEM', 'PAYMENT_WEBHOOK_FAILED', 'PAYMENT', $1, $2::uuid, 'Razorpay webhook reported payment failure', $3::jsonb)`,
+          [payment.id, payment.tenant_id, JSON.stringify({ event: eventName, razorpay_payment_id: razorpayPaymentId, order_id: orderId })],
+        );
+        return { success: true, event: eventName, checkout_reference: payment.checkout_reference, status: 'PAYMENT_FAILED' };
+      }
+
+      // refund.created | refund.processed | refund.failed
+      const refundAction = eventName.split('.')[1] as 'created' | 'processed' | 'failed';
+      const refundId = String(refundEntity?.id || `rfnd_unknown_${eventKey}`).trim();
+      const refundAmountPaise = Number(refundEntity?.amount || 0);
+      const existingRefunds: Record<string, { id: string; status: string; amount_paise: number }> =
+        meta.refunds && typeof meta.refunds === 'object' ? { ...meta.refunds } : {};
+      const currentRefundedPaise = Number(meta.refunded_amount_paise || 0);
+
+      if (!Number.isFinite(refundAmountPaise) || refundAmountPaise < 0) {
+        await recordSeenEvent();
+        return {
+          success: true,
+          ignored_invalid_refund: true,
+          event: eventName,
+          checkout_reference: payment.checkout_reference,
+          status: payment.status,
+        };
+      }
+
+      if (refundAction === 'processed') {
+        const prior = existingRefunds[refundId];
+        if (prior && prior.status === 'processed') {
+          await recordSeenEvent();
+          return {
+            success: true,
+            duplicate_refund: true,
+            event: eventName,
+            checkout_reference: payment.checkout_reference,
+            refund_status: 'processed',
+            refunded_amount_paise: currentRefundedPaise,
+            status: payment.status,
+          };
+        }
+
+        const newTotalRefunded = currentRefundedPaise + refundAmountPaise;
+        if (newTotalRefunded > expectedPaise) {
+          await recordSeenEvent();
+          await client.query(
+            `INSERT INTO audit_logs (actor_email, actor_role, action, target_type, target_id, tenant_id, reason, metadata)
+             VALUES ('razorpay-webhook@gsign.in', 'SYSTEM', 'RAZORPAY_REFUND_IGNORED_EXCESS', 'PAYMENT', $1, $2::uuid, 'Refund amount exceeds original captured payment', $3::jsonb)`,
+            [
+              payment.id,
+              payment.tenant_id,
+              JSON.stringify({
+                event: eventName,
+                refund_id: refundId,
+                refund_amount_paise: refundAmountPaise,
+                current_refunded_paise: currentRefundedPaise,
+                expected_paise: expectedPaise,
+              }),
+            ],
+          );
+          return {
+            success: true,
+            ignored_excess_refund: true,
+            event: eventName,
+            checkout_reference: payment.checkout_reference,
+            refunded_amount_paise: currentRefundedPaise,
+            status: payment.status,
+          };
+        }
+
+        existingRefunds[refundId] = {
+          id: refundId,
+          status: 'processed',
+          amount_paise: refundAmountPaise,
+        };
+        const isFullRefund = newTotalRefunded === expectedPaise && expectedPaise > 0;
+        let nextPaymentStatus = payment.status;
+
+        if (isFullRefund && (payment.status === 'PAYMENT_COMPLETED' || payment.status === 'COMPLETED')) {
+          nextPaymentStatus = 'PAYMENT_REFUNDED';
+          await client.query(
+            `UPDATE payments
+             SET status = 'PAYMENT_REFUNDED',
+                 metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb
+             WHERE id = $1::uuid`,
+            [
+              payment.id,
+              JSON.stringify({
+                refund_id: refundId,
+                refund_status: 'full_refund',
+                refund_amount_paise: refundAmountPaise,
+                refunded_amount_paise: newTotalRefunded,
+                refunds: existingRefunds,
+                processed_razorpay_events: nextSeenEvents,
+              }),
+            ],
+          );
+
+          await client.query(
+            `UPDATE invoices SET status = 'REFUNDED' WHERE payment_id = $1::uuid`,
+            [payment.id],
+          );
+
+          // Only deactivate subscription if no newer, independently paid subscription payment exists
+          if (payment.subscription_id) {
+            const newerPaidRes = await client.query(
+              `SELECT id FROM payments
+               WHERE tenant_id = $1::uuid
+                 AND id <> $2::uuid
+                 AND status IN ('PAYMENT_COMPLETED', 'COMPLETED')
+                 AND COALESCE(verified_at, created_at) > COALESCE($3::timestamptz, $4::timestamptz, NOW())
+               LIMIT 1`,
+              [payment.tenant_id, payment.id, payment.verified_at || null, payment.created_at || null],
+            );
+            if (newerPaidRes.rows.length === 0) {
+              await client.query(
+                `UPDATE tenant_subscriptions
+                 SET status = 'SUSPENDED',
+                     updated_at = NOW()
+                 WHERE id = $1::uuid`,
+                [payment.subscription_id],
+              );
+            }
+          }
+
+          await client.query(
+            `INSERT INTO audit_logs (actor_email, actor_role, action, target_type, target_id, tenant_id, reason, metadata)
+             VALUES ('razorpay-webhook@gsign.in', 'SYSTEM', 'RAZORPAY_FULL_REFUND_COMPLETED', 'PAYMENT', $1, $2::uuid, 'Full refund processed; payment and invoice marked refunded', $3::jsonb)`,
+            [
+              payment.id,
+              payment.tenant_id,
+              JSON.stringify({
+                event: eventName,
+                refund_id: refundId,
+                refunded_amount_paise: newTotalRefunded,
+              }),
+            ],
+          );
+        } else {
+          await recordSeenEvent({
+            refund_id: refundId,
+            refund_status: 'partial_processed',
+            refund_amount_paise: refundAmountPaise,
+            refunded_amount_paise: newTotalRefunded,
+            refunds: existingRefunds,
+          });
+          await client.query(
+            `INSERT INTO audit_logs (actor_email, actor_role, action, target_type, target_id, tenant_id, reason, metadata)
+             VALUES ('razorpay-webhook@gsign.in', 'SYSTEM', 'RAZORPAY_REFUND_PROCESSED', 'PAYMENT', $1, $2::uuid, 'Partial refund processed', $3::jsonb)`,
+            [
+              payment.id,
+              payment.tenant_id,
+              JSON.stringify({
+                event: eventName,
+                refund_id: refundId,
+                refund_amount_paise: refundAmountPaise,
+                refunded_amount_paise: newTotalRefunded,
+              }),
+            ],
+          );
+        }
+
+        return {
+          success: true,
+          event: eventName,
+          checkout_reference: payment.checkout_reference,
+          refund_status: isFullRefund ? 'full_refund' : 'partial_processed',
+          refunded_amount_paise: newTotalRefunded,
+          status: nextPaymentStatus,
+        };
+      }
+
+      // refund.created or refund.failed -> never increment refunded_amount_paise
+      if (existingRefunds[refundId]?.status !== 'processed') {
+        existingRefunds[refundId] = {
+          id: refundId,
+          status: refundAction,
+          amount_paise: refundAmountPaise,
+        };
+      }
+      await recordSeenEvent({
+        refund_id: refundId,
+        refund_status: refundAction,
+        refund_amount_paise: refundAmountPaise,
+        refunds: existingRefunds,
+      });
+      await client.query(
+        `INSERT INTO audit_logs (actor_email, actor_role, action, target_type, target_id, tenant_id, reason, metadata)
+         VALUES ('razorpay-webhook@gsign.in', 'SYSTEM', $1, 'PAYMENT', $2, $3::uuid, $4, $5::jsonb)`,
+        [
+          `RAZORPAY_REFUND_${refundAction.toUpperCase()}`,
+          payment.id,
+          payment.tenant_id,
+          `Razorpay ${eventName} event recorded`,
+          JSON.stringify({
+            event: eventName,
+            refund_id: refundId,
+            refund_amount_paise: refundAmountPaise,
+            razorpay_payment_id: razorpayPaymentId,
+          }),
+        ],
+      );
+      return {
+        success: true,
+        event: eventName,
+        checkout_reference: payment.checkout_reference,
+        refund_status: refundAction,
+        refunded_amount_paise: currentRefundedPaise,
+        status: payment.status,
+      };
     });
   }
 
@@ -942,6 +1789,243 @@ export class PaymentsService {
         params,
       );
       return res.rows;
+    });
+  }
+
+  async initiateTenantSubscriptionCheckout(
+    tenantId: string | null,
+    user: { id: string; email?: string; role?: string },
+    dto: InitiateTenantSubscriptionCheckoutDto,
+    ip?: string,
+  ) {
+    await this.enforceCheckoutRateLimit(ip || 'unknown');
+    if (!tenantId) {
+      throw new BadRequestException('Tenant context is required for subscription renewal or upgrade.');
+    }
+
+    return this.db.executeAsSuperAdmin(async (client) => {
+      const planRes = await client.query(
+        `SELECT id, name, slug, monthly_price, annual_price, is_active
+         FROM subscription_plans
+         WHERE id = $1::uuid
+         LIMIT 1`,
+        [dto.plan_id],
+      );
+      if (planRes.rows.length === 0) {
+        throw new NotFoundException('Subscription plan not found.');
+      }
+      const plan = planRes.rows[0];
+      const serverAmount =
+        dto.billing_cycle === 'annual' ? Number(plan.annual_price) : Number(plan.monthly_price);
+      if (!plan.is_active || plan.slug === 'enterprise' || !Number.isFinite(serverAmount) || serverAmount <= 0) {
+        throw new BadRequestException('Selected subscription plan is not active or requires Enterprise sales.');
+      }
+
+      const subRes = await client.query(
+        `SELECT id, status FROM tenant_subscriptions WHERE tenant_id = $1::uuid LIMIT 1`,
+        [tenantId],
+      );
+      const subscriptionId = subRes.rows[0]?.id || null;
+      if (!subscriptionId) {
+        throw new NotFoundException('No subscription record found for this workspace.');
+      }
+
+      const adapter = resolvePaymentProviderAdapter();
+      const checkoutReference = `REN-${new Date().getFullYear()}-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+      const sessionInit = await adapter.createCheckoutSession({
+        checkoutReference,
+        amountInr: serverAmount,
+        currency: 'INR',
+        tenantId,
+        planName: plan.name,
+        billingCycle: dto.billing_cycle,
+      });
+
+      const payRes = await client.query(
+        `INSERT INTO payments (
+           tenant_id, subscription_id, registration_id, checkout_reference, idempotency_key,
+           amount, currency, provider, provider_transaction_id, status, metadata
+         ) VALUES (
+           $1::uuid, $2::uuid, NULL, $3, $4,
+           $5, 'INR', $6, $7, 'PAYMENT_PENDING', $8::jsonb
+         )
+         RETURNING id, checkout_reference, status, amount, currency, provider`,
+        [
+          tenantId,
+          subscriptionId,
+          checkoutReference,
+          dto.idempotency_key?.trim() || null,
+          serverAmount,
+          sessionInit.provider,
+          sessionInit.providerTransactionId,
+          JSON.stringify({
+            plan_id: plan.id,
+            plan_name: plan.name,
+            billing_cycle: dto.billing_cycle,
+            mode: sessionInit.mode,
+            is_simulated: sessionInit.isSimulated,
+            action: 'renewal_or_upgrade',
+            razorpay_order_id: sessionInit.gatewayOrderId || null,
+            gateway_mode: sessionInit.gatewayMode || null,
+          }),
+        ],
+      );
+
+      await client.query(
+        `INSERT INTO audit_logs (actor_id, actor_email, actor_role, action, target_type, target_id, tenant_id, reason, metadata)
+         VALUES ($1::uuid, $2, $3, 'SUBSCRIPTION_CHECKOUT_INITIATED', 'PAYMENT', $4, $5::uuid, $6, $7::jsonb)`,
+        [
+          user.id || null,
+          user.email || 'admin@gsign.in',
+          user.role || 'COMPANY_ADMIN',
+          payRes.rows[0].id,
+          tenantId,
+          `Subscription renewal/upgrade checkout initiated for ${plan.name}`,
+          JSON.stringify({ checkout_reference: checkoutReference, amount: serverAmount, provider: sessionInit.provider }),
+        ],
+      );
+
+      return {
+        success: true,
+        payment_id: payRes.rows[0].id,
+        checkout_reference: checkoutReference,
+        status: 'PAYMENT_PENDING' as PaymentState,
+        amount: serverAmount,
+        currency: 'INR',
+        billing_cycle: dto.billing_cycle,
+        plan_name: plan.name,
+        provider: sessionInit.provider,
+        mode: sessionInit.mode,
+        is_simulated: sessionInit.isSimulated,
+        gateway_order_id: sessionInit.gatewayOrderId,
+        gateway_key_id: sessionInit.gatewayKeyId,
+        gateway_mode: sessionInit.gatewayMode,
+      };
+    });
+  }
+
+  async verifyTenantRazorpayCheckout(
+    tenantId: string | null,
+    user: { id: string; email?: string; role?: string },
+    dto: VerifyTenantRazorpayCheckoutDto,
+    ip?: string,
+  ) {
+    await this.enforceCheckoutVerifyRateLimit(ip || 'unknown');
+    if (!tenantId) {
+      throw new BadRequestException('Tenant context is required.');
+    }
+
+    const razorpay = new RazorpayPaymentAdapter();
+    if (
+      !razorpay.verifyCheckoutSignature({
+        orderId: dto.razorpay_order_id,
+        paymentId: dto.razorpay_payment_id,
+        signature: dto.razorpay_signature,
+      })
+    ) {
+      throw new UnauthorizedException('Invalid Razorpay checkout payment signature.');
+    }
+
+    const cleanRef = dto.checkout_reference.trim();
+    const cleanOrderId = dto.razorpay_order_id.trim();
+    const cleanPaymentId = dto.razorpay_payment_id.trim();
+
+    const preCheck = await this.db.executeAsSuperAdmin(async (client) => {
+      const payRes = await client.query(
+        `SELECT id, tenant_id, subscription_id, checkout_reference, amount, currency, provider, provider_transaction_id, status, metadata
+         FROM payments
+         WHERE checkout_reference = $1 AND tenant_id = $2::uuid
+         LIMIT 1`,
+        [cleanRef, tenantId],
+      );
+      if (payRes.rows.length === 0) {
+        throw new NotFoundException('Checkout reference not found for this workspace.');
+      }
+      const row = payRes.rows[0];
+      if (row.provider !== 'RAZORPAY') {
+        throw new BadRequestException('Checkout record is not a Razorpay payment.');
+      }
+      const expectedOrderId = row.metadata?.razorpay_order_id || row.provider_transaction_id;
+      if (!expectedOrderId || expectedOrderId !== cleanOrderId) {
+        throw new BadRequestException('Razorpay order ID mismatch.');
+      }
+      return { row, expectedOrderId };
+    });
+
+    if (preCheck.row.status === 'PAYMENT_COMPLETED' || preCheck.row.status === 'COMPLETED') {
+      return {
+        success: true,
+        already_completed: true,
+        checkout_reference: preCheck.row.checkout_reference,
+        status: preCheck.row.status,
+      };
+    }
+
+    let rzpPayment: Awaited<ReturnType<RazorpayPaymentAdapter['fetchPaymentDetails']>>;
+    try {
+      rzpPayment = await razorpay.fetchPaymentDetails(cleanPaymentId);
+    } catch (err: any) {
+      throw new BadGatewayException(
+        err?.message || 'Unable to verify payment status with Razorpay API.',
+      );
+    }
+
+    const expectedPaise = Math.round(Number(preCheck.row.amount) * 100);
+    if (rzpPayment.order_id !== preCheck.expectedOrderId) {
+      throw new BadRequestException('Razorpay payment does not belong to the expected order.');
+    }
+    if (Number(rzpPayment.amount) !== expectedPaise) {
+      throw new BadRequestException('Razorpay payment amount mismatch.');
+    }
+    if (String(rzpPayment.currency || '').toUpperCase() !== 'INR') {
+      throw new BadRequestException('Razorpay payment currency mismatch.');
+    }
+
+    return this.db.executeAsSuperAdmin(async (client) => {
+      const payRes = await client.query(
+        `SELECT id, tenant_id, subscription_id, registration_id, checkout_reference, amount, currency, provider, provider_transaction_id, status, metadata
+         FROM payments
+         WHERE checkout_reference = $1 AND tenant_id = $2::uuid
+         FOR UPDATE`,
+        [cleanRef, tenantId],
+      );
+      if (payRes.rows.length === 0) {
+        throw new NotFoundException('Checkout reference not found.');
+      }
+      const payment = payRes.rows[0];
+      if (payment.status === 'PAYMENT_COMPLETED' || payment.status === 'COMPLETED') {
+        return {
+          success: true,
+          already_completed: true,
+          checkout_reference: payment.checkout_reference,
+          status: payment.status,
+        };
+      }
+      if (rzpPayment.status === 'authorized') {
+        if (payment.status === 'PAYMENT_PENDING') {
+          await client.query(
+            `UPDATE payments SET status = 'PAYMENT_PROCESSING', metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb WHERE id = $1::uuid`,
+            [payment.id, JSON.stringify({ razorpay_payment_id: cleanPaymentId, checkout_signature_verified: true })],
+          );
+        }
+        return { success: true, awaiting_capture: true, checkout_reference: payment.checkout_reference, status: 'PAYMENT_PROCESSING' };
+      }
+      if (rzpPayment.status !== 'captured') {
+        throw new BadRequestException(`Razorpay payment is not captured (status: ${rzpPayment.status}).`);
+      }
+      this.assertValidPaymentTransition(payment.status, 'PAYMENT_COMPLETED');
+      return this.completeVerifiedPaymentInTx(client, payment, {
+        checkoutReference: payment.checkout_reference,
+        providerTransactionId: cleanPaymentId,
+        actorEmail: user.email || 'razorpay-checkout@gsign.in',
+        auditAction: 'SUBSCRIPTION_RENEWED_OR_UPGRADED',
+        auditReason: 'Verified Razorpay renewal/upgrade payment activated subscription',
+        extraMetadata: {
+          razorpay_order_id: preCheck.expectedOrderId,
+          razorpay_payment_id: cleanPaymentId,
+          checkout_signature_verified: true,
+        },
+      });
     });
   }
 }

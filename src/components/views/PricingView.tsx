@@ -323,7 +323,7 @@ export const PricingView: React.FC = () => {
                         ? 'Currently Unavailable'
                         : isCustom
                           ? 'Contact Sales'
-                          : `Register Company on ${plan.name}`}
+                          : 'Register'}
                     </button>
                   </div>
                 </div>

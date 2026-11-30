@@ -160,6 +160,12 @@ export class DocumentsService {
       file.originalname,
     );
 
+    const pdfMetadata =
+      verifiedMimeType === 'application/pdf' &&
+      typeof this.pdfGenerator?.inspectPdfBuffer === 'function'
+        ? await this.pdfGenerator.inspectPdfBuffer(file.buffer)
+        : null;
+
     // Validate DB reference & authorization BEFORE uploading to storage
     if (dto.agreement_id) {
       await this.db.executeWithTenantContext(tenantId, async (client) => {
@@ -274,7 +280,7 @@ export class DocumentsService {
           );
         }
 
-        return { document: doc, version };
+        return { document: doc, version, pdf_metadata: pdfMetadata };
       });
     } catch (err) {
       await this.compensateStorageObjects(
@@ -539,6 +545,19 @@ export class DocumentsService {
         [agreementId],
       );
 
+      const origRes = await client.query(
+        `SELECT dv.storage_provider, dv.storage_bucket, dv.storage_key, dv.sha256_hash
+         FROM document_versions dv
+         INNER JOIN documents d ON d.id = dv.document_id
+         WHERE d.tenant_id = $1::uuid
+           AND d.agreement_id = $2::uuid
+           AND d.doc_kind = 'original'
+           AND dv.mime_type = 'application/pdf'
+         ORDER BY dv.version_number DESC, dv.created_at DESC
+         LIMIT 1`,
+        [tenantId, agreementId],
+      );
+
       if (sigRes.rows.length === 0) {
         throw new BadRequestException('No verified signature records found for this agreement.');
       }
@@ -552,6 +571,7 @@ export class DocumentsService {
         recipients: recRes.rows,
         signatures: sigRes.rows,
         consents: conRes.rows,
+        originalPdfVersion: origRes.rows[0] || null,
       };
     });
 
@@ -567,16 +587,44 @@ export class DocumentsService {
     const actorId = actor?.id || null;
 
     try {
-      const signedPdfBuffer = await this.pdfGenerator.generateSignedAgreementPdf({
-        agreement: lockResult.agreement,
-        tenantName: lockResult.tenantName,
-        recipients: lockResult.recipients,
-        signatures: lockResult.signatures,
-        consents: lockResult.consents,
-        fields: Array.isArray(lockResult.agreement.fields)
-          ? lockResult.agreement.fields
-          : undefined,
-      });
+      let signedPdfBuffer: Buffer;
+      if (
+        lockResult.originalPdfVersion &&
+        typeof this.pdfGenerator?.overlayFieldsOnOriginalPdf === 'function'
+      ) {
+        const origBytes = await this.storage.getPrivateObjectBuffer(
+          lockResult.originalPdfVersion.storage_provider,
+          lockResult.originalPdfVersion.storage_bucket,
+          lockResult.originalPdfVersion.storage_key,
+        );
+        if (this.sha256(origBytes) !== lockResult.originalPdfVersion.sha256_hash) {
+          throw new InternalServerErrorException(
+            'Original PDF integrity check failed: stored file hash does not match ledger.',
+          );
+        }
+        signedPdfBuffer = await this.pdfGenerator.overlayFieldsOnOriginalPdf({
+          originalPdfBytes: origBytes,
+          agreement: lockResult.agreement,
+          tenantName: lockResult.tenantName,
+          recipients: lockResult.recipients,
+          signatures: lockResult.signatures,
+          consents: lockResult.consents,
+          fields: Array.isArray(lockResult.agreement.fields)
+            ? lockResult.agreement.fields
+            : undefined,
+        });
+      } else {
+        signedPdfBuffer = await this.pdfGenerator.generateSignedAgreementPdf({
+          agreement: lockResult.agreement,
+          tenantName: lockResult.tenantName,
+          recipients: lockResult.recipients,
+          signatures: lockResult.signatures,
+          consents: lockResult.consents,
+          fields: Array.isArray(lockResult.agreement.fields)
+            ? lockResult.agreement.fields
+            : undefined,
+        });
+      }
       const finalPdfSha256 = this.sha256(signedPdfBuffer);
       const signedFileName = `${lockResult.agreement.agreement_number}_signed_final.pdf`;
       const signedKey = this.buildStorageKey(tenantId, agreementId, signedFileName);
@@ -1248,7 +1296,7 @@ export class DocumentsService {
     agreementId: string;
     signingRequestId: string;
     recipientEmail: string;
-    kind: 'signed_pdf' | 'certificate';
+    kind: 'signed_pdf' | 'certificate' | 'original';
     ip?: string;
     userAgent?: string;
   }): Promise<{
@@ -1278,13 +1326,13 @@ export class DocumentsService {
         );
       }
 
-      if (['Rejected', 'Cancelled'].includes(agreement.status)) {
+      if (kind !== 'original' && ['Rejected', 'Cancelled'].includes(agreement.status)) {
         throw new ForbiddenException(
           'Signed document download is unavailable for rejected or cancelled agreements.',
         );
       }
 
-      if (agreement.status === 'Completed') {
+      if (kind === 'original' || agreement.status === 'Completed') {
         const docRes = await client.query(
           `SELECT dv.id AS version_id, dv.document_id, dv.file_name, dv.mime_type,
                   dv.sha256_hash, dv.storage_provider, dv.storage_bucket, dv.storage_key
@@ -1305,6 +1353,9 @@ export class DocumentsService {
             version: docRes.rows[0],
           };
         }
+        if (kind === 'original') {
+          throw new NotFoundException('No original PDF document has been uploaded for this agreement.');
+        }
       }
 
       if (kind === 'certificate') {
@@ -1313,7 +1364,7 @@ export class DocumentsService {
         );
       }
 
-      const [tenantRes, recRes, sigRes, conRes] = await Promise.all([
+      const [tenantRes, recRes, sigRes, conRes, origRes] = await Promise.all([
         client.query(`SELECT name FROM tenants WHERE id = $1::uuid`, [tenantId]),
         client.query(
           `SELECT id, name, email, signing_order, is_required, sign_method, otp_verified_at, status, signed_at
@@ -1330,6 +1381,18 @@ export class DocumentsService {
           `SELECT * FROM consent_records WHERE agreement_id = $1::uuid ORDER BY consented_at ASC`,
           [agreementId],
         ),
+        client.query(
+          `SELECT dv.storage_provider, dv.storage_bucket, dv.storage_key, dv.sha256_hash
+           FROM document_versions dv
+           INNER JOIN documents d ON d.id = dv.document_id
+           WHERE d.tenant_id = $1::uuid
+             AND d.agreement_id = $2::uuid
+             AND d.doc_kind = 'original'
+             AND dv.mime_type = 'application/pdf'
+           ORDER BY dv.version_number DESC, dv.created_at DESC
+           LIMIT 1`,
+          [tenantId, agreementId],
+        ),
       ]);
 
       if (sigRes.rows.length === 0) {
@@ -1343,6 +1406,7 @@ export class DocumentsService {
         recipients: recRes.rows,
         signatures: sigRes.rows,
         consents: conRes.rows,
+        originalPdfVersion: origRes.rows[0] || null,
       };
     });
 
@@ -1379,22 +1443,47 @@ export class DocumentsService {
         fileName: ctx.version.file_name,
         mimeType: ctx.version.mime_type || 'application/pdf',
         sha256Hash: actualSha256,
-        documentStatus: 'Completed',
+        documentStatus: kind === 'original' ? ctx.agreement.status : 'Completed',
         integrityVerified: true,
         source: 'vault',
       };
     }
 
-    const partialStatus =
-      ctx.agreement.status === 'Partially signed' ? 'Partially signed' : 'Partially signed';
-    const partialPdfBuffer = await this.pdfGenerator.generateSignedAgreementPdf({
-      agreement: { ...ctx.agreement, status: partialStatus },
-      tenantName: ctx.tenantName,
-      recipients: ctx.recipients,
-      signatures: ctx.signatures,
-      consents: ctx.consents,
-      fields: Array.isArray(ctx.agreement.fields) ? ctx.agreement.fields : undefined,
-    });
+    const partialStatus = 'Partially signed';
+    let partialPdfBuffer: Buffer;
+    if (
+      ctx.originalPdfVersion &&
+      typeof this.pdfGenerator?.overlayFieldsOnOriginalPdf === 'function'
+    ) {
+      const origBytes = await this.storage.getPrivateObjectBuffer(
+        ctx.originalPdfVersion.storage_provider,
+        ctx.originalPdfVersion.storage_bucket,
+        ctx.originalPdfVersion.storage_key,
+      );
+      if (this.sha256(origBytes) !== ctx.originalPdfVersion.sha256_hash) {
+        throw new InternalServerErrorException(
+          'Original PDF integrity check failed: stored file hash does not match ledger.',
+        );
+      }
+      partialPdfBuffer = await this.pdfGenerator.overlayFieldsOnOriginalPdf({
+        originalPdfBytes: origBytes,
+        agreement: { ...ctx.agreement, status: partialStatus },
+        tenantName: ctx.tenantName,
+        recipients: ctx.recipients,
+        signatures: ctx.signatures,
+        consents: ctx.consents,
+        fields: Array.isArray(ctx.agreement.fields) ? ctx.agreement.fields : undefined,
+      });
+    } else {
+      partialPdfBuffer = await this.pdfGenerator.generateSignedAgreementPdf({
+        agreement: { ...ctx.agreement, status: partialStatus },
+        tenantName: ctx.tenantName,
+        recipients: ctx.recipients,
+        signatures: ctx.signatures,
+        consents: ctx.consents,
+        fields: Array.isArray(ctx.agreement.fields) ? ctx.agreement.fields : undefined,
+      });
+    }
     const sha256Hash = this.sha256(partialPdfBuffer);
     const fileName = `${ctx.agreement.agreement_number}_partially_signed.pdf`;
 

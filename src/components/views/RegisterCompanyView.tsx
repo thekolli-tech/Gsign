@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
+import { RazorpayCheckoutController } from '../../utils/razorpayCheckout';
 import gsignLogo from '../../assets/gsign_logo.png';
 
 export const RegisterCompanyView: React.FC = () => {
@@ -51,12 +52,20 @@ export const RegisterCompanyView: React.FC = () => {
   const [checkoutPlanName, setCheckoutPlanName] = useState('');
   const [checkoutMode, setCheckoutMode] = useState<string>('');
   const [isSimulatedCheckout, setIsSimulatedCheckout] = useState(false);
+  const [checkoutProvider, setCheckoutProvider] = useState<string>('');
+  const [gatewayOrderId, setGatewayOrderId] = useState<string>('');
+  const [gatewayKeyId, setGatewayKeyId] = useState<string>('');
+  const [gatewayMode, setGatewayMode] = useState<string>('');
   const [idempotencyKey, setIdempotencyKey] = useState(
     () => `reg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
   );
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const razorpayControllerRef = React.useRef<RazorpayCheckoutController | null>(null);
+  if (!razorpayControllerRef.current) {
+    razorpayControllerRef.current = new RazorpayCheckoutController();
+  }
 
   const loadAvailablePlans = React.useCallback(async () => {
     setPlansLoading(true);
@@ -100,6 +109,42 @@ export const RegisterCompanyView: React.FC = () => {
     void loadAvailablePlans();
   }, [loadAvailablePlans]);
 
+  // Auto-verify email when opened from ?verify_token= link in verification email
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const verifyToken = params.get('verify_token')?.trim();
+    if (!verifyToken) return;
+
+    setTokenInput(verifyToken);
+    setStep(2);
+    setLoading(true);
+    setErrorMsg('');
+
+    try {
+      const cleanUrl = `${window.location.pathname}${window.location.hash || ''}`;
+      window.history.replaceState({}, '', cleanUrl);
+    } catch {
+      // ignore history errors
+    }
+
+    (async () => {
+      try {
+        const res = await api.verifyEmail(verifyToken);
+        if (res?.registration_id) setRegistrationId(res.registration_id);
+        if (res?.company_name) setCompanyName(res.company_name);
+        if (res?.admin_email) setAdminEmail(res.admin_email);
+        if (res?.admin_full_name) setAdminFullName(res.admin_full_name);
+        setStep(3);
+        addToast('Email Verified', 'Email verified! Please select your subscription plan.', 'success');
+      } catch (err: any) {
+        setErrorMsg(err?.message || 'Verification token invalid or expired.');
+        addToast('Verification Failed', err?.message || 'Invalid or expired token.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [addToast]);
+
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
@@ -132,8 +177,8 @@ export const RegisterCompanyView: React.FC = () => {
         terms_accepted: termsAccepted,
       });
 
-      setRegistrationId(res.registration_id);
-      setTokenInput(res.verification_token);
+      setRegistrationId(res.registration_id || '');
+      setTokenInput(res.verification_token || '');
       setStep(2);
       addToast('Verification Sent', 'Please verify your work email address to proceed.', 'info');
     } catch (err: any) {
@@ -148,7 +193,11 @@ export const RegisterCompanyView: React.FC = () => {
     setErrorMsg('');
     setLoading(true);
     try {
-      await api.verifyEmail(tokenInput.trim());
+      const res = await api.verifyEmail((tokenInput || '').trim());
+      if (res?.registration_id) setRegistrationId(res.registration_id);
+      if (res?.company_name) setCompanyName(res.company_name);
+      if (res?.admin_email) setAdminEmail(res.admin_email);
+      if (res?.admin_full_name) setAdminFullName(res.admin_full_name);
       setStep(3);
       addToast('Email Verified', 'Email address verified! Please select your subscription plan.', 'success');
     } catch (err: any) {
@@ -157,6 +206,27 @@ export const RegisterCompanyView: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const openRazorpayCheckout = async (params: {
+    orderId: string;
+    keyId: string;
+    amountInr: number;
+    planName: string;
+    checkoutReference: string;
+    accessToken: string;
+  }) => {
+    await razorpayControllerRef.current?.open({
+      ...params,
+      billingCycle,
+      adminFullName,
+      adminEmail,
+      verifyPayment: (payload) => api.verifyRazorpayCheckout(payload),
+      onBusyChange: setLoading,
+      onStatusUpdate: setCheckoutStatus,
+      onError: setErrorMsg,
+      onToast: addToast,
+    });
   };
 
   const handleCompleteSetupAndCheckout = async () => {
@@ -192,12 +262,27 @@ export const RegisterCompanyView: React.FC = () => {
       setCheckoutPlanName(initRes.plan_name || '');
       setCheckoutMode(initRes.mode || '');
       setIsSimulatedCheckout(Boolean(initRes.is_simulated));
+      setCheckoutProvider(initRes.provider || '');
+      setGatewayOrderId(initRes.gateway_order_id || '');
+      setGatewayKeyId(initRes.gateway_key_id || '');
+      setGatewayMode(initRes.gateway_mode || '');
       setStep(4);
       addToast(
         'Checkout Initiated',
         `Reference ${initRes.checkout_reference} created in PAYMENT_PENDING state.`,
         'info',
       );
+
+      if (initRes.provider === 'RAZORPAY' && initRes.gateway_order_id && initRes.gateway_key_id) {
+        void openRazorpayCheckout({
+          orderId: initRes.gateway_order_id,
+          keyId: initRes.gateway_key_id,
+          amountInr: Number(initRes.amount || 0),
+          planName: initRes.plan_name || '',
+          checkoutReference: initRes.checkout_reference,
+          accessToken: activeToken,
+        });
+      }
     } catch (err: any) {
       setErrorMsg(err.message || 'Setup or checkout initiation failed.');
       addToast('Checkout Error', err.message, 'error');
@@ -574,7 +659,7 @@ export const RegisterCompanyView: React.FC = () => {
 
               <button
                 onClick={handleVerifyEmail}
-                disabled={loading || !tokenInput.trim()}
+                disabled={loading || !(tokenInput || '').trim()}
                 className="w-full py-2.5 rounded-lg font-medium text-xs text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-50 transition-colors shadow-subtle"
               >
                 {loading ? 'Verifying...' : 'Verify Email & Select Plan →'}
@@ -759,6 +844,25 @@ export const RegisterCompanyView: React.FC = () => {
                   </div>
 
                   <div className="pt-3 flex flex-wrap justify-center gap-2.5">
+                    {checkoutProvider === 'RAZORPAY' && gatewayOrderId && gatewayKeyId && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void openRazorpayCheckout({
+                            orderId: gatewayOrderId,
+                            keyId: gatewayKeyId,
+                            amountInr: checkoutAmount,
+                            planName: checkoutPlanName,
+                            checkoutReference: checkoutRef,
+                            accessToken: checkoutAccessToken,
+                          })
+                        }
+                        disabled={loading}
+                        className="px-4 py-2 rounded-lg font-medium bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
+                      >
+                        Pay with Razorpay ({gatewayMode === 'live' ? 'Live' : 'Test'})
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={handleRefreshCheckoutStatus}

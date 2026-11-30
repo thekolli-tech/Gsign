@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from 'pdf-lib';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { PDFDocument, PDFFont, PDFPage, StandardFonts, degrees, rgb } from 'pdf-lib';
 
 export interface PreparedPdfField {
   id?: string;
@@ -12,6 +12,7 @@ export interface PreparedPdfField {
   width?: number;
   height?: number;
   assignedRole?: string;
+  assignedRecipientEmail?: string;
   value?: string;
   imageDataUrl?: string;
 }
@@ -72,9 +73,12 @@ export class PdfGeneratorService {
         color: rgb(0.06, 0.09, 0.16),
       });
 
-      const sub = f.value
-        ? String(f.value).slice(0, 34)
-        : `${f.type} · ${f.assignedRole || 'Recipient'}`;
+      const isCheckbox = (f.type || '').toLowerCase() === 'checkbox';
+      const sub = isCheckbox
+        ? (f.value === 'true' || f.value === 'Checked' ? '[x] Checked' : '[ ] Unchecked')
+        : f.value
+          ? String(f.value).slice(0, 34)
+          : `${f.type} · ${f.assignedRole || 'Recipient'}`;
       targetPage.drawText(sub, {
         x: boxX + 6,
         y: boxY + 6,
@@ -532,6 +536,339 @@ export class PdfGeneratorService {
       font: regularFont,
       color: rgb(0.39, 0.45, 0.55),
     });
+
+    const bytes = await pdfDoc.save();
+    return Buffer.from(bytes);
+  }
+
+  async inspectPdfBuffer(pdfBytes: Buffer): Promise<{
+    pageCount: number;
+    pages: Array<{
+      pageNumber: number;
+      width: number;
+      height: number;
+      rotation: number;
+      orientation: 'portrait' | 'landscape';
+    }>;
+  }> {
+    if (!pdfBytes || pdfBytes.length < 5 || pdfBytes.subarray(0, 5).toString('ascii') !== '%PDF-') {
+      throw new BadRequestException('Invalid PDF file signature.');
+    }
+
+    let pdfDoc: PDFDocument;
+    let pageCount = 0;
+    let rawPages: PDFPage[] = [];
+    try {
+      pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+      pageCount = pdfDoc.getPageCount();
+      rawPages = pdfDoc.getPages();
+    } catch (err: any) {
+      const msg = String(err?.message || '').toLowerCase();
+      if (msg.includes('encrypt')) {
+        throw new BadRequestException(
+          'Encrypted or password-protected PDFs are not supported. Please upload an unencrypted PDF.',
+        );
+      }
+      throw new BadRequestException('Uploaded PDF is corrupted or malformed.');
+    }
+
+    if (pageCount < 1) {
+      throw new BadRequestException('Uploaded PDF contains no pages.');
+    }
+
+    const pages = rawPages.map((page, idx) => {
+      const { width, height } = page.getSize();
+      const rawAngle = page.getRotation().angle || 0;
+      const rotation = ((rawAngle % 360) + 360) % 360;
+      const effectiveW = rotation === 90 || rotation === 270 ? height : width;
+      const effectiveH = rotation === 90 || rotation === 270 ? width : height;
+      return {
+        pageNumber: idx + 1,
+        width: Math.round(effectiveW * 100) / 100,
+        height: Math.round(effectiveH * 100) / 100,
+        rotation,
+        orientation: (effectiveW >= effectiveH ? 'landscape' : 'portrait') as 'portrait' | 'landscape',
+      };
+    });
+
+    return { pageCount, pages };
+  }
+
+  /**
+   * Convert normalized top-left percentage coordinates (0..100) in visual preview space
+   * into pdf-lib page coordinates, accounting for page dimensions and rotation (0/90/180/270).
+   */
+  mapNormalizedRectToPdfPage(params: {
+    pageWidth: number;
+    pageHeight: number;
+    rotation: number;
+    xPct: number;
+    yPct: number;
+    widthPct: number;
+    heightPct: number;
+  }): { x: number; y: number; width: number; height: number; rotateAngle: number } {
+    const rot = (((params.rotation || 0) % 360) + 360) % 360;
+    const visW = rot === 90 || rot === 270 ? params.pageHeight : params.pageWidth;
+    const visH = rot === 90 || rot === 270 ? params.pageWidth : params.pageHeight;
+
+    const wPct = this.clamp(Number(params.widthPct), 4, 96);
+    const hPct = this.clamp(Number(params.heightPct), 2, 50);
+    const xPct = this.clamp(Number(params.xPct), 0, 100 - wPct);
+    const yPct = this.clamp(Number(params.yPct), 0, 100 - hPct);
+
+    const boxW = (wPct / 100) * visW;
+    const boxH = (hPct / 100) * visH;
+    const visLeft = (xPct / 100) * visW;
+    const visBottom = visH - ((yPct + hPct) / 100) * visH;
+
+    if (rot === 90) {
+      return {
+        x: params.pageWidth - visBottom,
+        y: visLeft,
+        width: boxW,
+        height: boxH,
+        rotateAngle: 90,
+      };
+    }
+    if (rot === 180) {
+      return {
+        x: params.pageWidth - visLeft,
+        y: params.pageHeight - visBottom,
+        width: boxW,
+        height: boxH,
+        rotateAngle: 180,
+      };
+    }
+    if (rot === 270) {
+      return {
+        x: visBottom,
+        y: params.pageHeight - visLeft,
+        width: boxW,
+        height: boxH,
+        rotateAngle: 270,
+      };
+    }
+
+    return {
+      x: visLeft,
+      y: visBottom,
+      width: boxW,
+      height: boxH,
+      rotateAngle: 0,
+    };
+  }
+
+  private offsetRotatedPoint(
+    mapped: { x: number; y: number; rotateAngle: number },
+    localX: number,
+    localY: number,
+  ): { x: number; y: number } {
+    const rad = (mapped.rotateAngle * Math.PI) / 180;
+    const cos = Math.round(Math.cos(rad));
+    const sin = Math.round(Math.sin(rad));
+    return {
+      x: mapped.x + localX * cos - localY * sin,
+      y: mapped.y + localX * sin + localY * cos,
+    };
+  }
+
+  private fitTextToWidth(text: string, font: PDFFont, fontSize: number, maxWidth: number): string {
+    const clean = String(text || '');
+    if (maxWidth <= 8) return '';
+    if (font.widthOfTextAtSize(clean, fontSize) <= maxWidth) return clean;
+    let lo = 0;
+    let hi = clean.length;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      const candidate = `${clean.slice(0, mid)}...`;
+      if (font.widthOfTextAtSize(candidate, fontSize) <= maxWidth) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return lo > 0 ? `${clean.slice(0, lo)}...` : clean.slice(0, 1);
+  }
+
+  async overlayFieldsOnOriginalPdf(params: {
+    originalPdfBytes: Buffer;
+    agreement: any;
+    tenantName: string;
+    recipients: any[];
+    signatures: any[];
+    consents: any[];
+    fields?: PreparedPdfField[];
+  }): Promise<Buffer> {
+    const { originalPdfBytes, recipients, signatures, fields } = params;
+
+    let pdfDoc: PDFDocument;
+    try {
+      pdfDoc = await PDFDocument.load(originalPdfBytes, { ignoreEncryption: false });
+    } catch (err: any) {
+      const msg = String(err?.message || '').toLowerCase();
+      if (msg.includes('encrypt')) {
+        throw new BadRequestException('Cannot overlay signatures onto an encrypted PDF.');
+      }
+      throw new BadRequestException('Original PDF is corrupted or cannot be parsed.');
+    }
+
+    const pageCount = pdfDoc.getPageCount();
+    if (pageCount < 1) {
+      throw new BadRequestException('Original PDF contains no pages.');
+    }
+
+    const explicitFields = Array.isArray(fields) ? fields : [];
+    const signatureFields = explicitFields.filter(
+      (f) => (f.type || '').toLowerCase() === 'signature',
+    );
+    if (signatureFields.length === 0) {
+      throw new BadRequestException(
+        'Original PDF overlay requires explicit Signature field coordinates (page, x, y, width, height); silent fallback placement is disabled.',
+      );
+    }
+
+    for (const f of explicitFields) {
+      if (
+        !Number.isFinite(Number(f.page)) ||
+        Number(f.page) < 1 ||
+        Number(f.page) > pageCount ||
+        !Number.isFinite(Number(f.x)) ||
+        !Number.isFinite(Number(f.y))
+      ) {
+        throw new BadRequestException(
+          `Field '${f.label || f.type}' is missing valid page or coordinate placement for this PDF.`,
+        );
+      }
+    }
+
+    const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    const regularFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const pages = pdfDoc.getPages();
+
+    const embedSignatureImage = async (dataUrl?: string) => {
+      if (!dataUrl || typeof dataUrl !== 'string') return null;
+      const imgMatch = dataUrl.match(/^data:image\/(png|jpeg|jpg);base64,(.+)$/i);
+      if (!imgMatch) return null;
+      try {
+        const imgType = imgMatch[1].toLowerCase();
+        const imgBuf = Buffer.from(imgMatch[2], 'base64');
+        if (imgBuf.length <= 32) return null;
+        return imgType === 'png' ? await pdfDoc.embedPng(imgBuf) : await pdfDoc.embedJpg(imgBuf);
+      } catch {
+        return null;
+      }
+    };
+
+    const sortedRecipients = [...recipients].sort(
+      (a, b) => (a.signing_order || 0) - (b.signing_order || 0),
+    );
+    let unaddressedSigIdx = 0;
+
+    for (let idx = 0; idx < explicitFields.length; idx++) {
+      const f = explicitFields[idx];
+      const pageNum = Math.min(pageCount, Math.max(1, Math.floor(Number(f.page))));
+      const targetPage = pages[pageNum - 1];
+      const { width: pageW, height: pageH } = targetPage.getSize();
+      const rot = targetPage.getRotation().angle || 0;
+
+      const mapped = this.mapNormalizedRectToPdfPage({
+        pageWidth: pageW,
+        pageHeight: pageH,
+        rotation: rot,
+        xPct: Number(f.x),
+        yPct: Number(f.y),
+        widthPct: Number(f.width ?? 28),
+        heightPct: Number(f.height ?? 8),
+      });
+
+      const rotOpt = mapped.rotateAngle ? { rotate: degrees(mapped.rotateAngle) } : {};
+
+      targetPage.drawRectangle({
+        x: mapped.x,
+        y: mapped.y,
+        width: mapped.width,
+        height: mapped.height,
+        borderColor: rgb(37 / 255, 99 / 255, 235 / 255),
+        borderWidth: 0.9,
+        color: rgb(0.98, 0.99, 1),
+        opacity: 0.92,
+        ...rotOpt,
+      });
+
+      const isSignature = (f.type || '').toLowerCase() === 'signature';
+      const isCheckbox = (f.type || '').toLowerCase() === 'checkbox';
+
+      let matchedSignature: any = null;
+      if (isSignature) {
+        if (f.assignedRecipientEmail) {
+          const matchedRec = sortedRecipients.find(
+            (r) => String(r.email || '').toLowerCase() === String(f.assignedRecipientEmail || '').toLowerCase(),
+          );
+          if (matchedRec) {
+            matchedSignature = signatures.find((s) => s.recipient_id === matchedRec.id) || null;
+          }
+        } else {
+          const orderedRec = sortedRecipients[unaddressedSigIdx];
+          unaddressedSigIdx += 1;
+          if (orderedRec) {
+            matchedSignature = signatures.find((s) => s.recipient_id === orderedRec.id) || null;
+          }
+        }
+      }
+
+      const embedded = isSignature
+        ? await embedSignatureImage(f.imageDataUrl || matchedSignature?.signature_data_url)
+        : null;
+
+      const textMaxW = embedded ? Math.max(24, mapped.width * 0.52) : Math.max(24, mapped.width - 8);
+      const labelText = this.fitTextToWidth(`${f.label || f.type}:`, boldFont, 7.5, textMaxW);
+      const labelPos = this.offsetRotatedPoint(mapped, 4, Math.max(10, mapped.height - 10));
+      targetPage.drawText(labelText, {
+        x: labelPos.x,
+        y: labelPos.y,
+        size: 7.5,
+        font: boldFont,
+        color: rgb(0.06, 0.09, 0.16),
+        ...rotOpt,
+      });
+
+      const rawVal = isCheckbox
+        ? f.value === 'true' || f.value === 'Checked'
+          ? '[x] Checked'
+          : '[ ] Unchecked'
+        : f.value
+          ? String(f.value)
+          : isSignature && matchedSignature
+            ? 'Signed'
+            : isSignature
+              ? 'Pending signature'
+              : '';
+
+      if (rawVal) {
+        const valText = this.fitTextToWidth(rawVal, regularFont, 8, textMaxW);
+        const valPos = this.offsetRotatedPoint(mapped, 4, 4);
+        targetPage.drawText(valText, {
+          x: valPos.x,
+          y: valPos.y,
+          size: 8,
+          font: regularFont,
+          color: rgb(0.15, 0.2, 0.28),
+          ...rotOpt,
+        });
+      }
+
+      if (embedded) {
+        const dims = embedded.scaleToFit(Math.max(18, mapped.width * 0.42), Math.max(12, mapped.height - 6));
+        const imgPos = this.offsetRotatedPoint(mapped, mapped.width - dims.width - 4, 3);
+        targetPage.drawImage(embedded, {
+          x: imgPos.x,
+          y: imgPos.y,
+          width: dims.width,
+          height: dims.height,
+          ...rotOpt,
+        });
+      }
+    }
 
     const bytes = await pdfDoc.save();
     return Buffer.from(bytes);

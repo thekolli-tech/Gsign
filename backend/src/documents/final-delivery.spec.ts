@@ -344,7 +344,7 @@ describe('Phase 5F — Final Signed PDF Generation, Recipient Download & Integri
         integrityVerified: true,
       })),
     } as any);
-    await controller.downloadDocument('tok', 'signed_pdf', { ip: '127.0.0.1', headers: {} } as any, resMock);
+    await controller.downloadDocument('tok', 'signed_pdf', undefined, { ip: '127.0.0.1', headers: {} } as any, resMock);
     expect(headers['Content-Type']).toBe('application/pdf');
     expect(headers['X-Document-SHA256']).toBe('abc123');
     expect(headers['X-Document-Status']).toBe('Completed');

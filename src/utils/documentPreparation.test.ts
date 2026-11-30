@@ -8,6 +8,8 @@ import {
   validateAgreementPreparation,
   buildAgreementPreviewModel,
   isSigningMethodSupported,
+  validateOriginalPdfFile,
+  mapPreviewToPdfCoordinates,
 } from './documentPreparation.ts';
 import { canSignAgreementStatus } from './agreementUi.ts';
 
@@ -119,5 +121,38 @@ describe('Phase 5B: Document Preparation, Coordinates, Preview & Validation', ()
     assert.equal(isSigningMethodSupported('otp_verified'), true);
     assert.equal(isSigningMethodSupported('aadhaar_esign'), false);
     assert.equal(isSigningMethodSupported('dsc'), false);
+  });
+
+  it('validates original PDF uploads and maps preview coordinates across portrait, landscape, and rotated pages', () => {
+    assert.equal(validateOriginalPdfFile({ name: 'contract.pdf', type: 'application/pdf', size: 1024 }), null);
+    assert.match(validateOriginalPdfFile({ name: 'evil.exe', type: 'application/octet-stream', size: 1024 }) || '', /valid PDF/i);
+    assert.match(validateOriginalPdfFile({ name: 'huge.pdf', type: 'application/pdf', size: 20 * 1024 * 1024 }) || '', /15 MB/i);
+
+    const portrait = mapPreviewToPdfCoordinates({
+      pageWidth: 600,
+      pageHeight: 800,
+      rotation: 0,
+      xPct: 10,
+      yPct: 10,
+      widthPct: 20,
+      heightPct: 10,
+    });
+    assert.equal(portrait.x, 60);
+    assert.equal(portrait.y, 640);
+    assert.equal(portrait.width, 120);
+    assert.equal(portrait.height, 80);
+
+    const rotated90 = mapPreviewToPdfCoordinates({
+      pageWidth: 600,
+      pageHeight: 800,
+      rotation: 90,
+      xPct: 10,
+      yPct: 10,
+      widthPct: 20,
+      heightPct: 10,
+    });
+    assert.equal(rotated90.rotateAngle, 90);
+    assert.equal(rotated90.width, 160);
+    assert.equal(rotated90.height, 60);
   });
 });

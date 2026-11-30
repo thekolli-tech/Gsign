@@ -18,7 +18,9 @@ export interface RecipientFieldValue {
 export interface SigningFieldResponsePayload {
   field_id: string;
   type: string;
+  label?: string;
   assigned_role: string;
+  assigned_recipient_email?: string;
   required: boolean;
   value?: string;
   checked?: boolean;
@@ -102,13 +104,22 @@ export function computeSigningProgress(recipients: RecipientProgressItem[] | und
 export function validateRecipientFieldResponses(
   fields: TemplateField[],
   responses: Record<string, RecipientFieldValue>,
+  currentRecipientEmail?: string,
 ): { valid: boolean; errors: string[]; payloads: SigningFieldResponsePayload[] } {
   const errors: string[] = [];
   const payloads: SigningFieldResponsePayload[] = [];
+  const normalizedCurrentEmail = currentRecipientEmail?.trim().toLowerCase();
 
   for (const field of fields) {
     const role = field.assignedRole || (field.type === 'Witness' ? 'Witness' : 'Recipient');
     if (role !== 'Recipient') {
+      continue;
+    }
+    if (
+      normalizedCurrentEmail &&
+      field.assignedRecipientEmail &&
+      field.assignedRecipientEmail.trim().toLowerCase() !== normalizedCurrentEmail
+    ) {
       continue;
     }
     const resp = responses[field.id] || {};
@@ -118,7 +129,7 @@ export function validateRecipientFieldResponses(
       if (typeLower === 'checkbox' && resp.checked !== true) {
         errors.push(`"${field.label}" must be checked.`);
       } else if (
-        ['initials', 'date', 'text'].includes(typeLower) &&
+        ['initials', 'date', 'text', 'text input', 'full name', 'company name'].includes(typeLower) &&
         !String(resp.value || '').trim()
       ) {
         errors.push(`"${field.label}" is required.`);
@@ -128,7 +139,9 @@ export function validateRecipientFieldResponses(
     payloads.push({
       field_id: field.id,
       type: field.type,
+      label: field.label,
       assigned_role: role,
+      assigned_recipient_email: field.assignedRecipientEmail,
       required: Boolean(field.required),
       value: resp.value !== undefined ? String(resp.value).trim() : undefined,
       checked: resp.checked !== undefined ? Boolean(resp.checked) : undefined,

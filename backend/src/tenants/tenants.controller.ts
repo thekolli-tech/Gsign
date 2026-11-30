@@ -37,7 +37,8 @@ import { RedisService } from '../redis/redis.service';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { PlatformOwnerGuard } from '../common/guards/platform-owner.guard';
 import { SuperAdminGuard } from '../common/guards/super-admin.guard';
-import { CurrentTenant, CurrentUser, Public } from '../common/decorators/auth.decorators';
+import { SubscriptionGuard } from '../common/guards/subscription.guard';
+import { CurrentTenant, CurrentUser, Public, RequireFeature } from '../common/decorators/auth.decorators';
 import { PlatformAnalyticsService } from './platform-analytics.service';
 import { SalesInquiriesService } from './sales-inquiries.service';
 import { CreateSalesInquiryDto, UpdateSalesInquiryDto } from './dto/sales-inquiry.dto';
@@ -184,6 +185,8 @@ export class TenantsController {
     return res.rows[0]?.branding_json || {};
   }
 
+  @UseGuards(SubscriptionGuard)
+  @RequireFeature('custom_branding')
   @Patch('current/branding')
   @ApiOperation({ summary: 'Persist branding & custom domain settings for the current tenant' })
   async updateCurrentBranding(
@@ -232,6 +235,8 @@ export class TenantsController {
     return merged;
   }
 
+  @UseGuards(SubscriptionGuard)
+  @RequireFeature('custom_domain')
   @Post('current/verify-domain')
   @ApiOperation({ summary: 'Perform real-time DNS verification for a custom domain' })
   async verifyCurrentDomain(

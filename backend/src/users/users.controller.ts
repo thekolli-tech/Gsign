@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   ForbiddenException,
   Get,
@@ -192,10 +193,8 @@ export class UsersController {
            FROM tenant_subscriptions ts
            JOIN subscription_plans sp ON sp.id = ts.plan_id
            WHERE ts.tenant_id = $1::uuid
-             AND (
-               (UPPER(ts.status) IN ('ACTIVE', 'TRIALING') AND (ts.current_period_end IS NULL OR ts.current_period_end >= NOW() OR (ts.grace_period_end IS NOT NULL AND ts.grace_period_end > NOW())))
-               OR (UPPER(ts.status) = 'PAST_DUE' AND ts.grace_period_end IS NOT NULL AND ts.grace_period_end > NOW())
-             )
+             AND UPPER(ts.status) = 'ACTIVE'
+             AND (ts.current_period_end IS NULL OR ts.current_period_end > NOW())
            ORDER BY ts.updated_at DESC NULLS LAST, ts.created_at DESC
            LIMIT 1`,
           [tenantId],
@@ -214,9 +213,12 @@ export class UsersController {
           );
           const usedSeats = Number(seatRes.rows[0]?.active_users ?? 0) + Number(seatRes.rows[0]?.pending_invites ?? 0);
           if (usedSeats >= maxUsers) {
-            throw new ForbiddenException(
-              `Seat limit (${maxUsers}) reached for the ${activeSub.plan_name} plan. Please upgrade your subscription or deactivate another member first.`,
-            );
+            throw new ConflictException({
+              message: `Seat limit (${maxUsers}) reached for the ${activeSub.plan_name} plan. Please upgrade your subscription or deactivate another member first.`,
+              error_code: 'USER_LIMIT_EXCEEDED',
+              limit: maxUsers,
+              used: usedSeats,
+            });
           }
         }
       }

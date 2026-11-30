@@ -13,6 +13,9 @@ export const Roles = (...roles: string[]) => SetMetadata(ROLES_KEY, roles);
 export const PERMISSIONS_KEY = 'permissions';
 export const Permissions = (...permissions: string[]) => SetMetadata(PERMISSIONS_KEY, permissions);
 
+export const REQUIRE_FEATURE_KEY = 'requireFeature';
+export const RequireFeature = (feature: string) => SetMetadata(REQUIRE_FEATURE_KEY, feature);
+
 export const CurrentUser = createParamDecorator(
   (data: unknown, ctx: ExecutionContext) => {
     const request = ctx.switchToHttp().getRequest();

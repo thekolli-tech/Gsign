@@ -28,13 +28,20 @@ import { ContactSalesView } from './components/views/ContactSalesView';
 import { AcceptInviteView } from './components/views/AcceptInviteView';
 import { LandingPageView } from './components/views/LandingPageView';
 import { LegalView } from './components/views/LegalView';
+import { SubscriptionExpiredView } from './components/views/SubscriptionExpiredView';
+import { AIAssistantView } from './components/views/AIAssistantView';
+import { AITrainerView } from './components/views/AITrainerView';
+import { ScanAgreementView } from './components/views/ScanAgreementView';
+import { WhatsAppServiceView } from './components/views/WhatsAppServiceView';
+import { DemoAgreementView } from './components/views/DemoAgreementView';
+import { AcademyView } from './components/views/AcademyView';
 
 // Modals
 import { RecipientPortalModal } from './components/modals/RecipientPortalModal';
 import { NewAgreementModal } from './components/modals/NewAgreementModal';
 
 const AppContent: React.FC = () => {
-  const { activeView, authLoading, currentRole } = useApp();
+  const { activeView, authLoading, currentRole, entitlements } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const isRootAdmin = currentRole === 'platform_owner' || currentRole === 'super_admin';
 
@@ -47,6 +54,14 @@ const AppContent: React.FC = () => {
   }
 
   const renderActiveView = () => {
+    // For expired subscriptions, show the expired view unless navigating to subscription/billing or standalone pages
+    if (
+      entitlements?.is_expired &&
+      !isRootAdmin &&
+      !['subscription', 'landing', 'signin', 'register_company', 'pricing', 'contact_sales', 'accept_invite', 'privacy_policy', 'terms_conditions'].includes(activeView)
+    ) {
+      return <SubscriptionExpiredView />;
+    }
     switch (activeView) {
       case 'dashboard':
         return isRootAdmin ? <SuperAdminTenantsView /> : <DashboardView />;
@@ -68,6 +83,18 @@ const AppContent: React.FC = () => {
         return <BrandingDomainView />;
       case 'subscription':
         return <SubscriptionView />;
+      case 'ai_assistant':
+        return <AIAssistantView />;
+      case 'ai_trainer':
+        return <AITrainerView />;
+      case 'scan_to_agreement':
+        return <ScanAgreementView />;
+      case 'whatsapp_service':
+        return <WhatsAppServiceView />;
+      case 'demo_agreement':
+        return <DemoAgreementView />;
+      case 'academy':
+        return <AcademyView />;
       case 'superadmin_tenants':
         return isRootAdmin ? <SuperAdminTenantsView /> : <DashboardView />;
       case 'superadmin_pricing':

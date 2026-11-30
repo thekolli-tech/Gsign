@@ -2,11 +2,12 @@ import { Controller, Get, Param, UseGuards, NotFoundException } from '@nestjs/co
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { DatabaseService } from '../database/database.service';
 import { AuthGuard } from '../common/guards/auth.guard';
+import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import { CurrentTenant } from '../common/decorators/auth.decorators';
 
 @ApiTags('Roles & Permissions')
 @ApiBearerAuth()
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, SubscriptionGuard)
 @Controller('roles')
 export class RolesController {
   constructor(private readonly db: DatabaseService) {}

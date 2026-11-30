@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Send, ArrowRight, ArrowLeft, CheckCircle2, Plus, Trash2, AlertCircle } from 'lucide-react';
+import { X, Send, ArrowRight, ArrowLeft, CheckCircle2, Plus, Trash2, AlertCircle, AlertTriangle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { api } from '../../services/api';
 import { Department, TemplateField, TemplateType } from '../../types';
 import {
   normalizeFieldCoordinates,
   computeClickCoordinates,
   validateAgreementPreparation,
   buildAgreementPreviewModel,
+  validateOriginalPdfFile,
 } from '../../utils/documentPreparation';
 
 const DEFAULT_PREPARED_FIELDS: TemplateField[] = [
@@ -45,7 +47,17 @@ export const NewAgreementModal: React.FC = () => {
     setActiveView,
     templates,
     branding,
+    entitlements,
+    currentRole,
   } = useApp();
+
+  const isPlatformOwner = currentRole === 'platform_owner' || currentRole === 'super_admin';
+  const isQuotaExhausted =
+    !isPlatformOwner &&
+    !entitlements?.exempt_from_quotas &&
+    entitlements?.remaining_agreements !== null &&
+    entitlements?.remaining_agreements !== undefined &&
+    entitlements?.remaining_agreements <= 0;
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
@@ -62,6 +74,11 @@ export const NewAgreementModal: React.FC = () => {
   const [signMethod, setSignMethod] = useState<'basic_drawn' | 'otp_verified' | 'aadhaar_esign'>('basic_drawn');
   const [preparedFields, setPreparedFields] = useState<TemplateField[]>(DEFAULT_PREPARED_FIELDS);
   const [activeFieldId, setActiveFieldId] = useState<string>('prep-sig-1');
+  const [originalPdfFile, setOriginalPdfFile] = useState<File | null>(null);
+  const [originalPdfUrl, setOriginalPdfUrl] = useState<string | null>(null);
+  const [originalPdfError, setOriginalPdfError] = useState<string | null>(null);
+  const [previewPage, setPreviewPage] = useState<number>(1);
+  const [previewZoom, setPreviewZoom] = useState<number>(100);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -102,6 +119,7 @@ export const NewAgreementModal: React.FC = () => {
         id: `prep-${Date.now()}`,
         type,
         label,
+        page: previewPage,
         required: type === 'Signature' || type === 'Initials' || type === 'Date',
         assignedRole: type === 'Witness' ? 'Witness' : 'Recipient',
       },
@@ -109,6 +127,23 @@ export const NewAgreementModal: React.FC = () => {
     );
     setPreparedFields((prev) => [...prev, newField]);
     setActiveFieldId(newField.id);
+  };
+
+  const handleOriginalPdfSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const err = validateOriginalPdfFile(file);
+    if (err) {
+      setOriginalPdfError(err);
+      e.target.value = '';
+      return;
+    }
+    setOriginalPdfError(null);
+    if (originalPdfUrl) URL.revokeObjectURL(originalPdfUrl);
+    setOriginalPdfFile(file);
+    setOriginalPdfUrl(URL.createObjectURL(file));
+    setPreviewPage(1);
+    e.target.value = '';
   };
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -206,8 +241,22 @@ export const NewAgreementModal: React.FC = () => {
         signMethod,
         initialStatus: asDraft ? 'Draft' : signMethod === 'otp_verified' ? 'Awaiting OTP' : 'Awaiting signature',
         content: previewModel.renderedContent,
+        fields: preparedFields,
       });
       if (created) {
+        const agreementUuid = (created as any).uuid;
+        if (originalPdfFile && agreementUuid) {
+          await api.uploadDocument(originalPdfFile, {
+            agreement_id: agreementUuid,
+            title: `${created.id} — ${originalPdfFile.name}`,
+            doc_kind: 'original',
+          });
+        }
+        if (originalPdfUrl) URL.revokeObjectURL(originalPdfUrl);
+        setOriginalPdfFile(null);
+        setOriginalPdfUrl(null);
+        setOriginalPdfError(null);
+        setPreviewPage(1);
         setStep(1);
         setSelectedTemplateId('');
         setRecipientName('');
@@ -285,6 +334,30 @@ export const NewAgreementModal: React.FC = () => {
           ))}
         </div>
 
+        {isQuotaExhausted && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5"
+          >
+            <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200">
+              <AlertTriangle size={15} className="shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                Monthly document quota reached ({entitlements?.agreements_created_this_period ?? 0} / {entitlements?.max_agreements_per_month ?? 0} on {entitlements?.plan_name || 'current'} plan). Please upgrade your subscription to create more documents.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setNewAgreementModalOpen(false);
+                setActiveView('subscription');
+              }}
+              className="px-2.5 py-1 rounded bg-brand-600 text-white font-medium hover:bg-brand-700 transition-colors shrink-0 shadow-subtle"
+            >
+              Upgrade
+            </button>
+          </div>
+        )}
+
         {validationErrors.length > 0 && (
           <div
             role="alert"
@@ -306,6 +379,49 @@ export const NewAgreementModal: React.FC = () => {
           {/* STEP 1: Template & Details */}
           {step === 1 && (
             <div className="space-y-3.5">
+              <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-slate-800 dark:text-slate-200">
+                      Upload Original PDF Agreement (Optional)
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      Preserve original PDF formatting and overlay signatures directly on target pages (max 15 MB).
+                    </div>
+                  </div>
+                  <label className="cursor-pointer px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium shrink-0">
+                    <span>{originalPdfFile ? 'Replace PDF' : 'Upload PDF'}</span>
+                    <input
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      className="hidden"
+                      onChange={handleOriginalPdfSelect}
+                    />
+                  </label>
+                </div>
+                {originalPdfError && (
+                  <p className="text-[11px] text-rose-600 dark:text-rose-400">{originalPdfError}</p>
+                )}
+                {originalPdfFile && (
+                  <div className="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <span className="font-medium text-emerald-700 dark:text-emerald-400 truncate">
+                      Attached: {originalPdfFile.name} ({Math.max(1, Math.round(originalPdfFile.size / 1024))} KB)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (originalPdfUrl) URL.revokeObjectURL(originalPdfUrl);
+                        setOriginalPdfFile(null);
+                        setOriginalPdfUrl(null);
+                      }}
+                      className="text-rose-600 hover:underline ml-2 shrink-0"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+
               {templates.length > 0 && (
                 <div>
                   <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
@@ -472,11 +588,11 @@ export const NewAgreementModal: React.FC = () => {
             <div className="space-y-3.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-medium text-slate-500 mr-1">Add field:</span>
-                {(['Signature', 'Thumb Impression', 'Initials', 'Date', 'Text', 'Checkbox'] as const).map((t) => (
+                {(['Signature', 'Initials', 'Full Name', 'Date', 'Text Input', 'Checkbox', 'Company Name'] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
-                    onClick={() => handleAddPreparedField(t, `${t} Field`)}
+                    onClick={() => handleAddPreparedField(t, `${t}`)}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-950/40 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-medium"
                   >
                     <Plus size={11} />
@@ -485,23 +601,78 @@ export const NewAgreementModal: React.FC = () => {
                 ))}
               </div>
 
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-500 font-medium">Page:</span>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
+                    disabled={previewPage <= 1}
+                    className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40"
+                  >
+                    Prev
+                  </button>
+                  <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                    Page {previewPage}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewPage((p) => p + 1)}
+                    className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700"
+                  >
+                    Next
+                  </button>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-500 font-medium">Zoom:</span>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewZoom((z) => Math.max(75, z - 25))}
+                    className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700"
+                  >
+                    -
+                  </button>
+                  <span className="font-mono">{previewZoom}%</span>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewZoom((z) => Math.min(150, z + 25))}
+                    className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
                 {/* Click-to-place normalized A4 canvas */}
-                <div className="md:col-span-7">
+                <div className="md:col-span-7 overflow-auto">
                   <div
                     ref={pageRef}
                     onClick={handleCanvasClick}
+                    style={{ transform: `scale(${previewZoom / 100})`, transformOrigin: 'top left' }}
                     title="Click anywhere on the page to move the selected field"
-                    className="relative w-full aspect-[210/297] max-h-[300px] bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg p-4 overflow-hidden cursor-crosshair select-none"
+                    className="relative w-full aspect-[210/297] max-h-[320px] bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg p-4 overflow-hidden cursor-crosshair select-none"
                   >
-                    <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                      {branding.logoText} · Page 1 (Click to position selected field)
-                    </div>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-6 leading-relaxed pointer-events-none">
-                      {previewModel.renderedContent}
-                    </p>
+                    {originalPdfUrl ? (
+                      <iframe
+                        title="Original PDF Preview"
+                        src={`${originalPdfUrl}#page=${previewPage}&toolbar=0&navpanes=0`}
+                        className="absolute inset-0 w-full h-full border-0 pointer-events-none"
+                      />
+                    ) : (
+                      <>
+                        <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                          {branding.logoText} · Page {previewPage} (Click to position selected field)
+                        </div>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-6 leading-relaxed pointer-events-none">
+                          {previewModel.renderedContent}
+                        </p>
+                      </>
+                    )}
 
-                    {previewModel.normalizedFields.map((f) => {
+                    {previewModel.normalizedFields
+                      .filter((f) => (f.page || 1) === previewPage)
+                      .map((f) => {
                       const isSelected = f.id === activeFieldId;
                       return (
                         <button
@@ -571,6 +742,46 @@ export const NewAgreementModal: React.FC = () => {
                           <option value="Witness">Witness</option>
                           <option value="Sender">Sender</option>
                         </select>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[11px] text-slate-600 dark:text-slate-400 block mb-0.5">Width (%)</label>
+                          <input
+                            type="number"
+                            min={12}
+                            max={80}
+                            value={activeField.width ?? 26}
+                            onChange={(e) =>
+                              setPreparedFields((prev) =>
+                                prev.map((f) =>
+                                  f.id === activeField.id
+                                    ? { ...f, width: Math.min(80, Math.max(12, Number(e.target.value) || 12)) }
+                                    : f,
+                                ),
+                              )
+                            }
+                            className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-600 dark:text-slate-400 block mb-0.5">Height (%)</label>
+                          <input
+                            type="number"
+                            min={5}
+                            max={30}
+                            value={activeField.height ?? 8}
+                            onChange={(e) =>
+                              setPreparedFields((prev) =>
+                                prev.map((f) =>
+                                  f.id === activeField.id
+                                    ? { ...f, height: Math.min(30, Math.max(5, Number(e.target.value) || 5)) }
+                                    : f,
+                                ),
+                              )
+                            }
+                            className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                          />
+                        </div>
                       </div>
                       <div className="flex items-center justify-between pt-1">
                         <label className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer">
@@ -695,16 +906,16 @@ export const NewAgreementModal: React.FC = () => {
                 <>
                   <button
                     type="button"
-                    disabled={submitting}
+                    disabled={submitting || isQuotaExhausted}
                     onClick={(e) => handleSubmit(e, true)}
-                    className="px-3.5 py-1.5 rounded-lg font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-60"
+                    className="px-3.5 py-1.5 rounded-lg font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Save as Draft
                   </button>
                   <button
                     type="submit"
-                    disabled={submitting}
-                    className="px-4 py-1.5 rounded-lg font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-60 transition-colors shadow-subtle flex items-center gap-1.5"
+                    disabled={submitting || isQuotaExhausted}
+                    className="px-4 py-1.5 rounded-lg font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-subtle flex items-center gap-1.5"
                   >
                     <Send size={13} />
                     <span>{submitting ? 'Sending...' : 'Send Agreement'}</span>

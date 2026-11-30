@@ -259,9 +259,9 @@ export class EmailService implements OnModuleInit, OnModuleDestroy {
       await this.db.executeAsSuperAdmin(async (client) => {
         await client.query(
           `UPDATE notification_outbox
-           SET status = $2,
-               sent_at = CASE WHEN $2 = 'sent' THEN NOW() ELSE sent_at END,
-               provider_message_id = COALESCE($3, provider_message_id),
+           SET status = $2::varchar,
+               sent_at = CASE WHEN $2::varchar = 'sent' THEN NOW() ELSE sent_at END,
+               provider_message_id = COALESCE($3::varchar, provider_message_id),
                last_error_code = $4,
                last_error_message = $5,
                next_retry_at = $6::timestamptz,
@@ -416,9 +416,9 @@ export class EmailService implements OnModuleInit, OnModuleDestroy {
       await this.db.executeAsSuperAdmin(async (client) => {
         await client.query(
           `UPDATE notification_outbox
-           SET status = $2,
-               sent_at = CASE WHEN $2 = 'sent' THEN NOW() ELSE sent_at END,
-               provider_message_id = COALESCE($3, provider_message_id),
+           SET status = $2::varchar,
+               sent_at = CASE WHEN $2::varchar = 'sent' THEN NOW() ELSE sent_at END,
+               provider_message_id = COALESCE($3::varchar, provider_message_id),
                last_error_code = $4,
                last_error_message = $5,
                next_retry_at = $6::timestamptz,

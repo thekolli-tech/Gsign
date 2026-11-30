@@ -18,7 +18,12 @@ import {
   ShieldCheck,
   ExternalLink,
   LogOut,
-  X
+  X,
+  Sparkles,
+  Brain,
+  FileScan,
+  MessageSquare,
+  GraduationCap
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import gsignLogo from '../../assets/gsign_logo.png';
@@ -65,6 +70,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     { id: 'team_roles', label: 'Team & Roles', icon: <Users size={17} />, onClick: () => setActiveView('team_roles') },
     { id: 'branding_domain', label: 'Branding & Domain', icon: <Palette size={17} />, onClick: () => setActiveView('branding_domain') },
     { id: 'subscription', label: 'Subscription', icon: <CreditCard size={17} />, onClick: () => setActiveView('subscription') },
+  ];
+
+  const aiNavItems: NavItem[] = [
+    { id: 'ai_assistant', label: 'AI Assistant', icon: <Sparkles size={17} />, onClick: () => setActiveView('ai_assistant') },
+    { id: 'ai_trainer', label: 'AI Trainer', icon: <Brain size={17} />, onClick: () => setActiveView('ai_trainer') },
+    { id: 'scan_to_agreement', label: 'Scan to Agreement', icon: <FileScan size={17} />, onClick: () => setActiveView('scan_to_agreement') },
+    { id: 'whatsapp_service', label: 'WhatsApp Service', icon: <MessageSquare size={17} />, onClick: () => setActiveView('whatsapp_service') },
+    { id: 'demo_agreement', label: 'Demo Sandbox', icon: <ShieldAlert size={17} />, onClick: () => setActiveView('demo_agreement') },
+    { id: 'academy', label: 'GSIGN Academy', icon: <GraduationCap size={17} />, onClick: () => setActiveView('academy') },
   ];
 
   const superAdminNavItems: NavItem[] = [
@@ -207,6 +221,41 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
               </button>
             );
           })}
+
+          {!isSuperAdmin && (
+            <>
+              <div className="pt-3 pb-1 px-3">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  AI &amp; Smart Tools
+                </span>
+              </div>
+              {aiNavItems.map(item => {
+                const isActive = activeView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    id={item.id}
+                    onClick={() => {
+                      item.onClick?.();
+                      onClose?.();
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                      isActive
+                        ? 'bg-brand-600 text-white font-semibold shadow-subtle'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className={isActive ? 'text-white' : 'text-brand-600 dark:text-brand-400'}>
+                        {item.icon}
+                      </span>
+                      <span>{item.label}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </>
+          )}
         </nav>
       </div>
 

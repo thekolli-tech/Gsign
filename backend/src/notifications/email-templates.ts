@@ -12,7 +12,12 @@ export type NotificationTemplateKey =
   | 'signing_otp';
 
 export type NotificationPayloadMap = {
-  email_verification: { recipientName: string; companyName: string; verifyUrl: string };
+  email_verification: {
+    recipientName: string;
+    companyName: string;
+    verifyUrl: string;
+    verificationToken?: string;
+  };
   password_reset: { recipientName: string; otp: string; expiresMinutes?: number };
   employee_invitation: { tenantName: string; roleName: string; department: string; inviteUrl: string };
   agreement_sent: {
@@ -76,6 +81,10 @@ export function renderEmailTemplate<K extends NotificationTemplateKey>(
     case 'email_verification': {
       const p = data as NotificationPayloadMap['email_verification'];
       const subject = 'Verify Your GSIGN Company Registration';
+      const tokenBlock = p.verificationToken
+        ? `<p style="font-size:13px;color:#334155;margin-top:16px;">Or copy and paste this verification token on Step 2:</p>
+           <p style="margin:8px 0 18px 0;padding:10px 12px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:12px;word-break:break-all;color:#0f172a;">${escapeHtml(p.verificationToken)}</p>`
+        : '';
       return {
         subject,
         html: wrapLayout(
@@ -84,9 +93,10 @@ export function renderEmailTemplate<K extends NotificationTemplateKey>(
            <p>Thank you for registering <strong>${escapeHtml(p.companyName)}</strong> on GSIGN.</p>
            <p>Click the button below to verify your work email address (expires in 24 hours):</p>
            <p style="margin:20px 0;"><a href="${escapeHtml(p.verifyUrl)}" style="display:inline-block;padding:10px 18px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">Verify Company Email</a></p>
+           ${tokenBlock}
            <p style="font-size:12px;color:#64748b;">If you did not initiate this registration, you can safely ignore this email.</p>`,
         ),
-        text: `Hello ${p.recipientName}, verify your GSIGN registration for ${p.companyName}: ${p.verifyUrl}`,
+        text: `Hello ${p.recipientName}, verify your GSIGN registration for ${p.companyName}: ${p.verifyUrl}${p.verificationToken ? `\n\nOr paste this verification token on Step 2: ${p.verificationToken}` : ''}`,
       };
     }
 

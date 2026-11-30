@@ -17,6 +17,67 @@ export interface AgreementWizardValidationInput {
 
 export const SUPPORTED_SIGNING_METHODS = ['basic_drawn', 'otp_verified'] as const;
 
+export const PHASE_6A_SUPPORTED_FIELD_TYPES = [
+  'Signature',
+  'Initials',
+  'Full Name',
+  'Date',
+  'Text Input',
+  'Checkbox',
+  'Company Name',
+] as const;
+
+export function validateOriginalPdfFile(file: { name: string; type?: string; size: number }): string | null {
+  if (!file) return 'No file selected.';
+  const isPdfExt = file.name.toLowerCase().endsWith('.pdf');
+  const isPdfMime = !file.type || file.type === 'application/pdf';
+  if (!isPdfExt || !isPdfMime) {
+    return 'Only valid PDF (.pdf) documents are supported.';
+  }
+  if (file.size <= 0) {
+    return 'Selected PDF file is empty.';
+  }
+  if (file.size > 15 * 1024 * 1024) {
+    return 'Maximum PDF file size is 15 MB.';
+  }
+  return null;
+}
+
+export function mapPreviewToPdfCoordinates(params: {
+  pageWidth: number;
+  pageHeight: number;
+  rotation?: number;
+  xPct: number;
+  yPct: number;
+  widthPct: number;
+  heightPct: number;
+}): { x: number; y: number; width: number; height: number; rotateAngle: number } {
+  const rot = (((params.rotation || 0) % 360) + 360) % 360;
+  const visW = rot === 90 || rot === 270 ? params.pageHeight : params.pageWidth;
+  const visH = rot === 90 || rot === 270 ? params.pageWidth : params.pageHeight;
+
+  const wPct = clampPercentage(params.widthPct, 4, 96);
+  const hPct = clampPercentage(params.heightPct, 2, 50);
+  const xPct = clampPercentage(params.xPct, 0, 100 - wPct);
+  const yPct = clampPercentage(params.yPct, 0, 100 - hPct);
+
+  const boxW = (wPct / 100) * visW;
+  const boxH = (hPct / 100) * visH;
+  const visLeft = (xPct / 100) * visW;
+  const visBottom = visH - ((yPct + hPct) / 100) * visH;
+
+  if (rot === 90) {
+    return { x: params.pageWidth - visBottom, y: visLeft, width: boxW, height: boxH, rotateAngle: 90 };
+  }
+  if (rot === 180) {
+    return { x: params.pageWidth - visLeft, y: params.pageHeight - visBottom, width: boxW, height: boxH, rotateAngle: 180 };
+  }
+  if (rot === 270) {
+    return { x: visBottom, y: params.pageHeight - visLeft, width: boxW, height: boxH, rotateAngle: 270 };
+  }
+  return { x: visLeft, y: visBottom, width: boxW, height: boxH, rotateAngle: 0 };
+}
+
 export function isSigningMethodSupported(method: string): boolean {
   return (SUPPORTED_SIGNING_METHODS as readonly string[]).includes(method);
 }

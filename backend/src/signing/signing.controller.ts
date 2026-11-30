@@ -224,20 +224,23 @@ export class SigningController {
   async downloadDocument(
     @Param('token') token: string,
     @Query('kind') kind: string | undefined,
+    @Query('inline') inline: string | undefined,
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const requestedKind = kind === 'certificate' ? 'certificate' : 'signed_pdf';
+    const requestedKind =
+      kind === 'certificate' ? 'certificate' : kind === 'original' ? 'original' : 'signed_pdf';
     const result = await this.signingService.downloadRecipientDocument(
       token,
       requestedKind,
       req.ip,
       req.headers['user-agent'],
     );
+    const dispositionType = inline === '1' || inline === 'true' ? 'inline' : 'attachment';
     res.setHeader('Content-Type', result.mimeType);
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="${result.fileName.replace(/"/g, '')}"`,
+      `${dispositionType}; filename="${result.fileName.replace(/"/g, '')}"`,
     );
     res.setHeader('X-Document-SHA256', result.sha256Hash);
     res.setHeader('X-Document-Status', result.documentStatus);

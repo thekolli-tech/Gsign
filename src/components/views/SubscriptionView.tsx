@@ -9,9 +9,11 @@ import {
   AlertCircle,
   Receipt,
   Info,
+  Lock,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
+import { RazorpayCheckoutController } from '../../utils/razorpayCheckout';
 
 interface PlanRecord {
   id: string;
@@ -113,8 +115,13 @@ function formatDate(value?: string | null): string | null {
 }
 
 export const SubscriptionView: React.FC = () => {
-  const { addToast } = useApp();
+  const { addToast, entitlements, refreshEntitlements, currentUser, setActiveView } = useApp();
   const billingSectionRef = useRef<HTMLDivElement | null>(null);
+  const razorpayControllerRef = useRef<RazorpayCheckoutController | null>(null);
+
+  if (!razorpayControllerRef.current) {
+    razorpayControllerRef.current = new RazorpayCheckoutController();
+  }
 
   const [plans, setPlans] = useState<PlanRecord[]>([]);
   const [currentSub, setCurrentSub] = useState<CurrentSubscription | null>(null);
@@ -125,6 +132,8 @@ export const SubscriptionView: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [billingError, setBillingError] = useState<string | null>(null);
+  const [checkoutBusy, setCheckoutBusy] = useState<boolean>(false);
+  const [checkoutError, setCheckoutError] = useState<string>('');
   const [historyTab, setHistoryTab] = useState<'invoices' | 'payments'>('invoices');
   const [nowMs] = useState(() => Date.now());
 
@@ -163,15 +172,62 @@ export const SubscriptionView: React.FC = () => {
     loadSubscriptionData();
   }, [loadSubscriptionData]);
 
-  const handlePlanRequest = (plan: PlanRecord) => {
-    if (currentSub?.has_subscription && currentSub.plan_slug === plan.slug) {
+  const handlePlanCheckout = async (plan: PlanRecord) => {
+    if (plan.slug === 'enterprise') {
+      setActiveView('contact_sales');
       return;
     }
-    addToast(
-      'Plan Change Request',
-      `Upgrades or transitions to ${plan.name} require authorized billing processing by GSIGN Platform Administration.`,
-      'info',
-    );
+
+    if (checkoutBusy) return;
+
+    setCheckoutBusy(true);
+    setCheckoutError('');
+
+    try {
+      const initRes = await api.initiateSubscriptionCheckout({
+        plan_id: plan.id,
+        billing_cycle: 'monthly',
+      });
+
+      const ctrl = razorpayControllerRef.current;
+      if (!ctrl) {
+        throw new Error('Checkout controller not initialized');
+      }
+
+      await ctrl.open({
+        orderId: initRes.order_id,
+        keyId: initRes.key_id,
+        amountInr: initRes.amount,
+        planName: initRes.plan_name || plan.name,
+        billingCycle: 'monthly',
+        checkoutReference: initRes.checkout_reference,
+        accessToken: '',
+        adminFullName: currentUser?.fullName || 'Company Administrator',
+        adminEmail: currentUser?.email || '',
+        verifyPayment: (payload) =>
+          api.verifyTenantRazorpayCheckout({
+            checkout_reference: payload.checkout_reference,
+            razorpay_order_id: payload.razorpay_order_id,
+            razorpay_payment_id: payload.razorpay_payment_id,
+            razorpay_signature: payload.razorpay_signature,
+          }),
+        onBusyChange: (busy) => setCheckoutBusy(busy),
+        onStatusUpdate: async (status) => {
+          if (status === 'PAYMENT_COMPLETED') {
+            addToast('Subscription Activated', 'Payment verified successfully! Workspace entitlements have been updated.', 'success');
+            await refreshEntitlements();
+            await loadSubscriptionData();
+          }
+        },
+        onError: (errMsg) => setCheckoutError(errMsg),
+        onToast: (title, msg, type) => addToast(title, msg, type),
+      });
+    } catch (err: any) {
+      setCheckoutError(err.message || 'Failed to initiate checkout.');
+      addToast('Checkout Error', err.message || 'Payment initiation failed.', 'error');
+    } finally {
+      setCheckoutBusy(false);
+    }
   };
 
   const scrollToBilling = () => {
@@ -186,18 +242,15 @@ export const SubscriptionView: React.FC = () => {
   const activeStatus = currentSub?.status || usage?.status || null;
   const billingCycle = currentSub?.billing_cycle || usage?.billing_cycle || null;
   const rawPeriodEnd = currentSub?.current_period_end || usage?.current_period_end || null;
-  const rawGraceEnd = currentSub?.grace_period_end || usage?.grace_period_end || null;
   const periodStart = formatDate(currentSub?.current_period_start || usage?.current_period_start);
   const periodEnd = formatDate(rawPeriodEnd);
-  const graceEnd = formatDate(rawGraceEnd);
 
   const periodEndValid = rawPeriodEnd ? new Date(rawPeriodEnd).getTime() >= nowMs : true;
-  const graceEndValid = rawGraceEnd ? new Date(rawGraceEnd).getTime() > nowMs : false;
 
+  // Strict zero free grace period: active only if current and not expired
   const isEntitled = Boolean(
     usage?.exempt_from_quotas ||
-      (activeStatus === 'ACTIVE' && (periodEndValid || graceEndValid)) ||
-      (activeStatus === 'PAST_DUE' && graceEndValid) ||
+      (activeStatus === 'ACTIVE' && periodEndValid) ||
       (activeStatus === 'CANCELLED' && rawPeriodEnd !== null && new Date(rawPeriodEnd).getTime() > nowMs),
   );
 
@@ -269,8 +322,8 @@ export const SubscriptionView: React.FC = () => {
               ? `${activePlanName}${billingCycle ? ` · ${billingCycle} billing` : ''}${
                   activeStatus === 'CANCELLED' && isEntitled && periodEnd
                     ? ` · Cancelled (access active until ${periodEnd})`
-                    : activeStatus === 'PAST_DUE' && isEntitled && graceEnd
-                    ? ` · Past due (grace period ends ${graceEnd})`
+                    : activeStatus === 'PAST_DUE'
+                    ? ` · Payment past due`
                     : periodStart && periodEnd
                     ? ` · Period: ${periodStart} – ${periodEnd}`
                     : periodEnd
@@ -349,11 +402,10 @@ export const SubscriptionView: React.FC = () => {
               return (
                 <div
                   key={p.id}
-                  onClick={() => handlePlanRequest(p)}
                   className={`p-5 rounded-xl transition-all flex flex-col justify-between ${
                     isCurrent
                       ? 'bg-white dark:bg-slate-900 border-2 border-brand-600 dark:border-brand-500 shadow-card'
-                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-card cursor-pointer'
+                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-card'
                   }`}
                 >
                   <div>
@@ -362,8 +414,12 @@ export const SubscriptionView: React.FC = () => {
                         {p.name}
                       </span>
                       {isCurrent && (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
-                          Current
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                          activeStatus === 'EXPIRED'
+                            ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200'
+                            : 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border-brand-200'
+                        }`}>
+                          {activeStatus === 'EXPIRED' ? 'Expired' : 'Current'}
                         </span>
                       )}
                     </div>
@@ -398,11 +454,41 @@ export const SubscriptionView: React.FC = () => {
                     </div>
                   </div>
 
-                  {!isCurrent && (
-                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] font-medium text-brand-600 dark:text-brand-400">
-                      Requires authorized billing activation
-                    </div>
-                  )}
+                  <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    {isCurrent && activeStatus !== 'EXPIRED' ? (
+                      <div className="w-full py-2 text-center text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 rounded-lg border border-emerald-200 dark:border-emerald-800/60">
+                        Active Plan
+                      </div>
+                    ) : isCurrent && activeStatus === 'EXPIRED' ? (
+                      <button
+                        type="button"
+                        onClick={() => handlePlanCheckout(p)}
+                        disabled={checkoutBusy}
+                        className="w-full py-2 text-center text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-subtle disabled:opacity-50"
+                      >
+                        <RefreshCw size={12} className={checkoutBusy ? 'animate-spin' : ''} />
+                        <span>Renew via Razorpay</span>
+                      </button>
+                    ) : p.slug === 'enterprise' ? (
+                      <button
+                        type="button"
+                        onClick={() => setActiveView('contact_sales')}
+                        className="w-full py-2 text-center text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg transition-colors"
+                      >
+                        Contact Sales
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handlePlanCheckout(p)}
+                        disabled={checkoutBusy}
+                        className="w-full py-2 text-center text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-subtle disabled:opacity-50"
+                      >
+                        <CreditCard size={12} />
+                        <span>Upgrade ({formatInr(p.monthly_price)})</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })}

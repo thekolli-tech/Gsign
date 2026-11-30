@@ -7,11 +7,13 @@ export interface CheckoutTokenPayload {
 }
 
 function getCheckoutTokenSecret(): string {
-  return (
-    process.env.CHECKOUT_TOKEN_SECRET ||
-    process.env.SESSION_SECRET ||
-    'gsign-dev-checkout-token-secret-do-not-use-in-prod'
-  );
+  const secret = (process.env.CHECKOUT_TOKEN_SECRET || process.env.SESSION_SECRET || '').trim();
+  if (secret) return secret;
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  if (isProd) {
+    throw new Error('CHECKOUT_TOKEN_SECRET or SESSION_SECRET must be configured in production.');
+  }
+  return 'gsign-dev-checkout-token-secret-do-not-use-in-prod';
 }
 
 export function createCheckoutAccessToken(

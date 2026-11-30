@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { PlatformOwnerGuard } from '../common/guards/platform-owner.guard';
@@ -63,7 +63,7 @@ describe('Task 2A: Usage Tracking, Quota Enforcement & Checkout Security (Mocked
         query: jest.fn(async (sql: string) => {
           if (sql.includes('FROM tenants WHERE id')) return { rows: [{ id: tenantId }] };
           if (sql.includes('FROM tenant_subscriptions')) {
-            return { rows: [{ plan_name: 'Starter', max_agreements_per_month: 25 }] };
+            return { rows: [{ plan_name: 'Starter', max_agreements_per_month: 25, status: 'ACTIVE' }] };
           }
           if (sql.includes('INSERT INTO usage_records')) return { rows: [] };
           if (sql.includes('FROM usage_records ur')) {
@@ -79,7 +79,7 @@ describe('Task 2A: Usage Tracking, Quota Enforcement & Checkout Security (Mocked
 
       await expect(
         svc.createAgreement(tenantId, { id: adminId, email: 'admin@a.com', isPlatformOwner: false }, baseDto),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toThrow(ConflictException);
     });
 
     it('allows agreement creation and increments usage_records when under quota', async () => {
@@ -89,7 +89,7 @@ describe('Task 2A: Usage Tracking, Quota Enforcement & Checkout Security (Mocked
           queries.push(sql);
           if (sql.includes('FROM tenants WHERE id')) return { rows: [{ id: tenantId }] };
           if (sql.includes('FROM tenant_subscriptions')) {
-            return { rows: [{ plan_name: 'Starter', max_agreements_per_month: 25 }] };
+            return { rows: [{ plan_name: 'Starter', max_agreements_per_month: 25, status: 'ACTIVE' }] };
           }
           if (sql.includes('FROM usage_records ur')) {
             return { rows: [{ recorded_created: 10, actual_created: 10 }] };
@@ -176,7 +176,7 @@ describe('Task 2A: Usage Tracking, Quota Enforcement & Checkout Security (Mocked
           { id: adminId, tenantId, email: 'admin@a.com', role: 'Company Admin', isPlatformOwner: false },
           { email: 'new@a.com', role_name: 'HR Manager', department: 'HR' },
         ),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toThrow(ConflictException);
     });
 
     it('rejects inviteMember when the invitee email is already an active member of the workspace', async () => {
@@ -250,7 +250,7 @@ describe('Task 2A: Usage Tracking, Quota Enforcement & Checkout Security (Mocked
 
       await expect(
         authSvc.acceptInvite({ token: 'raw-token', full_name: 'New User', password: 'Password123!' }),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toThrow(ConflictException);
     });
 
     it('blocks reactivating an Inactive member when seat quota is full', async () => {
@@ -291,7 +291,7 @@ describe('Task 2A: Usage Tracking, Quota Enforcement & Checkout Security (Mocked
           { id: adminId, email: 'admin@a.com', role: 'Company Admin', isPlatformOwner: false },
           { ip: '127.0.0.1' } as any,
         ),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toThrow(ConflictException);
     });
   });
 

@@ -5,13 +5,19 @@ import {
   Save, 
   RefreshCw,
   Upload,
-  Trash2
+  Trash2,
+  Lock,
+  Sparkles
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 
 export const BrandingDomainView: React.FC = () => {
-  const { branding, setBranding, addToast } = useApp();
+  const { branding, setBranding, addToast, entitlements, setActiveView, currentRole } = useApp();
+
+  const isPlatformOwner = currentRole === 'platform_owner' || currentRole === 'super_admin';
+  const canUseBranding = isPlatformOwner || Boolean(entitlements?.exempt_from_quotas) || Boolean(entitlements?.features?.custom_branding);
+  const canUseCustomDomain = isPlatformOwner || Boolean(entitlements?.exempt_from_quotas) || Boolean(entitlements?.features?.custom_domain);
 
   const [logoText, setLogoText] = useState(branding.logoText);
   const [logoUrl, setLogoUrl] = useState<string | undefined>(branding.logoUrl);
@@ -157,7 +163,7 @@ export const BrandingDomainView: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-            Branding & Domain
+            Branding &amp; Domain
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Your customers see your brand, not ours
@@ -166,12 +172,34 @@ export const BrandingDomainView: React.FC = () => {
 
         <button
           onClick={handleSave}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 transition-colors shadow-subtle"
+          disabled={!canUseBranding}
+          className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 transition-colors shadow-subtle disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Save size={13} />
           <span>Save changes</span>
         </button>
       </div>
+
+      {!canUseBranding && (
+        <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-start gap-2.5 text-amber-800 dark:text-amber-200">
+            <Lock size={16} className="shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+            <div>
+              <strong className="font-semibold">Custom Branding is locked on your current plan.</strong>
+              <div className="text-amber-700 dark:text-amber-300">
+                Custom logo, colors, and email display name are available on Business, Professional, and Enterprise plans.
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveView('subscription')}
+            className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-brand-600 text-white font-medium hover:bg-brand-700 transition-colors shrink-0 shadow-subtle"
+          >
+            Upgrade Plan
+          </button>
+        </div>
+      )}
 
       {/* Main 2-Column Grid matching screenshots 9 & 23 */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -322,12 +350,21 @@ export const BrandingDomainView: React.FC = () => {
 
             {/* Custom domain */}
             <div className="space-y-1 pt-1">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block">
-                Custom domain
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block">
+                  Custom domain
+                </label>
+                {!canUseCustomDomain && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded border border-purple-200 dark:border-purple-800">
+                    <Lock size={10} />
+                    Enterprise Only
+                  </span>
+                )}
+              </div>
               <input
                 type="text"
                 value={customDomain}
+                disabled={!canUseCustomDomain}
                 onChange={e => {
                   const next = e.target.value;
                   setCustomDomain(next);
@@ -337,7 +374,8 @@ export const BrandingDomainView: React.FC = () => {
                     setDnsStatus('verified');
                   }
                 }}
-                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-lg outline-none focus:border-brand-600 text-slate-800 dark:text-slate-100 font-mono"
+                placeholder={canUseCustomDomain ? 'sign.yourcompany.com' : 'Available on Enterprise plan'}
+                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-lg outline-none focus:border-brand-600 text-slate-800 dark:text-slate-100 font-mono disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </div>
 

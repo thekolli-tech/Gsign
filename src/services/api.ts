@@ -425,6 +425,72 @@ export const api = {
     return data;
   },
 
+  async verifyRazorpayCheckout(payload: {
+    checkout_reference: string;
+    admin_email: string;
+    checkout_access_token: string;
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }) {
+    const res = await fetch(`${API_BASE}/payments/razorpay/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      throw new Error(data?.message || `Failed to verify Razorpay payment (${res.status})`);
+    }
+    return data;
+  },
+
+  async getSubscriptionEntitlements() {
+    const res = await fetch(`${API_BASE}/subscriptions/entitlements`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      throw new Error(data?.message || `Failed to load subscription entitlements (${res.status})`);
+    }
+    return data;
+  },
+
+  async initiateSubscriptionCheckout(payload: {
+    plan_id: string;
+    billing_cycle: 'monthly' | 'annual';
+    idempotency_key?: string;
+  }) {
+    const res = await fetch(`${API_BASE}/payments/subscription/checkout`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      throw new Error(data?.message || `Failed to initiate subscription checkout (${res.status})`);
+    }
+    return data;
+  },
+
+  async verifyTenantRazorpayCheckout(payload: {
+    checkout_reference: string;
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }) {
+    const res = await fetch(`${API_BASE}/payments/subscription/razorpay/verify`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      throw new Error(data?.message || `Failed to verify Razorpay payment (${res.status})`);
+    }
+    return data;
+  },
+
   // 6. Agreements Engine
   async getAgreements(params?: { status?: string; department?: string }) {
     const qs = new URLSearchParams();
@@ -448,6 +514,7 @@ export const api = {
     content: string;
     sign_method?: string;
     initial_status?: 'Draft' | 'Awaiting OTP' | 'Awaiting signature';
+    fields?: any[];
   }) {
     const res = await fetch(`${API_BASE}/agreements`, {
       method: 'POST',
@@ -768,12 +835,17 @@ export const api = {
     return data;
   },
 
+  getSigningPortalOriginalPdfUrl(token: string): string {
+    return `${API_BASE}/signing/portal/${encodeURIComponent(token)}/download?kind=original&inline=1`;
+  },
+
   // 9. Document Management Engine
-  async uploadDocument(file: File, params?: { agreement_id?: string; title?: string }) {
+  async uploadDocument(file: File, params?: { agreement_id?: string; title?: string; doc_kind?: string }) {
     const formData = new FormData();
     formData.append('file', file);
     if (params?.agreement_id) formData.append('agreement_id', params.agreement_id);
     if (params?.title) formData.append('title', params.title);
+    if (params?.doc_kind) formData.append('doc_kind', params.doc_kind);
 
     const res = await fetch(`${API_BASE}/documents/upload`, {
       method: 'POST',
@@ -1202,6 +1274,164 @@ export const api = {
     });
     const data = await parseJsonSafe(res);
     if (!res.ok) throw new Error(data.message || 'Failed to update member role.');
+    return data;
+  },
+
+  // 12. AI Ecosystem & Smart Agreements
+  async sendAiChatMessage(payload: {
+    conversationId?: string;
+    message: string;
+    language?: 'en' | 'kn' | 'hi' | 'ta' | 'te';
+    agreementLanguage?: 'en' | 'kn' | 'hi' | 'ta' | 'te';
+  }) {
+    const res = await fetch(`${API_BASE}/ai/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'AI Assistant request failed.');
+    return data;
+  },
+
+  async getAiConversations() {
+    const res = await fetch(`${API_BASE}/ai/conversations`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load conversations.');
+    return data;
+  },
+
+  async getAiConversationMessages(id: string) {
+    const res = await fetch(`${API_BASE}/ai/conversations/${encodeURIComponent(id)}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load messages.');
+    return data;
+  },
+
+  async deleteAiConversation(id: string) {
+    const res = await fetch(`${API_BASE}/ai/conversations/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to delete conversation.');
+    return data;
+  },
+
+  async getAiKnowledge(category?: string) {
+    const qs = category ? `?category=${encodeURIComponent(category)}` : '';
+    const res = await fetch(`${API_BASE}/ai/knowledge${qs}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load knowledge base.');
+    return data;
+  },
+
+  async addAiKnowledge(dto: {
+    category: string;
+    title: string;
+    content: string;
+    metadata?: any;
+  }) {
+    const res = await fetch(`${API_BASE}/ai/knowledge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(dto),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to add knowledge base entry.');
+    return data;
+  },
+
+  async toggleAiKnowledge(id: string, is_active: boolean) {
+    const res = await fetch(`${API_BASE}/ai/knowledge/${encodeURIComponent(id)}/toggle`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ is_active }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to toggle knowledge entry.');
+    return data;
+  },
+
+  async deleteAiKnowledge(id: string) {
+    const res = await fetch(`${API_BASE}/ai/knowledge/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to delete knowledge entry.');
+    return data;
+  },
+
+  async scanAiDocument(dto: {
+    fileName: string;
+    documentType?: string;
+    rawText?: string;
+  }) {
+    const res = await fetch(`${API_BASE}/ai/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(dto),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to scan document.');
+    return data;
+  },
+
+  async getScannedAiDocuments() {
+    const res = await fetch(`${API_BASE}/ai/scan`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load scanned documents.');
+    return data;
+  },
+
+  async getWhatsAppConfig() {
+    const res = await fetch(`${API_BASE}/ai/whatsapp/config`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load WhatsApp configuration.');
+    return data;
+  },
+
+  async updateWhatsAppConfig(dto: {
+    phoneNumberId?: string;
+    businessAccountId?: string;
+    webhookVerifyToken?: string;
+    isEnabled?: boolean;
+  }) {
+    const res = await fetch(`${API_BASE}/ai/whatsapp/config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(dto),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update WhatsApp configuration.');
+    return data;
+  },
+
+  async testWhatsAppNotification(phone: string) {
+    const res = await fetch(`${API_BASE}/ai/whatsapp/test`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ phone }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to dispatch WhatsApp notification.');
     return data;
   },
 };

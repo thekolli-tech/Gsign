@@ -23,6 +23,12 @@ export type ActiveView =
   | 'team_roles' 
   | 'branding_domain' 
   | 'subscription' 
+  | 'ai_assistant'
+  | 'ai_trainer'
+  | 'scan_to_agreement'
+  | 'whatsapp_service'
+  | 'demo_agreement'
+  | 'academy'
   | 'superadmin_tenants' 
   | 'superadmin_pricing' 
   | 'superadmin_analytics'
@@ -66,6 +72,8 @@ interface AppContextType {
   setCurrentRole: (role: UserRole) => void;
   currentUser: SessionUser | null;
   setCurrentUser: (user: SessionUser | null) => void;
+  entitlements: any | null;
+  refreshEntitlements: () => Promise<void>;
   authLoading: boolean;
   loadLiveWorkspaceData: (session: {
     userId: string;
@@ -165,6 +173,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [currentRole, setCurrentRole] = useState<UserRole>('company_admin');
   const [currentUser, setCurrentUser] = useState<SessionUser | null>(null);
+  const [entitlements, setEntitlements] = useState<any | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [selectedAgreementId, setSelectedAgreementId] = useState<string>('');
   const [agreements, setAgreements] = useState<Agreement[]>([]);
@@ -243,6 +252,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (isAdminRoot) {
       setCurrentRole(session.isPlatformOwner || session.role === 'PLATFORM_OWNER' ? 'platform_owner' : 'super_admin');
+      setEntitlements({ is_platform_owner: true, exempt_from_quotas: true, can_access_paid_services: true, is_expired: false });
       const [liveTenants, liveTemplates] = await Promise.all([
         api.getAllTenants().catch(() => []),
         api.getTemplates().catch(() => []),
@@ -267,13 +277,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } else {
       setCurrentRole(session.role === 'Company Admin' ? 'company_admin' : 'company_staff');
       setTenants([]);
-      const [liveUsers, liveInvoices, liveReceipts, liveAgreements, liveTemplates] = await Promise.all([
+      const [liveUsers, liveInvoices, liveReceipts, liveAgreements, liveTemplates, liveEntitlements] = await Promise.all([
         api.getUsers().catch(() => []),
         api.getInvoices().catch(() => []),
         api.getPaymentReceipts().catch(() => []),
         api.getAgreements().catch(() => []),
         api.getTemplates().catch(() => []),
+        api.getSubscriptionEntitlements().catch(() => null),
       ]);
+      if (liveEntitlements) {
+        setEntitlements(liveEntitlements);
+      }
       if (Array.isArray(liveTemplates)) {
         setTemplates(liveTemplates);
       }
@@ -340,8 +354,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
+  const refreshEntitlements = useCallback(async () => {
+    try {
+      const ent = await api.getSubscriptionEntitlements();
+      setEntitlements(ent || null);
+    } catch {
+      // ignore if unauthenticated
+    }
+  }, []);
+
   const clearWorkspaceState = useCallback(() => {
     setCurrentUser(null);
+    setEntitlements(null);
     setAgreements([]);
     setReceipts([]);
     setTeamMembers([]);
@@ -351,10 +375,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setBranding(initialBranding);
   }, []);
 
-  // Restore active session on page refresh (or open invitation acceptance if ?invite_token= is present)
+  // Restore active session on page refresh (or open invitation/verification if ?invite_token= or ?verify_token= is present)
   useEffect(() => {
     let mounted = true;
-    const inviteToken = new URLSearchParams(window.location.search).get('invite_token');
+    const params = new URLSearchParams(window.location.search);
+    const verifyToken = params.get('verify_token');
+    if (verifyToken) {
+      setActiveView('register_company');
+      setAuthLoading(false);
+      return () => {
+        mounted = false;
+      };
+    }
+    const inviteToken = params.get('invite_token');
     void restoreAppSession({
       inviteToken,
       getMe: () => api.getMe(),
@@ -453,9 +486,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           `Agreement for ${data.recipientName || 'Signatory'} (${data.period || '12 months'}).`,
         sign_method: data.signMethod || 'basic_drawn',
         initial_status: data.initialStatus,
+        fields: data.fields,
       });
-      setAgreements(prev => [created, ...prev]);
-      setSelectedAgreementId(created.id);
+      const enriched = data.fields && !created.fields ? { ...created, fields: data.fields } : created;
+      setAgreements(prev => [enriched, ...prev]);
+      setSelectedAgreementId(enriched.id);
       addToast(
         created.status === 'Draft' ? 'Draft Saved' : 'Agreement Sent',
         `${created.id} (${created.status}) saved to database.`,
@@ -549,7 +584,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         completeSigning,
         createAgreement,
         transitionAgreementStatus,
-        deleteDraftAgreement
+        deleteDraftAgreement,
+        entitlements,
+        refreshEntitlements
       }}
     >
       {children}

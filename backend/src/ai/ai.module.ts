@@ -1,0 +1,31 @@
+import { Module, forwardRef } from '@nestjs/common';
+import { DatabaseModule } from '../database/database.module';
+import { AgreementsModule } from '../agreements/agreements.module';
+import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
+import { AiController } from './ai.controller';
+import { AiService } from './ai.service';
+import { AiTrainerService } from './ai-trainer.service';
+import { ScanAgreementService } from './scan-agreement.service';
+import { WhatsAppService } from './whatsapp.service';
+
+@Module({
+  imports: [
+    DatabaseModule,
+    forwardRef(() => AgreementsModule),
+    forwardRef(() => SubscriptionsModule),
+  ],
+  controllers: [AiController],
+  providers: [
+    AiService,
+    AiTrainerService,
+    ScanAgreementService,
+    WhatsAppService,
+  ],
+  exports: [
+    AiService,
+    AiTrainerService,
+    ScanAgreementService,
+    WhatsAppService,
+  ],
+})
+export class AiModule {}

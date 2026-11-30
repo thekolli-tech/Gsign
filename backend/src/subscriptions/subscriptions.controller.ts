@@ -3,14 +3,19 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagg
 import { SubscriptionsService } from './subscriptions.service';
 import { ActivateManualSubscriptionDto } from './dto/activate-manual.dto';
 import { UpdateSubscriptionPlanDto } from './dto/update-plan.dto';
-import { Public, CurrentUser, CurrentTenant } from '../common/decorators/auth.decorators';
+import { Public, CurrentUser, CurrentTenant, RequireFeature } from '../common/decorators/auth.decorators';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { PlatformOwnerGuard } from '../common/guards/platform-owner.guard';
+import { SubscriptionGuard } from '../common/guards/subscription.guard';
+import { EntitlementService } from './entitlement.service';
 
 @ApiTags('Subscriptions')
 @Controller('subscriptions')
 export class SubscriptionsController {
-  constructor(private readonly subscriptionsService: SubscriptionsService) {}
+  constructor(
+    private readonly subscriptionsService: SubscriptionsService,
+    private readonly entitlementService?: EntitlementService,
+  ) {}
 
   @Public()
   @Get('plans')
@@ -56,6 +61,33 @@ export class SubscriptionsController {
   @ApiOperation({ summary: 'Get live monthly usage and quota details for the active tenant' })
   @ApiResponse({ status: 200, description: 'Live tenant usage and quota summary' })
   async getCurrentUsage(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: any,
+  ) {
+    return this.subscriptionsService.getCurrentUsage(tenantId, user);
+  }
+
+  @UseGuards(AuthGuard)
+  @Get('entitlements')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get centralized subscription entitlements and feature permissions' })
+  @ApiResponse({ status: 200, description: 'Centralized tenant entitlement summary' })
+  async getEntitlements(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: any,
+  ) {
+    if (this.entitlementService) {
+      return this.entitlementService.getTenantEntitlements(tenantId, user);
+    }
+    return this.subscriptionsService.getCurrentUsage(tenantId, user);
+  }
+
+  @UseGuards(AuthGuard, SubscriptionGuard)
+  @RequireFeature('reports')
+  @Get('reports')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get advanced agreement reports (Professional and Enterprise plans only)' })
+  async getReports(
     @CurrentTenant() tenantId: string | null,
     @CurrentUser() user: any,
   ) {

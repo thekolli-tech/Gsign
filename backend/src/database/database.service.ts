@@ -1,6 +1,7 @@
 import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
+import { EMBEDDED_MIGRATIONS } from './embedded-migrations';
 
 @Injectable()
 export class DatabaseService implements OnModuleInit, OnModuleDestroy {
@@ -27,11 +28,51 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   async onModuleInit() {
     try {
       const client = await this.pool.connect();
-      client.release();
+      try {
+        await this.applyPendingVersionedMigrations(client);
+      } finally {
+        client.release();
+      }
       this.logger.log('PostgreSQL database pool connected successfully.');
     } catch (err) {
       this.logger.error('Failed to connect to PostgreSQL database:', err);
       throw err;
+    }
+  }
+
+  private async applyPendingVersionedMigrations(client: PoolClient): Promise<void> {
+    if (process.env.AUTO_MIGRATE_ON_BOOT === 'false') return;
+    if (!this.configService.get<string>('DATABASE_URL')) return;
+
+    const lockId = 94827163;
+    await client.query('SELECT pg_advisory_lock($1)', [lockId]);
+    try {
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+          version VARCHAR(128) PRIMARY KEY,
+          applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+      for (const migration of EMBEDDED_MIGRATIONS) {
+        const appliedRes = await client.query(
+          `SELECT 1 FROM schema_migrations WHERE version = $1 LIMIT 1`,
+          [migration.version],
+        );
+        if (appliedRes.rows.length > 0) continue;
+
+        this.logger.log(`Applying pending migration: ${migration.version}`);
+        await client.query('BEGIN');
+        try {
+          await client.query(migration.sql);
+          await client.query(`INSERT INTO schema_migrations (version) VALUES ($1)`, [migration.version]);
+          await client.query('COMMIT');
+        } catch (err) {
+          await client.query('ROLLBACK').catch(() => {});
+          throw err;
+        }
+      }
+    } finally {
+      await client.query('SELECT pg_advisory_unlock($1)', [lockId]).catch(() => {});
     }
   }
 

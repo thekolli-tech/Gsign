@@ -1035,23 +1035,42 @@ export class SigningService {
       }
 
       if (Array.isArray(dto.field_responses)) {
-        for (const fieldResp of dto.field_responses) {
+        const seenFieldIds = new Set<string>();
+        for (const fieldResp of dto.field_responses as Array<any>) {
+          const fieldId = String(fieldResp.field_id || '').trim();
+          if (!fieldId) {
+            throw new BadRequestException('Field response is missing field_id.');
+          }
+          if (seenFieldIds.has(fieldId)) {
+            throw new BadRequestException(`Duplicate field response for '${fieldId}'.`);
+          }
+          seenFieldIds.add(fieldId);
+
           const role = fieldResp.assigned_role || 'Recipient';
           if (role !== 'Recipient') {
             throw new ForbiddenException(
-              `Recipients can only complete fields assigned to them (field '${fieldResp.field_id}' is assigned to '${role}').`,
+              `Recipients can only complete fields assigned to them (field '${fieldId}' is assigned to '${role}').`,
+            );
+          }
+          if (
+            fieldResp.assigned_recipient_email &&
+            String(fieldResp.assigned_recipient_email).trim().toLowerCase() !==
+              String(recipient.email || '').trim().toLowerCase()
+          ) {
+            throw new ForbiddenException(
+              `Field '${fieldId}' is assigned to a different recipient.`,
             );
           }
           if (fieldResp.required) {
             const typeLower = (fieldResp.type || '').toLowerCase();
             if (typeLower === 'checkbox' && fieldResp.checked !== true) {
-              throw new BadRequestException(`Required checkbox field '${fieldResp.field_id}' must be checked.`);
+              throw new BadRequestException(`Required checkbox field '${fieldId}' must be checked.`);
             }
             if (
-              ['text', 'date', 'initials'].includes(typeLower) &&
+              ['text', 'text input', 'full name', 'company name', 'date', 'initials'].includes(typeLower) &&
               !String(fieldResp.value || '').trim()
             ) {
-              throw new BadRequestException(`Required ${fieldResp.type} field '${fieldResp.field_id}' cannot be empty.`);
+              throw new BadRequestException(`Required ${fieldResp.type} field '${fieldId}' cannot be empty.`);
             }
           }
         }
@@ -1448,7 +1467,7 @@ export class SigningService {
 
   async downloadRecipientDocument(
     rawToken: string,
-    kind: 'signed_pdf' | 'certificate' = 'signed_pdf',
+    kind: 'signed_pdf' | 'certificate' | 'original' = 'signed_pdf',
     ip?: string,
     userAgent?: string,
   ) {

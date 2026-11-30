@@ -6,9 +6,17 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { DatabaseService } from '../../database/database.service';
-import { IS_PUBLIC_KEY } from '../decorators/auth.decorators';
+import {
+  IS_PUBLIC_KEY,
+  REQUIRE_FEATURE_KEY,
+  SKIP_SUBSCRIPTION_KEY,
+} from '../decorators/auth.decorators';
+import {
+  EntitlementFeatureKey,
+  resolvePlanFeatures,
+} from '../../subscriptions/entitlement.service';
 
-export const SKIP_SUBSCRIPTION_KEY = 'skipSubscriptionCheck';
+export { SKIP_SUBSCRIPTION_KEY };
 
 @Injectable()
 export class SubscriptionGuard implements CanActivate {
@@ -55,8 +63,9 @@ export class SubscriptionGuard implements CanActivate {
     // Query active subscription & tenant status within RLS tenant context
     const subRes = await this.db.executeWithTenantContext(tenantId, async (client) => {
       return client.query(
-        `SELECT ts.id, ts.status, ts.current_period_start, ts.current_period_end, ts.grace_period_end,
-                p.name as plan_name, t.status as tenant_status, (to_jsonb(t)->>'deleted_at') as tenant_deleted_at
+        `SELECT ts.id, ts.status, ts.current_period_start, ts.current_period_end,
+                p.name as plan_name, p.slug as plan_slug,
+                t.status as tenant_status, (to_jsonb(t)->>'deleted_at') as tenant_deleted_at
          FROM tenant_subscriptions ts
          JOIN tenants t ON ts.tenant_id = t.id
          JOIN subscription_plans p ON ts.plan_id = p.id
@@ -66,74 +75,98 @@ export class SubscriptionGuard implements CanActivate {
     });
 
     if (subRes.rows.length === 0) {
-      throw new ForbiddenException(
-        'Workspace access blocked: No subscription record found. GSIGN requires an active paid subscription plan (No free trials permitted).'
-      );
+      throw new ForbiddenException({
+        message:
+          'Workspace access blocked: No subscription record found. GSIGN requires an active paid subscription plan (No free trials permitted).',
+        error_code: 'SUBSCRIPTION_INACTIVE',
+      });
     }
 
     const sub = subRes.rows[0];
     if (sub.tenant_deleted_at || sub.tenant_status === 'Archived') {
-      throw new ForbiddenException(
-        'Workspace access blocked: This company workspace has been archived.'
-      );
+      throw new ForbiddenException({
+        message: 'Workspace access blocked: This company workspace has been archived.',
+        error_code: 'WORKSPACE_ARCHIVED',
+      });
     }
     const now = new Date();
 
     switch (sub.status) {
       case 'ACTIVE': {
-        if (sub.current_period_end && new Date(sub.current_period_end) < now) {
-          // Check grace period
-          if (sub.grace_period_end && new Date(sub.grace_period_end) > now) {
-            // Within grace period
-            return true;
-          }
-          // Mark subscription EXPIRED so status reflects reality and deny access immediately
+        if (sub.current_period_end && new Date(sub.current_period_end) <= now) {
+          // Automatic expiration with zero free grace period
           await this.db.executeWithTenantContext(tenantId, async (client) => {
             await client.query(
               `UPDATE tenant_subscriptions SET status = 'EXPIRED', updated_at = NOW() WHERE id = $1`,
               [sub.id],
             );
           });
-          // Expired
-          throw new ForbiddenException(
-            'Paid workspace access blocked: Your company subscription has expired. Please renew your subscription.'
-          );
+          throw new ForbiddenException({
+            message:
+              'Paid workspace access blocked: Your company subscription has expired. Please renew your subscription.',
+            error_code: 'SUBSCRIPTION_EXPIRED',
+          });
         }
-        return true;
+        break;
       }
       case 'PENDING':
       case 'PAYMENT_PENDING':
-        throw new ForbiddenException(
-          'Paid workspace access blocked: Company registration is awaiting payment verification.'
-        );
-      case 'PAST_DUE': {
-        if (sub.grace_period_end && new Date(sub.grace_period_end) > now) {
-          return true;
-        }
-        throw new ForbiddenException(
-          'Paid workspace access blocked: Subscription payment is overdue and grace period has lapsed.'
-        );
-      }
+        throw new ForbiddenException({
+          message:
+            'Paid workspace access blocked: Company registration is awaiting payment verification.',
+          error_code: 'SUBSCRIPTION_INACTIVE',
+        });
+      case 'PAST_DUE':
+        throw new ForbiddenException({
+          message: 'Paid workspace access blocked: Subscription payment is overdue.',
+          error_code: 'SUBSCRIPTION_EXPIRED',
+        });
       case 'SUSPENDED':
-        throw new ForbiddenException(
-          'Workspace access blocked: Company workspace has been suspended by platform administration.'
-        );
+        throw new ForbiddenException({
+          message:
+            'Workspace access blocked: Company workspace has been suspended.',
+          error_code: 'SUBSCRIPTION_SUSPENDED',
+        });
       case 'EXPIRED':
-        throw new ForbiddenException(
-          'Paid workspace access blocked: Company subscription has expired. Please renew to regain access.'
-        );
+        throw new ForbiddenException({
+          message:
+            'Paid workspace access blocked: Company subscription has expired. Please renew to regain access.',
+          error_code: 'SUBSCRIPTION_EXPIRED',
+        });
       case 'CANCELLED': {
         if (sub.current_period_end && new Date(sub.current_period_end) > now) {
-          return true; // Still within pre-paid period
+          break; // Still within pre-paid period
         }
-        throw new ForbiddenException(
-          'Workspace access blocked: Subscription was cancelled and the billing period has concluded.'
-        );
+        throw new ForbiddenException({
+          message:
+            'Workspace access blocked: Subscription was cancelled and the billing period has concluded.',
+          error_code: 'SUBSCRIPTION_EXPIRED',
+        });
       }
       default:
-        throw new ForbiddenException(
-          `Workspace access blocked: Subscription status is '${sub.status}'. Paid subscription required.`
-        );
+        throw new ForbiddenException({
+          message: `Workspace access blocked: Subscription status is '${sub.status}'. Paid subscription required.`,
+          error_code: 'SUBSCRIPTION_INACTIVE',
+        });
     }
+
+    // Check plan-level feature entitlement if @RequireFeature(...) is applied
+    const requiredFeature = this.reflector.getAllAndOverride<EntitlementFeatureKey | undefined>(
+      REQUIRE_FEATURE_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (requiredFeature) {
+      const features = resolvePlanFeatures(sub.plan_slug);
+      if (!features[requiredFeature]) {
+        throw new ForbiddenException({
+          message: `Feature '${requiredFeature}' is not included in your ${sub.plan_name || 'current'} plan. Please upgrade your subscription.`,
+          error_code: 'FEATURE_NOT_INCLUDED',
+          required_feature: requiredFeature,
+          current_plan: sub.plan_slug,
+        });
+      }
+    }
+
+    return true;
   }
 }

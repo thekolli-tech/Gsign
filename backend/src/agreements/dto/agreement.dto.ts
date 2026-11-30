@@ -1,4 +1,5 @@
 import {
+  IsArray,
   IsBoolean,
   IsEmail,
   IsIn,
@@ -86,6 +87,11 @@ export class CreateAgreementDto {
   @IsString()
   @IsOptional()
   witness_name?: string;
+
+  @ApiPropertyOptional({ type: [Object] })
+  @IsArray()
+  @IsOptional()
+  fields?: any[];
 }
 
 export class UpdateAgreementDto {

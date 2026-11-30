@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Query, Param, Req, Headers, UseGuards } from '@nestjs/common';
+import { Controller, Post, Get, Body, Query, Param, Req, Headers, UseGuards, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { PaymentsService } from './payments.service';
@@ -7,8 +7,11 @@ import { AcknowledgeReceiptDto, CreateReceiptDto } from './dto/receipt.dto';
 import {
   CheckoutStatusDto,
   InitiateCheckoutDto,
+  InitiateTenantSubscriptionCheckoutDto,
   PaymentWebhookConfirmDto,
   TransitionCheckoutDto,
+  VerifyRazorpayCheckoutDto,
+  VerifyTenantRazorpayCheckoutDto,
 } from './dto/checkout.dto';
 import { CurrentTenant, CurrentUser, Permissions, Public } from '../common/decorators/auth.decorators';
 import { AuthGuard } from '../common/guards/auth.guard';
@@ -93,7 +96,7 @@ export class PaymentsController {
   @Post('checkout/initiate')
   @ApiOperation({ summary: 'Public self-serve checkout initiation for verified company registrations' })
   async initiateCheckout(@Body() dto: InitiateCheckoutDto, @Req() req: Request) {
-    const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || 'unknown';
+    const ip = req.ip || 'unknown';
     return this.paymentsService.initiateRegistrationCheckout(dto, ip);
   }
 
@@ -126,11 +129,60 @@ export class PaymentsController {
     return this.paymentsService.handleVerifiedWebhook(dto, rawBody, signature);
   }
 
+  @Public()
+  @Post('razorpay/verify')
+  @ApiOperation({ summary: 'Verify Razorpay Standard Checkout HMAC-SHA256 payment signature' })
+  async verifyRazorpayCheckout(@Body() dto: VerifyRazorpayCheckoutDto, @Req() req: Request) {
+    const ip = req.ip || 'unknown';
+    return this.paymentsService.verifyRazorpayCheckout(dto, ip);
+  }
+
+  @Public()
+  @Post('razorpay/webhook')
+  @ApiOperation({ summary: 'Native Razorpay webhook receiver with raw-body x-razorpay-signature verification' })
+  async handleRazorpayWebhook(
+    @Req() req: Request,
+    @Headers('x-razorpay-signature') signature?: string,
+    @Headers('x-razorpay-event-id') eventId?: string,
+  ) {
+    const rawBody = (req as any).rawBody;
+    if (!rawBody || (Buffer.isBuffer(rawBody) && rawBody.length === 0)) {
+      throw new BadRequestException('Raw request body is required for Razorpay webhook verification.');
+    }
+    return this.paymentsService.handleRazorpayWebhook(rawBody, signature, eventId);
+  }
+
   @UseGuards(AuthGuard, PlatformOwnerGuard)
   @Get('platform/checkouts')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Inspect self-serve checkout/payment records (Platform Owner only)' })
   async listPlatformCheckouts(@Query('status') status?: string) {
     return this.paymentsService.listPlatformCheckouts(status);
+  }
+
+  @UseGuards(AuthGuard)
+  @Post('subscription/checkout')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Initiate Razorpay renewal or plan upgrade checkout for an authenticated tenant' })
+  async initiateTenantSubscriptionCheckout(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: { id: string; email?: string; role?: string },
+    @Body() dto: InitiateTenantSubscriptionCheckoutDto,
+    @Req() req: Request,
+  ) {
+    return this.paymentsService.initiateTenantSubscriptionCheckout(tenantId, user, dto, req.ip || 'unknown');
+  }
+
+  @UseGuards(AuthGuard)
+  @Post('subscription/razorpay/verify')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Verify Razorpay renewal or upgrade payment and activate subscription' })
+  async verifyTenantRazorpayCheckout(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: { id: string; email?: string; role?: string },
+    @Body() dto: VerifyTenantRazorpayCheckoutDto,
+    @Req() req: Request,
+  ) {
+    return this.paymentsService.verifyTenantRazorpayCheckout(tenantId, user, dto, req.ip || 'unknown');
   }
 }

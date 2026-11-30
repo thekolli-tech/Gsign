@@ -4,6 +4,7 @@ import {
   Optional,
   UnauthorizedException,
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -596,6 +597,7 @@ export class AuthService {
         recipientName: dto.admin_full_name.trim(),
         companyName: dto.company_name.trim(),
         verifyUrl,
+        verificationToken: rawToken,
       },
       safeMetadata: { registration_id: regId },
     });
@@ -647,15 +649,22 @@ export class AuthService {
     await this.db.query('UPDATE email_verification_tokens SET used_at = NOW() WHERE id = $1', [tokenRow.id]);
 
     // Update company registration status
-    await this.db.query(
-      `UPDATE company_registrations SET status = 'EMAIL_VERIFIED', updated_at = NOW() WHERE id = $1`,
-      [tokenRow.registration_id]
+    const regUpd = await this.db.query(
+      `UPDATE company_registrations
+       SET status = 'EMAIL_VERIFIED', updated_at = NOW()
+       WHERE id = $1
+       RETURNING id, company_name, admin_email, admin_full_name`,
+      [tokenRow.registration_id],
     );
+    const regRow = regUpd.rows[0] || {};
 
     return {
       success: true,
       message: 'Email address verified successfully. Please choose your subscription plan to complete registration.',
       registration_id: tokenRow.registration_id,
+      company_name: regRow.company_name || undefined,
+      admin_email: regRow.admin_email || undefined,
+      admin_full_name: regRow.admin_full_name || undefined,
     };
   }
 
@@ -1023,10 +1032,8 @@ export class AuthService {
            FROM tenant_subscriptions ts
            JOIN subscription_plans sp ON sp.id = ts.plan_id
            WHERE ts.tenant_id = $1::uuid
-             AND (
-               (UPPER(ts.status) IN ('ACTIVE', 'TRIALING') AND (ts.current_period_end IS NULL OR ts.current_period_end >= NOW() OR (ts.grace_period_end IS NOT NULL AND ts.grace_period_end > NOW())))
-               OR (UPPER(ts.status) = 'PAST_DUE' AND ts.grace_period_end IS NOT NULL AND ts.grace_period_end > NOW())
-             )
+             AND UPPER(ts.status) = 'ACTIVE'
+             AND (ts.current_period_end IS NULL OR ts.current_period_end > NOW())
            ORDER BY ts.updated_at DESC NULLS LAST, ts.created_at DESC
            LIMIT 1`,
           [inviter.tenantId],
@@ -1045,9 +1052,12 @@ export class AuthService {
           );
           const usedSeats = Number(seatRes.rows[0]?.active_users ?? 0) + Number(seatRes.rows[0]?.pending_invites ?? 0);
           if (usedSeats >= maxUsers) {
-            throw new ForbiddenException(
-              `Seat limit (${maxUsers}) reached for the ${activeSub.plan_name} plan (including pending invitations). Please upgrade your subscription or revoke an unused invitation.`,
-            );
+            throw new ConflictException({
+              message: `Seat limit (${maxUsers}) reached for the ${activeSub.plan_name} plan (including pending invitations). Please upgrade your subscription or revoke an unused invitation.`,
+              error_code: 'USER_LIMIT_EXCEEDED',
+              limit: maxUsers,
+              used: usedSeats,
+            });
           }
         }
       }
@@ -1248,10 +1258,8 @@ export class AuthService {
          FROM tenant_subscriptions ts
          JOIN subscription_plans sp ON sp.id = ts.plan_id
          WHERE ts.tenant_id = $1::uuid
-           AND (
-             (UPPER(ts.status) IN ('ACTIVE', 'TRIALING') AND (ts.current_period_end IS NULL OR ts.current_period_end >= NOW() OR (ts.grace_period_end IS NOT NULL AND ts.grace_period_end > NOW())))
-             OR (UPPER(ts.status) = 'PAST_DUE' AND ts.grace_period_end IS NOT NULL AND ts.grace_period_end > NOW())
-           )
+           AND UPPER(ts.status) = 'ACTIVE'
+           AND (ts.current_period_end IS NULL OR ts.current_period_end > NOW())
          ORDER BY ts.updated_at DESC NULLS LAST, ts.created_at DESC
          LIMIT 1`,
         [invite.tenant_id],
@@ -1268,10 +1276,14 @@ export class AuthService {
            WHERE tenant_id = $1::uuid AND status = 'Active' AND user_id <> $2::uuid`,
           [invite.tenant_id, userId],
         );
-        if (Number(activeRes.rows[0]?.active_users ?? 0) >= maxUsers) {
-          throw new ForbiddenException(
-            `Workspace seat limit (${maxUsers}) has been reached for the ${activeSub.plan_name} plan. Please contact your administrator.`,
-          );
+        const activeCount = Number(activeRes.rows[0]?.active_users ?? 0);
+        if (activeCount >= maxUsers) {
+          throw new ConflictException({
+            message: `Workspace seat limit (${maxUsers}) has been reached for the ${activeSub.plan_name} plan. Please contact your administrator.`,
+            error_code: 'USER_LIMIT_EXCEEDED',
+            limit: maxUsers,
+            used: activeCount,
+          });
         }
       }
 

@@ -78,6 +78,7 @@ export const RecipientPortalModal: React.FC = () => {
   const [biometricError, setBiometricError] = useState<string | null>(null);
   const [downloadingKind, setDownloadingKind] = useState<'signed_pdf' | 'certificate' | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [showOriginalPdfFrame, setShowOriginalPdfFrame] = useState(false);
   const [downloadIntegrityInfo, setDownloadIntegrityInfo] = useState<{
     fileName: string;
     sha256Hash: string;
@@ -315,7 +316,11 @@ export const RecipientPortalModal: React.FC = () => {
   const handleSignAndSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!signingToken) return;
-    const fieldCheck = validateRecipientFieldResponses(DEFAULT_RECIPIENT_FIELDS, fieldResponses);
+    const fieldCheck = validateRecipientFieldResponses(
+      assignedRecipientFields,
+      fieldResponses,
+      activeRecipient?.email,
+    );
     if (!fieldCheck.valid) {
       addToast('Required Fields Missing', fieldCheck.errors[0], 'warning');
       return;
@@ -425,6 +430,22 @@ export const RecipientPortalModal: React.FC = () => {
   const activeRecipient = portalData?.recipient;
   const portalStatus = portalData?.portal_status;
   const brandTitle = portalData?.tenant?.name || branding.logoText;
+
+  const assignedRecipientFields = React.useMemo(() => {
+    const rawFields = Array.isArray(activeAgreement?.fields) && activeAgreement.fields.length > 0
+      ? activeAgreement.fields
+      : DEFAULT_RECIPIENT_FIELDS;
+    const currentEmail = activeRecipient?.email?.trim().toLowerCase();
+    return rawFields.filter((f: any) => {
+      const role = f.assignedRole || (f.type === 'Witness' ? 'Witness' : 'Recipient');
+      if (role !== 'Recipient') return false;
+      if (f.type === 'Signature') return false;
+      if (currentEmail && f.assignedRecipientEmail && f.assignedRecipientEmail.trim().toLowerCase() !== currentEmail) {
+        return false;
+      }
+      return true;
+    });
+  }, [activeAgreement, activeRecipient]);
 
   const handleDownloadSignedPDF = async (kind: 'signed_pdf' | 'certificate' = 'signed_pdf') => {
     if (!signingToken) {
@@ -733,6 +754,15 @@ export const RecipientPortalModal: React.FC = () => {
                           </button>
                         </div>
                         <div className="flex items-center gap-1">
+                          {signingToken && (
+                            <button
+                              type="button"
+                              onClick={() => setShowOriginalPdfFrame((v) => !v)}
+                              className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[10px] font-medium text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-950/30"
+                            >
+                              {showOriginalPdfFrame ? 'Text View' : 'Original PDF'}
+                            </button>
+                          )}
                           <button
                             type="button"
                             aria-label="Zoom out"
@@ -754,12 +784,20 @@ export const RecipientPortalModal: React.FC = () => {
                           </button>
                         </div>
                       </div>
-                      <div
-                        style={{ fontSize: `${Math.round((12 * zoomLevel) / 100)}px` }}
-                        className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 leading-relaxed max-h-36 overflow-y-auto whitespace-pre-wrap"
-                      >
-                        {pages[safePage - 1]}
-                      </div>
+                      {showOriginalPdfFrame && signingToken ? (
+                        <iframe
+                          title="Original PDF Document"
+                          src={api.getSigningPortalOriginalPdfUrl(signingToken)}
+                          className="w-full h-56 rounded-lg border border-slate-200 dark:border-slate-800 bg-white"
+                        />
+                      ) : (
+                        <div
+                          style={{ fontSize: `${Math.round((12 * zoomLevel) / 100)}px` }}
+                          className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 leading-relaxed max-h-36 overflow-y-auto whitespace-pre-wrap"
+                        >
+                          {pages[safePage - 1]}
+                        </div>
+                      )}
                     </div>
                   );
                 })()}
@@ -770,7 +808,7 @@ export const RecipientPortalModal: React.FC = () => {
                     Your Assigned Fields
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    {DEFAULT_RECIPIENT_FIELDS.filter((f) => f.type !== 'Checkbox').map((field) => (
+                    {assignedRecipientFields.filter((f: any) => f.type !== 'Checkbox').map((field: any) => (
                       <div key={field.id}>
                         <label className="text-[10px] font-medium text-slate-600 dark:text-slate-400 block mb-0.5">
                           {field.label} {field.required ? '*' : ''}
@@ -778,7 +816,7 @@ export const RecipientPortalModal: React.FC = () => {
                         <input
                           type={field.type === 'Date' ? 'date' : 'text'}
                           value={fieldResponses[field.id]?.value || ''}
-                          placeholder={field.type === 'Initials' ? 'e.g. AV' : ''}
+                          placeholder={field.type === 'Initials' ? 'e.g. AV' : field.type}
                           onChange={(e) =>
                             setFieldResponses((prev) => ({
                               ...prev,
@@ -790,7 +828,7 @@ export const RecipientPortalModal: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                  {DEFAULT_RECIPIENT_FIELDS.filter((f) => f.type === 'Checkbox').map((field) => (
+                  {assignedRecipientFields.filter((f: any) => f.type === 'Checkbox').map((field: any) => (
                     <label key={field.id} className="flex items-start gap-2 text-[11px] text-slate-600 dark:text-slate-400 cursor-pointer pt-1">
                       <input
                         type="checkbox"

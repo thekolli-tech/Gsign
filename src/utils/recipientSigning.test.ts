@@ -97,4 +97,30 @@ describe('Phase 5C: Recipient Signing Experience Helpers', () => {
     assert.equal(completed.isCompleted, true);
     assert.match(completed.headline, /completed/i);
   });
+
+  it('validates Full Name, Company Name, Text Input, Date, Initials, Checkbox and scopes by recipient email', () => {
+    const fields = [
+      { id: 'f-name', type: 'Full Name' as const, label: 'Full Name', required: true, assignedRole: 'Recipient' as const, assignedRecipientEmail: 'alice@acme.in' },
+      { id: 'f-comp', type: 'Company Name' as const, label: 'Company Name', required: true, assignedRole: 'Recipient' as const, assignedRecipientEmail: 'alice@acme.in' },
+      { id: 'f-text', type: 'Text Input' as const, label: 'Designation', required: true, assignedRole: 'Recipient' as const, assignedRecipientEmail: 'alice@acme.in' },
+      { id: 'f-bob', type: 'Text Input' as const, label: 'Bob Only', required: true, assignedRole: 'Recipient' as const, assignedRecipientEmail: 'bob@other.in' },
+    ];
+
+    const missing = validateRecipientFieldResponses(fields, { 'f-name': { value: 'Alice' } }, 'alice@acme.in');
+    assert.equal(missing.valid, false);
+    assert.equal(missing.errors.length, 2);
+
+    const valid = validateRecipientFieldResponses(
+      fields,
+      {
+        'f-name': { value: 'Alice' },
+        'f-comp': { value: 'Acme Corp' },
+        'f-text': { value: 'Director' },
+      },
+      'alice@acme.in',
+    );
+    assert.equal(valid.valid, true);
+    assert.equal(valid.payloads.length, 3);
+    assert.equal(valid.payloads.some((p) => p.field_id === 'f-bob'), false);
+  });
 });
