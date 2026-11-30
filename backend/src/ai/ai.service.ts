@@ -113,20 +113,45 @@ export class AiService {
     const apiKey = process.env.GEMINI_API_KEY || process.env.AI_PROVIDER_API_KEY;
     const knowledgeContext = knowledge.map(k => `[${k.category.toUpperCase()}: ${k.title}]\n${k.content}`).join('\n\n');
 
-    const systemPrompt = `You are GSIGN AI Assistant by GENEMAX. Your tagline is "Sign. Secure. Simplify."
-You help users prepare, explain, organize, and track legal agreements inside GSIGN enterprise workspace.
+    // Fetch previous conversation messages for conversational multi-turn context
+    let historyRows: any[] = [];
+    try {
+      const historyRes = await this.db.query(
+        `SELECT role, content FROM ai_messages
+         WHERE conversation_id = $1::uuid
+         ORDER BY created_at ASC LIMIT 12`,
+        [convId],
+      );
+      historyRows = historyRes.rows;
+    } catch {
+      // Continue without history if query fails
+    }
+
+    const systemPrompt = `You are GSIGN AI Legal & Agreement Assistant by GENEMAX. Your tagline is "Sign. Secure. Simplify."
+You operate inside the GSIGN enterprise agreement workspace.
 Languages supported: English, Kannada, Hindi, Tamil, Telugu.
-Current user conversation language: ${language}.
+Conversation language: ${language}.
 Target agreement document language: ${agreementLanguage}.
 
-COMPANY KNOWLEDGE BASE (Use this private knowledge for policy, template, and clause rules):
-${knowledgeContext || 'Standard enterprise templates and policies.'}
+COMPANY KNOWLEDGE BASE:
+${knowledgeContext || 'Standard enterprise offer letter policies, NDA confidentiality agreements, and consulting contracts.'}
 
-RULES:
-1. You can prepare drafts, review clauses, and answer questions.
+CRITICAL OPERATIONAL RULES:
+1. INTERACTIVE CONVERSATION & INTERVIEW REQUIREMENT (LIKE CHATGPT & GEMINI):
+   - NEVER generate an offer letter or agreement for random people, fictitious people, or dummy placeholder names (such as "Rohit Sharma", "John Doe", "Jane Doe", etc.)!
+   - When the user asks to create, prepare, or draft an agreement or offer letter:
+     * If the user HAS NOT provided the candidate/signatory's details, DO NOT generate a draft card!
+     * Act like a real, intelligent AI consultant: ask targeted, professional clarifying questions to gather the necessary details:
+       1) Candidate / Recipient's Full Name & Email Address
+       2) Job Title / Designation & Department
+       3) Monthly Salary or Annual CTC / Compensation Fee (₹)
+       4) Joining Date and Duration / Period
+       5) Work Mode (On-site / Hybrid / Remote) & Probation Period (if applicable)
+     * Set action.type = "ask_clarification" or "general".
+   - ONLY when the user provides the actual recipient name, email, designation, and compensation (either in this message or earlier in the conversation history), summarize the verified details and set action.type = "create_draft" with the user's actual information in the payload.
 2. NEVER send a real agreement, apply a signature, or trigger payment without explicit human confirmation.
-3. If the user wants to create an agreement (e.g. employee agreement, NDA, rental agreement), ask for any missing fields (Recipient Name, Email, Role, Term, Amount), or prepare a structured draft preview if sufficient details are present.
-4. Output your response as a valid JSON object matching this schema:
+3. Keep your conversational tone warm, professional, helpful, and natural. Always respond in the requested language (${language}).
+4. Output your response STRICTLY as a valid JSON object matching this schema:
 {
   "reply": "Conversational response in ${language}",
   "action": {
@@ -135,25 +160,42 @@ RULES:
       "templateType": string,
       "recipientName": string,
       "recipientEmail": string,
+      "department": string,
       "feeAmount": number,
       "period": string,
-      "suggestedClauses": string[]
+      "clauses": string[]
     }
   },
-  "suggestedPrompts": ["short suggested follow-up 1", "short suggested follow-up 2"]
+  "suggestedPrompts": ["short suggested prompt 1", "short suggested prompt 2"]
 }`;
 
     try {
+      // Build conversation contents for Gemini
+      const contents: Array<{ role: string; parts: Array<{ text: string }> }> = [];
+
+      // Add system prompt to the initial message
+      let isFirst = true;
+      for (const h of historyRows) {
+        const geminiRole = h.role === 'assistant' ? 'model' : 'user';
+        const text = isFirst && geminiRole === 'user' ? `${systemPrompt}\n\nUser: ${h.content}` : h.content;
+        contents.push({ role: geminiRole, parts: [{ text }] });
+        isFirst = false;
+      }
+
+      // If history didn't include the current message yet, append it
+      if (contents.length === 0 || contents[contents.length - 1].parts[0].text !== message) {
+        const text = isFirst ? `${systemPrompt}\n\nUser: ${message}` : message;
+        contents.push({ role: 'user', parts: [{ text }] });
+      }
+
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [
-              { role: 'user', parts: [{ text: systemPrompt + '\n\nUser Message: ' + message }] }
-            ],
-            generationConfig: { responseMimeType: 'application/json', temperature: 0.3 }
+            contents,
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
           })
         }
       );
@@ -234,22 +276,104 @@ RULES:
     }
 
     // 2. Draft / Create agreement request (Employee, NDA, Rental, Vendor)
-    if (lower.includes('create') || lower.includes('prepare') || lower.includes('draft') || lower.includes('agreement') || lower.includes('nda')) {
+    if (
+      lower.includes('create') ||
+      lower.includes('prepare') ||
+      lower.includes('draft') ||
+      lower.includes('agreement') ||
+      lower.includes('offer letter') ||
+      lower.includes('nda')
+    ) {
       let templateType = 'Offer Letter';
       if (lower.includes('nda') || lower.includes('non-disclosure')) templateType = 'Non-Disclosure Agreement';
       else if (lower.includes('rental') || lower.includes('lease')) templateType = 'Commercial Lease';
       else if (lower.includes('consult') || lower.includes('service')) templateType = 'Consulting Agreement';
       else if (lower.includes('vendor')) templateType = 'Vendor Master Agreement';
 
-      let replyText = `I have prepared a draft ${templateType} workflow using your company's approved templates. Please review the details below before creating the draft.`;
-      if (language === 'hi') {
-        replyText = `मैंने आपकी कंपनी के स्वीकृत टेम्प्लेट का उपयोग करके ${templateType} का मसौदा तैयार किया है। कृपया समीक्षा करें।`;
-      } else if (language === 'kn') {
-        replyText = `ನಾನು ನಿಮ್ಮ ಕಂಪನಿಯ ಅನುಮೋದಿತ ಟೆಂಪ್ಲೇಟ್ ಬಳಸಿ ${templateType} ಕರಡನ್ನು ಸಿದ್ಧಪಡಿಸಿದ್ದೇನೆ. ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ.`;
-      } else if (language === 'ta') {
-        replyText = `உங்கள் நிறுவனத்தின் அங்கீகரிக்கப்பட்ட டெம்ப்ளேட்டைப் பயன்படுத்தி ${templateType} வரைவை உருவாக்கியுள்ளேன். சரிபார்க்கவும்.`;
-      } else if (language === 'te') {
-        replyText = `నేను మీ కంపెనీ ఆమోదించిన టెంప్లేట్‌తో ${templateType} చిత్తుప్రతిని సిద్ధం చేసాను. దయచేసి సమీక్షించండి.`;
+      // Check if user has provided candidate details in message:
+      const emailMatch = message.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+      const feeMatch = message.match(/(?:salary|ctc|amount|fee|inr|₹|rs\.?)\s*[:=]?\s*(\d[\d,]*)/i);
+      const nameMatch = message.match(/(?:for|candidate|name|recipient|to)\s*[:=]?\s*([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)*)/i);
+
+      // If user has NOT supplied candidate name, ask for details interactively like ChatGPT/Gemini
+      if (!nameMatch) {
+        let reply = `I would be glad to help you prepare an official ${templateType}! To make sure the agreement is customized and legally accurate, please provide the following details:
+
+1. **Candidate / Recipient Full Name & Email Address**
+2. **Designation / Job Title & Department** (e.g. Software Engineer, HR)
+3. **Monthly Salary or Annual CTC** (₹)
+4. **Joining Date & Term/Duration** (e.g. Immediate, 12 months)
+5. **Work Location** (On-site / Hybrid / Remote)
+
+Once you share these details, I will prepare the complete customized draft for your review.`;
+
+        if (language === 'te') {
+          reply = `మీ కోసం అధికారిక ${templateType} చిత్తుప్రతిని సిద్ధం చేయడానికి నేను సంతోషిస్తున్నాను! మీ కంపెనీ ప్రమాణాలకు అనుగుణంగా ఖచ్చితమైన పత్రాన్ని రూపొందించడానికి, దయచేసి క్రింది వివరాలను తెలియజేయండి:
+
+1. **అభ్యర్థి / స్వీకర్త పూర్తి పేరు & ఈమెయిల్ ఐడీ**
+2. **ఉద్యోగ హోదా (Designation) & విభాగం (Department)**
+3. **నెలవారీ వేతనం లేదా వార్షిక CTC (₹)**
+4. **చేరే తేదీ & ఒప్పంద కాలపరిమితి**
+5. **పని విధానం (ఆఫీస్ / హైబ్రిడ్ / రిమోట్)**
+
+ఈ వివరాలు తెలియజేయగానే, మీ పరిశీలన కోసం పూర్తి డ్రాఫ్ట్‌ను సిద్ధం చేస్తాను.`;
+        } else if (language === 'hi') {
+          reply = `मुझे आपके लिए एक आधिकारिक ${templateType} तैयार करने में खुशी होगी! इसे सटीक बनाने के लिए, कृपया निम्नलिखित विवरण प्रदान करें:
+
+1. **उम्मीदवार का पूरा नाम और ईमेल पता**
+2. **पद का नाम (Designation) और विभाग**
+3. **वेतन / पारिश्रमिक राशि (₹)**
+4. **कार्यभार ग्रहण करने की तिथि और अवधि**
+5. **कार्य मोड (ऑन-साइट / हाइब्रिड / रिमोट)**
+
+जैसे ही आप ये विवरण साझा करेंगे, मैं आपके लिए पूरा ड्राफ्ट तैयार कर दूंगा।`;
+        } else if (language === 'kn') {
+          reply = `ನಿಮಗಾಗಿ ಅಧಿಕೃತ ${templateType} ಕರಡನ್ನು ಸಿದ್ಧಪಡಿಸಲು ನನಗೆ ಸಂತೋಷವಾಗಿದೆ! ನಿಖರವಾದ ಕರಡು ತಯಾರಿಸಲು, ದಯವಿಟ್ಟು ಈ ಕೆಳಗಿನ ವಿವರಗಳನ್ನು ಒದಗಿಸಿ:
+
+1. **ಅಭ್ಯರ್ಥಿಯ ಪೂರ್ಣ ಹೆಸರು ಮತ್ತು ಇಮೇಲ್ ವಿಳಾಸ**
+2. **ಹುದ್ದೆಯ ಹೆಸರು ಮತ್ತು ಇಲಾಖೆ**
+3. **ಮಾಸಿಕ ವೇತನ ಅಥವಾ ವಾರ್ಷಿಕ CTC (₹)**
+4. **ಸೇರ್ಪಡೆ ದಿನಾಂಕ ಮತ್ತು ಅವಧಿ**
+5. **ಕೆಲಸದ ವಿಧಾನ (ಆನ್‌ಸೈಟ್ / ಹೈಬ್ರಿಡ್ / ರಿಮೋಟ್)**
+
+ಈ ವಿವರಗಳನ್ನು ಒದಗಿಸಿದ ನಂತರ, ನಾನು ನಿಮ್ಮ ಪರಿಶೀಲನೆಗಾಗಿ ಸಂಪೂರ್ಣ ಕರಡನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತೇನೆ.`;
+        } else if (language === 'ta') {
+          reply = `உங்களுக்காக அதிகாரப்பூர்வ ${templateType} வரைவை உருவாக்க உதவ விரும்புகிறேன்! துல்லியமாக உருவாக்க, பின்வரும் விவரங்களை வழங்கவும்:
+
+1. **விண்ணப்பதாரரின் முழுப் பெயர் மற்றும் மின்னஞ்சல்**
+2. **பதவி மற்றும் துறை (Department)**
+3. **மாத சம்பளம் அல்லது ஆண்டு CTC (₹)**
+4. **பணியில் சேரும் தேதி மற்றும் ஒப்பந்த காலம்**
+5. **வேலை முறை (ஆன்-சைட் / ஹைப்ரிட் / ரிமோட்)**
+
+இந்த விவரங்களை பகிர்ந்தவுடன், முழு வரைவை உங்களுக்காக தயாரிப்பேன்.`;
+        }
+
+        return {
+          conversationId: convId,
+          reply,
+          action: {
+            type: 'ask_clarification',
+            payload: { templateType },
+          },
+          suggestedPrompts: [
+            'Candidate: Priya Sharma, priya@example.com, CTC: ₹6,00,000',
+            'Candidate: Rahul Varma, rahul@example.com, Role: Developer',
+            'Show my pending agreements',
+          ],
+        };
+      }
+
+      // If details WERE provided by the user, create the draft with THEIR details (NEVER dummy people)
+      const extractedName = nameMatch[1].trim();
+      const extractedEmail = emailMatch ? emailMatch[0].trim() : `${extractedName.toLowerCase().replace(/\s+/g, '')}@company.com`;
+      const extractedFee = feeMatch ? Number(feeMatch[1].replace(/,/g, '')) : (templateType === 'Offer Letter' ? 50000 : 0);
+
+      let replyText = `I have prepared the draft ${templateType} for ${extractedName} (${extractedEmail}). Please review the terms below and click Confirm to create the draft in your workspace.`;
+      if (language === 'te') {
+        replyText = `${extractedName} గారి కోసం ${templateType} చిత్తుప్రతిని సిద్ధం చేసాను. దయచేసి వివరాలను పరిశీలించి నిర్ధారించండి.`;
+      } else if (language === 'hi') {
+        replyText = `मैंने ${extractedName} के लिए ${templateType} का मसौदा तैयार किया है। कृपया नीचे दिए गए विवरण की समीक्षा करें और पुष्टि करें।`;
       }
 
       return {
@@ -259,9 +383,10 @@ RULES:
           type: 'create_draft',
           payload: {
             templateType,
-            recipientName: 'Rohit Sharma',
-            recipientEmail: 'rohit@company.com',
-            feeAmount: templateType === 'Offer Letter' ? 75000 : 0,
+            recipientName: extractedName,
+            recipientEmail: extractedEmail,
+            department: 'HR',
+            feeAmount: extractedFee,
             period: '12 months',
             agreementLanguage,
             clauses: [
@@ -274,8 +399,8 @@ RULES:
         },
         suggestedPrompts: [
           'Confirm & create draft agreement',
-          'Explain confidentiality clause',
-          'Change recipient email',
+          'Change salary amount',
+          'Add custom notice period clause',
         ],
       };
     }

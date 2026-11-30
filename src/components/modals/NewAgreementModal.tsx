@@ -187,8 +187,8 @@ export const NewAgreementModal: React.FC = () => {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim())) {
         errs.push('A valid recipient email address is required.');
       }
-      if (!recipientPhone.trim() || recipientPhone.trim().length < 6) {
-        errs.push('Recipient phone number is required.');
+      if (recipientPhone.trim() && recipientPhone.trim() !== '+91' && recipientPhone.trim().length < 6) {
+        errs.push('Please enter a valid phone number or leave blank.');
       }
       if (errs.length > 0) {
         setValidationErrors(errs);
@@ -215,10 +215,14 @@ export const NewAgreementModal: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent, asDraft = false) => {
     e.preventDefault();
     if (submitting) return;
+    const effectivePhone = recipientPhone.trim() && recipientPhone.trim() !== '+91'
+      ? recipientPhone.trim()
+      : '+91 0000000000';
+
     const errs = validateAgreementPreparation({
       recipientName,
       recipientEmail,
-      recipientPhone,
+      recipientPhone: effectivePhone,
       templateType,
       content: rawContent,
       fields: preparedFields,
@@ -233,7 +237,7 @@ export const NewAgreementModal: React.FC = () => {
       const created = await createAgreement({
         recipientName: recipientName.trim(),
         recipientEmail: recipientEmail.trim(),
-        recipientPhone: recipientPhone.trim(),
+        recipientPhone: effectivePhone,
         templateType,
         department,
         feeAmount: parseInt(feeAmount, 10) || 0,
@@ -447,34 +451,26 @@ export const NewAgreementModal: React.FC = () => {
                   <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     Agreement Type
                   </label>
-                  <select
+                  <input
+                    type="text"
                     value={templateType}
-                    onChange={(e) => setTemplateType(e.target.value as TemplateType)}
+                    onChange={(e) => setTemplateType(e.target.value)}
+                    placeholder="e.g. Offer Letter, NDA, Service Agreement"
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none focus:border-brand-600"
-                  >
-                    <option value="Offer Letter">Offer Letter</option>
-                    <option value="NDA">NDA</option>
-                    <option value="Vendor Agreement">Vendor Agreement</option>
-                    <option value="Franchise Agreement">Franchise Agreement</option>
-                    <option value="Service Contract">Service Contract</option>
-                  </select>
+                  />
                 </div>
 
                 <div>
                   <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     Department
                   </label>
-                  <select
+                  <input
+                    type="text"
                     value={department}
-                    onChange={(e) => setDepartment(e.target.value as Department)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none"
-                  >
-                    <option value="HR">HR</option>
-                    <option value="Legal">Legal</option>
-                    <option value="Ops">Ops</option>
-                    <option value="Sales">Sales</option>
-                    <option value="Executive">Executive</option>
-                  </select>
+                    onChange={(e) => setDepartment(e.target.value)}
+                    placeholder="e.g. HR, Engineering, Operations, Legal"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none focus:border-brand-600"
+                  />
                 </div>
               </div>
 
@@ -537,7 +533,7 @@ export const NewAgreementModal: React.FC = () => {
                 </div>
                 <div>
                   <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
-                    Recipient Email *
+                    Recipient Email Address (for Email OTP Verification) *
                   </label>
                   <input
                     type="email"
@@ -547,17 +543,18 @@ export const NewAgreementModal: React.FC = () => {
                     onChange={(e) => setRecipientEmail(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none focus:border-brand-600"
                   />
+                  <p className="text-[11px] text-slate-500 mt-1">Signing link and 6-digit verification code will be sent to this email.</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
-                    Phone Number (for OTP) *
+                    Phone Number (Optional)
                   </label>
                   <input
                     type="text"
-                    required
+                    placeholder="+91 (Optional)"
                     value={recipientPhone}
                     onChange={(e) => setRecipientPhone(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none focus:border-brand-600 font-mono"
@@ -573,7 +570,7 @@ export const NewAgreementModal: React.FC = () => {
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none cursor-pointer"
                   >
                     <option value="basic_drawn">Basic electronic (drawn signature)</option>
-                    <option value="otp_verified">Email OTP Verified</option>
+                    <option value="otp_verified">Email OTP Verified (Code sent to Email)</option>
                     <option value="aadhaar_esign" disabled>
                       Aadhaar eSign (Unavailable — Not Integrated)
                     </option>

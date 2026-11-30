@@ -12,7 +12,7 @@ export type AgreementStatus =
   | 'Draft' 
   | 'Cancelled';
 
-export type Department = 'HR' | 'Legal' | 'Ops' | 'Sales' | 'Executive';
+export type Department = 'HR' | 'Legal' | 'Ops' | 'Sales' | 'Executive' | (string & {});
 
 export type TemplateType = 
   | 'Offer Letter' 
@@ -20,7 +20,8 @@ export type TemplateType =
   | 'Vendor Agreement' 
   | 'Franchise Agreement' 
   | 'Service Contract'
-  | 'Consulting Agreement';
+  | 'Consulting Agreement'
+  | (string & {});
 
 export interface AuditEvent {
   id: string;
