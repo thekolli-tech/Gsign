@@ -7,8 +7,13 @@ import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
-async function bootstrap() {
-  const logger = new Logger('Bootstrap');
+let cachedServer: any;
+
+export async function createNestServer(): Promise<any> {
+  if (cachedServer) {
+    return cachedServer;
+  }
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
   if (process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true' || Boolean(process.env.VERCEL)) {
     app.set('trust proxy', 1);
@@ -70,50 +75,75 @@ async function bootstrap() {
   app.useGlobalFilters(new HttpExceptionFilter());
 
   // 7. Swagger / OpenAPI 3.0 Documentation
-  const config = new DocumentBuilder()
-    .setTitle('GSIGN API')
-    .setDescription(
-      'Enterprise Digital Agreement Management & Electronic Signature Platform REST API — Milestone 1 Foundation'
-    )
-    .setVersion('1.0.0')
-    .addBearerAuth(
-      {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'Token',
-        name: 'Session',
-        description: 'Enter your 256-bit session token',
-        in: 'header',
+  if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+    const config = new DocumentBuilder()
+      .setTitle('GSIGN API')
+      .setDescription(
+        'Enterprise Digital Agreement Management & Electronic Signature Platform REST API — Milestone 1 Foundation'
+      )
+      .setVersion('1.0.0')
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'Token',
+          name: 'Session',
+          description: 'Enter your 256-bit session token',
+          in: 'header',
+        },
+        'bearer'
+      )
+      .addCookieAuth('gsign_session', {
+        type: 'apiKey',
+        in: 'cookie',
+        name: 'gsign_session',
+        description: 'HttpOnly Secure Session Cookie',
+      })
+      .build();
+
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup(`${apiPrefix}/docs`, app, document, {
+      swaggerOptions: {
+        persistAuthorization: true,
       },
-      'bearer'
-    )
-    .addCookieAuth('gsign_session', {
-      type: 'apiKey',
-      in: 'cookie',
-      name: 'gsign_session',
-      description: 'HttpOnly Secure Session Cookie',
-    })
-    .build();
+    });
+  }
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup(`${apiPrefix}/docs`, app, document, {
-    swaggerOptions: {
-      persistAuthorization: true,
-    },
-  });
-
-  // 8. Start Listening
-  const port = Number(process.env.PORT) || 3001;
-  await app.listen(port, '0.0.0.0');
-
-  logger.log(`=======================================================`);
-  logger.log(`  GSIGN Backend Service is running on: http://localhost:${port}/${apiPrefix}`);
-  logger.log(`  OpenAPI Swagger Docs available at: http://localhost:${port}/${apiPrefix}/docs`);
-  logger.log(`  Health Check URL: http://localhost:${port}/${apiPrefix}/health`);
-  logger.log(`=======================================================`);
+  await app.init();
+  cachedServer = app.getHttpAdapter().getInstance();
+  return cachedServer;
 }
 
-bootstrap().catch(err => {
-  console.error('Fatal error during application bootstrap:', err);
-  process.exit(1);
-});
+export default async function handler(req: any, res: any) {
+  const expressApp = await createNestServer();
+  return expressApp(req, res);
+}
+
+// CJS compatibility for Vercel functions
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = handler;
+  module.exports.default = handler;
+  module.exports.createNestServer = createNestServer;
+}
+
+async function bootstrap() {
+  const logger = new Logger('Bootstrap');
+  const expressApp = await createNestServer();
+  const port = Number(process.env.PORT) || 3001;
+  const rawPrefix = process.env.API_PREFIX || 'api/v1';
+  const apiPrefix = rawPrefix.replace(/^\/+|\/+$/g, '');
+
+  expressApp.listen(port, '0.0.0.0', () => {
+    logger.log(`=======================================================`);
+    logger.log(`  GSIGN Backend Service is running on: http://localhost:${port}/${apiPrefix}`);
+    logger.log(`  Health Check URL: http://localhost:${port}/${apiPrefix}/health`);
+    logger.log(`=======================================================`);
+  });
+}
+
+if (!process.env.VERCEL) {
+  bootstrap().catch(err => {
+    console.error('Fatal error during application bootstrap:', err);
+    process.exit(1);
+  });
+}
