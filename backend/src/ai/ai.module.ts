@@ -1,5 +1,6 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { DatabaseModule } from '../database/database.module';
+import { AuthModule } from '../auth/auth.module';
 import { AgreementsModule } from '../agreements/agreements.module';
 import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
 import { AiController } from './ai.controller';
@@ -11,6 +12,7 @@ import { WhatsAppService } from './whatsapp.service';
 @Module({
   imports: [
     DatabaseModule,
+    forwardRef(() => AuthModule),
     forwardRef(() => AgreementsModule),
     forwardRef(() => SubscriptionsModule),
   ],

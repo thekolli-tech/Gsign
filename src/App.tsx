@@ -1,40 +1,43 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { ToastContainer } from './components/layout/Toast';
+import { ViewSkeleton } from './components/layout/ViewSkeleton';
 
-// Views
+// Core synchronous views for instant first paint
 import { DashboardView } from './components/views/DashboardView';
-import { AgreementsView } from './components/views/AgreementsView';
-import { AgreementDetailView } from './components/views/AgreementDetailView';
-import { TemplateBuilderView } from './components/views/TemplateBuilderView';
-import { DocumentsReceiptsView } from './components/views/DocumentsReceiptsView';
-import { ReportsAnalyticsView } from './components/views/ReportsAnalyticsView';
-import { TeamRolesView } from './components/views/TeamRolesView';
-import { BrandingDomainView } from './components/views/BrandingDomainView';
-import { SubscriptionView } from './components/views/SubscriptionView';
-import { SuperAdminTenantsView } from './components/views/SuperAdminTenantsView';
-import { SuperAdminPricingView } from './components/views/SuperAdminPricingView';
-import { SuperAdminAnalyticsView } from './components/views/SuperAdminAnalyticsView';
-import { SuperAdminIntegrationsView } from './components/views/SuperAdminIntegrationsView';
-import { SuperAdminSupportView } from './components/views/SuperAdminSupportView';
-import { SuperAdminFeatureFlagsView } from './components/views/SuperAdminFeatureFlagsView';
-import { SuperAdminSalesInquiriesView } from './components/views/SuperAdminSalesInquiriesView';
 import { SignInView } from './components/views/SignInView';
-import { RegisterCompanyView } from './components/views/RegisterCompanyView';
-import { PricingView } from './components/views/PricingView';
-import { ContactSalesView } from './components/views/ContactSalesView';
-import { AcceptInviteView } from './components/views/AcceptInviteView';
 import { LandingPageView } from './components/views/LandingPageView';
-import { LegalView } from './components/views/LegalView';
-import { SubscriptionExpiredView } from './components/views/SubscriptionExpiredView';
-import { AIAssistantView } from './components/views/AIAssistantView';
-import { AITrainerView } from './components/views/AITrainerView';
-import { ScanAgreementView } from './components/views/ScanAgreementView';
-import { WhatsAppServiceView } from './components/views/WhatsAppServiceView';
-import { DemoAgreementView } from './components/views/DemoAgreementView';
-import { AcademyView } from './components/views/AcademyView';
+
+// Lazy-loaded views for ultra-fast bundle size and instant navigation
+const AgreementsView = React.lazy(() => import('./components/views/AgreementsView').then(m => ({ default: m.AgreementsView })));
+const AgreementDetailView = React.lazy(() => import('./components/views/AgreementDetailView').then(m => ({ default: m.AgreementDetailView })));
+const TemplateBuilderView = React.lazy(() => import('./components/views/TemplateBuilderView').then(m => ({ default: m.TemplateBuilderView })));
+const DocumentsReceiptsView = React.lazy(() => import('./components/views/DocumentsReceiptsView').then(m => ({ default: m.DocumentsReceiptsView })));
+const ReportsAnalyticsView = React.lazy(() => import('./components/views/ReportsAnalyticsView').then(m => ({ default: m.ReportsAnalyticsView })));
+const TeamRolesView = React.lazy(() => import('./components/views/TeamRolesView').then(m => ({ default: m.TeamRolesView })));
+const BrandingDomainView = React.lazy(() => import('./components/views/BrandingDomainView').then(m => ({ default: m.BrandingDomainView })));
+const SubscriptionView = React.lazy(() => import('./components/views/SubscriptionView').then(m => ({ default: m.SubscriptionView })));
+const SuperAdminTenantsView = React.lazy(() => import('./components/views/SuperAdminTenantsView').then(m => ({ default: m.SuperAdminTenantsView })));
+const SuperAdminPricingView = React.lazy(() => import('./components/views/SuperAdminPricingView').then(m => ({ default: m.SuperAdminPricingView })));
+const SuperAdminAnalyticsView = React.lazy(() => import('./components/views/SuperAdminAnalyticsView').then(m => ({ default: m.SuperAdminAnalyticsView })));
+const SuperAdminIntegrationsView = React.lazy(() => import('./components/views/SuperAdminIntegrationsView').then(m => ({ default: m.SuperAdminIntegrationsView })));
+const SuperAdminSupportView = React.lazy(() => import('./components/views/SuperAdminSupportView').then(m => ({ default: m.SuperAdminSupportView })));
+const SuperAdminFeatureFlagsView = React.lazy(() => import('./components/views/SuperAdminFeatureFlagsView').then(m => ({ default: m.SuperAdminFeatureFlagsView })));
+const SuperAdminSalesInquiriesView = React.lazy(() => import('./components/views/SuperAdminSalesInquiriesView').then(m => ({ default: m.SuperAdminSalesInquiriesView })));
+const RegisterCompanyView = React.lazy(() => import('./components/views/RegisterCompanyView').then(m => ({ default: m.RegisterCompanyView })));
+const PricingView = React.lazy(() => import('./components/views/PricingView').then(m => ({ default: m.PricingView })));
+const ContactSalesView = React.lazy(() => import('./components/views/ContactSalesView').then(m => ({ default: m.ContactSalesView })));
+const AcceptInviteView = React.lazy(() => import('./components/views/AcceptInviteView').then(m => ({ default: m.AcceptInviteView })));
+const LegalView = React.lazy(() => import('./components/views/LegalView').then(m => ({ default: m.LegalView })));
+const SubscriptionExpiredView = React.lazy(() => import('./components/views/SubscriptionExpiredView').then(m => ({ default: m.SubscriptionExpiredView })));
+const AIAssistantView = React.lazy(() => import('./components/views/AIAssistantView').then(m => ({ default: m.AIAssistantView })));
+const AITrainerView = React.lazy(() => import('./components/views/AITrainerView').then(m => ({ default: m.AITrainerView })));
+const ScanAgreementView = React.lazy(() => import('./components/views/ScanAgreementView').then(m => ({ default: m.ScanAgreementView })));
+const WhatsAppServiceView = React.lazy(() => import('./components/views/WhatsAppServiceView').then(m => ({ default: m.WhatsAppServiceView })));
+const DemoAgreementView = React.lazy(() => import('./components/views/DemoAgreementView').then(m => ({ default: m.DemoAgreementView })));
+const AcademyView = React.lazy(() => import('./components/views/AcademyView').then(m => ({ default: m.AcademyView })));
 
 // Modals
 import { RecipientPortalModal } from './components/modals/RecipientPortalModal';
@@ -142,7 +145,9 @@ const AppContent: React.FC = () => {
   if (isStandaloneView) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
-        {renderActiveView()}
+        <Suspense fallback={<ViewSkeleton />}>
+          {renderActiveView()}
+        </Suspense>
         <RecipientPortalModal />
         <ToastContainer />
       </div>
@@ -164,7 +169,9 @@ const AppContent: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0 bg-slate-50 dark:bg-slate-950 transition-colors duration-200">
         <Header onOpenMenu={() => setMobileMenuOpen(true)} />
         <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto outline-none">
-          {renderActiveView()}
+          <Suspense fallback={<ViewSkeleton />}>
+            {renderActiveView()}
+          </Suspense>
         </main>
       </div>
 

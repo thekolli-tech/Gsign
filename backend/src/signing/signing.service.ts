@@ -342,11 +342,24 @@ export class SigningService {
 
   async listRequestsForAgreement(tenantId: string, agreementId: string) {
     return this.db.executeWithTenantContext(tenantId, async (client) => {
+      let targetAgreementUuid = agreementId;
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(agreementId);
+      if (!isUuid) {
+        const agrRes = await client.query(
+          `SELECT id FROM agreements WHERE tenant_id = $1::uuid AND agreement_number = $2 LIMIT 1`,
+          [tenantId, agreementId],
+        );
+        if (!agrRes.rows[0]) {
+          return { requests: [], recipients: [] };
+        }
+        targetAgreementUuid = agrRes.rows[0].id;
+      }
+
       const reqRes = await client.query(
         `SELECT * FROM signing_requests
          WHERE agreement_id = $1::uuid AND tenant_id = $2::uuid
          ORDER BY created_at DESC`,
-        [agreementId, tenantId],
+        [targetAgreementUuid, tenantId],
       );
 
       const recRes = await client.query(
@@ -360,7 +373,7 @@ export class SigningService {
          LEFT JOIN consent_records con ON con.recipient_id = sr.id
          WHERE sr.agreement_id = $1::uuid AND sr.tenant_id = $2::uuid
          ORDER BY sr.signing_order ASC, sr.created_at ASC`,
-        [agreementId, tenantId],
+        [targetAgreementUuid, tenantId],
       );
 
       return {

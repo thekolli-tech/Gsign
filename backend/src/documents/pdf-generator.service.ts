@@ -183,6 +183,15 @@ export class PdfGeneratorService {
       font: boldFont,
       color: rgb(0.06, 0.09, 0.16),
     });
+    if (agreement.status === 'Cancelled') {
+      page.drawText('[ CANCELLED — AUDIT RECORD ]', {
+        x: 360,
+        y: 763,
+        size: 9,
+        font: boldFont,
+        color: rgb(0.85, 0.2, 0.2),
+      });
+    }
     y -= 22;
 
     const metaLines = [
@@ -274,6 +283,15 @@ export class PdfGeneratorService {
       font: boldFont,
       color: rgb(0.06, 0.09, 0.16),
     });
+    if (agreement.status === 'Cancelled') {
+      page.drawText('[ CANCELLED — AUDIT RECORD ]', {
+        x: 360,
+        y: 763,
+        size: 9,
+        font: boldFont,
+        color: rgb(0.85, 0.2, 0.2),
+      });
+    }
     y -= 22;
 
     const meta = [

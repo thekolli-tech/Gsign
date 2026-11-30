@@ -139,6 +139,30 @@ export class DocumentsService {
     }
   }
 
+  async resolveAgreement(
+    client: any,
+    tenantId: string,
+    identifier: string,
+  ): Promise<any | null> {
+    if (!identifier || typeof identifier !== 'string') return null;
+    const trimmed = identifier.trim();
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed);
+    const res = await client.query(
+      isUuid
+        ? `SELECT * FROM agreements WHERE id = $1::uuid AND tenant_id = $2::uuid LIMIT 1`
+        : `SELECT * FROM agreements WHERE tenant_id = $1::uuid AND agreement_number = $2 LIMIT 1`,
+      isUuid ? [trimmed, tenantId] : [tenantId, trimmed],
+    );
+    if (!res.rows[0] && isUuid) {
+      const numRes = await client.query(
+        `SELECT * FROM agreements WHERE tenant_id = $1::uuid AND agreement_number = $2 LIMIT 1`,
+        [tenantId, trimmed],
+      );
+      return numRes.rows[0] || null;
+    }
+    return res.rows[0] || null;
+  }
+
   async uploadOriginalDocument(
     tenantId: string,
     user: { id: string; email?: string; role?: string },
@@ -167,23 +191,23 @@ export class DocumentsService {
         : null;
 
     // Validate DB reference & authorization BEFORE uploading to storage
+    let targetAgreement: any = null;
     if (dto.agreement_id) {
       await this.db.executeWithTenantContext(tenantId, async (client) => {
-        const agrCheck = await client.query(
-          `SELECT id FROM agreements WHERE id = $1::uuid AND tenant_id = $2::uuid`,
-          [dto.agreement_id, tenantId],
-        );
-        if (agrCheck.rows.length === 0) {
+        targetAgreement = await this.resolveAgreement(client, tenantId, dto.agreement_id!);
+        if (!targetAgreement) {
           throw new NotFoundException('Target agreement not found in this tenant.');
         }
       });
     }
 
     const sha256Hash = this.sha256(file.buffer);
-    const scopeId = dto.agreement_id || 'standalone';
+    const targetAgreementId = targetAgreement?.id || null;
+    const scopeId = targetAgreementId || 'standalone';
     const key = this.buildStorageKey(tenantId, scopeId, file.originalname);
     const stored = await this.storage.putPrivateObject(key, file.buffer, verifiedMimeType, {
       tenantId,
+      agreementId: targetAgreementId,
       sha256: sha256Hash,
     });
 
@@ -194,9 +218,9 @@ export class DocumentsService {
 
         const docRes = await client.query(
           `INSERT INTO documents (tenant_id, agreement_id, created_by, title, doc_kind, current_version, status)
-           VALUES ($1::uuid, $2::uuid, $3::uuid, $4::varchar, $5::varchar, 1, 'ACTIVE')
+           VALUES ($1::uuid, $2, $3::uuid, $4::varchar, $5::varchar, 1, 'ACTIVE')
            RETURNING *`,
-          [tenantId, dto.agreement_id || null, user.id, docTitle, docKind],
+          [tenantId, targetAgreementId, user.id, docTitle, docKind],
         );
         const doc = docRes.rows[0];
 
@@ -206,7 +230,7 @@ export class DocumentsService {
              file_name, mime_type, byte_size, sha256_hash,
              storage_provider, storage_bucket, storage_key, is_immutable, created_by
            ) VALUES (
-             $1::uuid, $2::uuid, $3::uuid, 1, $4::varchar,
+             $1::uuid, $2::uuid, $3, 1, $4::varchar,
              $5::varchar, $6::varchar, $7::bigint, $8::varchar,
              $9::varchar, $10::varchar, $11::text, TRUE, $12::uuid
            )
@@ -214,7 +238,7 @@ export class DocumentsService {
           [
             tenantId,
             doc.id,
-            dto.agreement_id || null,
+            targetAgreementId,
             docKind,
             this.sanitizeFileName(file.originalname),
             verifiedMimeType,
@@ -265,13 +289,13 @@ export class DocumentsService {
           ],
         );
 
-        if (dto.agreement_id) {
+        if (targetAgreementId) {
           await client.query(
             `INSERT INTO agreement_events (tenant_id, agreement_id, actor_id, title, description, event_type, ip_address, document_hash)
              VALUES ($1::uuid, $2::uuid, $3::uuid, 'Original Document Uploaded', $4::text, 'pdf', $5::varchar, $6::varchar)`,
             [
               tenantId,
-              dto.agreement_id,
+              targetAgreementId,
               user.id,
               `Uploaded ${this.sanitizeFileName(file.originalname)} (${stored.byteSize} bytes)`,
               ip || null,
@@ -301,11 +325,7 @@ export class DocumentsService {
     userAgent?: string,
   ) {
     const context = await this.db.executeWithTenantContext(tenantId, async (client) => {
-      const agrRes = await client.query(
-        `SELECT * FROM agreements WHERE id = $1::uuid AND tenant_id = $2::uuid`,
-        [agreementId, tenantId],
-      );
-      const agreement = agrRes.rows[0];
+      const agreement = await this.resolveAgreement(client, tenantId, agreementId);
       if (!agreement) {
         throw new NotFoundException('Agreement not found.');
       }
@@ -320,7 +340,7 @@ export class DocumentsService {
         `SELECT * FROM documents
          WHERE agreement_id = $1::uuid AND tenant_id = $2::uuid AND doc_kind = 'generated_pdf'
          ORDER BY created_at ASC LIMIT 1`,
-        [agreementId, tenantId],
+        [agreement.id, tenantId],
       );
 
       return {
@@ -336,10 +356,11 @@ export class DocumentsService {
     });
     const sha256Hash = this.sha256(pdfBuffer);
     const fileName = `${context.agreement.agreement_number}_agreement.pdf`;
-    const key = this.buildStorageKey(tenantId, agreementId, fileName);
+    const targetAgreementId = context.agreement.id;
+    const key = this.buildStorageKey(tenantId, targetAgreementId, fileName);
     const stored = await this.storage.putPrivateObject(key, pdfBuffer, 'application/pdf', {
       tenantId,
-      agreementId,
+      agreementId: targetAgreementId,
       sha256: sha256Hash,
     });
 
@@ -355,7 +376,7 @@ export class DocumentsService {
              RETURNING *`,
             [
               tenantId,
-              agreementId,
+              targetAgreementId,
               user.id,
               customTitle?.trim() || `${context.agreement.agreement_number} — Agreement PDF`,
             ],
@@ -387,7 +408,7 @@ export class DocumentsService {
           [
             tenantId,
             doc.id,
-            agreementId,
+            targetAgreementId,
             nextVersion,
             fileName,
             stored.byteSize,
@@ -421,7 +442,7 @@ export class DocumentsService {
            VALUES ($1::uuid, $2::uuid, $3::uuid, 'Agreement PDF Generated', $4::text, 'pdf', $5::varchar, $6::varchar)`,
           [
             tenantId,
-            agreementId,
+            targetAgreementId,
             user.id,
             `Server-side PDF v${nextVersion} generated (${stored.byteSize} bytes)`,
             ip || null,
@@ -450,11 +471,7 @@ export class DocumentsService {
     userAgent?: string,
   ) {
     const lockResult = await this.db.executeWithTenantContext(tenantId, async (client) => {
-      const agrRes = await client.query(
-        `SELECT * FROM agreements WHERE id = $1::uuid AND tenant_id = $2::uuid FOR UPDATE`,
-        [agreementId, tenantId],
-      );
-      const agreement = agrRes.rows[0];
+      const agreement = await this.resolveAgreement(client, tenantId, agreementId);
       if (!agreement) {
         throw new NotFoundException('Agreement not found.');
       }
@@ -463,22 +480,23 @@ export class DocumentsService {
           'Final signed PDF and completion certificate can only be generated once all required signatures are collected (Finalizing/Completed).',
         );
       }
+      const targetAgreementId = agreement.id;
 
       const existingCertRes = await client.query(
         `SELECT * FROM signing_certificates WHERE agreement_id = $1::uuid ORDER BY issued_at DESC LIMIT 1`,
-        [agreementId],
+        [targetAgreementId],
       );
 
       await client.query(
         `INSERT INTO signing_finalizations (tenant_id, agreement_id, signing_request_id, status, attempts)
          VALUES ($1::uuid, $2::uuid, $3::uuid, 'PENDING', 0)
          ON CONFLICT (agreement_id) DO NOTHING`,
-        [tenantId, agreementId, signingRequestId || null],
+        [tenantId, targetAgreementId, signingRequestId || null],
       );
 
       const finRes = await client.query(
         `SELECT * FROM signing_finalizations WHERE agreement_id = $1::uuid FOR UPDATE`,
-        [agreementId],
+        [targetAgreementId],
       );
       const fin = finRes.rows[0];
 
@@ -518,13 +536,13 @@ export class DocumentsService {
       if (signingRequestId) {
         const rRes = await client.query(
           `SELECT * FROM signing_requests WHERE id = $1::uuid AND agreement_id = $2::uuid`,
-          [signingRequestId, agreementId],
+          [signingRequestId, targetAgreementId],
         );
         requestRow = rRes.rows[0] || null;
       } else {
         const rRes = await client.query(
           `SELECT * FROM signing_requests WHERE agreement_id = $1::uuid ORDER BY created_at DESC LIMIT 1`,
-          [agreementId],
+          [targetAgreementId],
         );
         requestRow = rRes.rows[0] || null;
       }
@@ -538,11 +556,11 @@ export class DocumentsService {
 
       const sigRes = await client.query(
         `SELECT * FROM signature_records WHERE agreement_id = $1::uuid ORDER BY signed_at ASC`,
-        [agreementId],
+        [targetAgreementId],
       );
       const conRes = await client.query(
         `SELECT * FROM consent_records WHERE agreement_id = $1::uuid ORDER BY consented_at ASC`,
-        [agreementId],
+        [targetAgreementId],
       );
 
       const origRes = await client.query(
@@ -555,7 +573,7 @@ export class DocumentsService {
            AND dv.mime_type = 'application/pdf'
          ORDER BY dv.version_number DESC, dv.created_at DESC
          LIMIT 1`,
-        [tenantId, agreementId],
+        [tenantId, targetAgreementId],
       );
 
       if (sigRes.rows.length === 0) {
@@ -566,6 +584,7 @@ export class DocumentsService {
         alreadyFinalized: false as const,
         finalizationId: fin.id as string,
         agreement,
+        targetAgreementId,
         tenantName,
         requestRow,
         recipients: recRes.rows,
@@ -627,12 +646,13 @@ export class DocumentsService {
       }
       const finalPdfSha256 = this.sha256(signedPdfBuffer);
       const signedFileName = `${lockResult.agreement.agreement_number}_signed_final.pdf`;
-      const signedKey = this.buildStorageKey(tenantId, agreementId, signedFileName);
+      const resolvedAgreementUuid = lockResult.targetAgreementId || lockResult.agreement.id;
+      const signedKey = this.buildStorageKey(tenantId, resolvedAgreementUuid, signedFileName);
       const signedStored = await this.storage.putPrivateObject(
         signedKey,
         signedPdfBuffer,
         'application/pdf',
-        { tenantId, agreementId, sha256: finalPdfSha256 },
+        { tenantId, agreementId: resolvedAgreementUuid, sha256: finalPdfSha256 },
       );
       uploadedObjects.push(signedStored);
 
@@ -648,12 +668,12 @@ export class DocumentsService {
       });
       const certSha256 = this.sha256(certPdfBuffer);
       const certFileName = `${certificateNumber}.pdf`;
-      const certKey = this.buildStorageKey(tenantId, agreementId, certFileName);
+      const certKey = this.buildStorageKey(tenantId, resolvedAgreementUuid, certFileName);
       const certStored = await this.storage.putPrivateObject(
         certKey,
         certPdfBuffer,
         'application/pdf',
-        { tenantId, agreementId, sha256: certSha256 },
+        { tenantId, agreementId: resolvedAgreementUuid, sha256: certSha256 },
       );
       uploadedObjects.push(certStored);
 
@@ -664,7 +684,7 @@ export class DocumentsService {
            RETURNING *`,
           [
             tenantId,
-            agreementId,
+            resolvedAgreementUuid,
             actorId,
             `${lockResult.agreement.agreement_number} — Final Signed PDF`,
           ],
@@ -685,7 +705,7 @@ export class DocumentsService {
           [
             tenantId,
             signedDoc.id,
-            agreementId,
+            resolvedAgreementUuid,
             signedFileName,
             signedStored.byteSize,
             finalPdfSha256,
@@ -703,7 +723,7 @@ export class DocumentsService {
            RETURNING *`,
           [
             tenantId,
-            agreementId,
+            resolvedAgreementUuid,
             actorId,
             `${certificateNumber} — Completion Certificate`,
           ],
@@ -724,7 +744,7 @@ export class DocumentsService {
           [
             tenantId,
             certDoc.id,
-            agreementId,
+            resolvedAgreementUuid,
             certFileName,
             certStored.byteSize,
             certSha256,
@@ -747,7 +767,7 @@ export class DocumentsService {
            RETURNING *`,
           [
             tenantId,
-            agreementId,
+            resolvedAgreementUuid,
             lockResult.requestRow?.id || null,
             certDoc.id,
             certVersion.id,
@@ -921,24 +941,33 @@ export class DocumentsService {
   async listDocuments(tenantId: string, agreementId?: string) {
     try {
       return await this.db.executeWithTenantContext(tenantId, async (client) => {
-        const docsRes = agreementId
+        let targetAgreementUuid: string | null = null;
+        if (agreementId) {
+          const resolved = await this.resolveAgreement(client, tenantId, agreementId);
+          if (!resolved) {
+            return [];
+          }
+          targetAgreementUuid = resolved.id;
+        }
+
+        const docsRes = targetAgreementUuid
           ? await client.query(
               `SELECT * FROM documents WHERE tenant_id = $1::uuid AND agreement_id = $2::uuid ORDER BY created_at DESC`,
-              [tenantId, agreementId],
+              [tenantId, targetAgreementUuid],
             )
           : await client.query(
               `SELECT * FROM documents WHERE tenant_id = $1::uuid ORDER BY created_at DESC`,
               [tenantId],
             );
 
-        const verRes = agreementId
+        const verRes = targetAgreementUuid
           ? await client.query(
               `SELECT id, document_id, agreement_id, version_number, version_kind, file_name,
                       mime_type, byte_size, sha256_hash, storage_provider, is_immutable, created_at
                FROM document_versions
                WHERE tenant_id = $1::uuid AND agreement_id = $2::uuid
                ORDER BY version_number DESC`,
-              [tenantId, agreementId],
+              [tenantId, targetAgreementUuid],
             )
           : await client.query(
               `SELECT id, document_id, agreement_id, version_number, version_kind, file_name,
@@ -955,7 +984,7 @@ export class DocumentsService {
         }));
       });
     } catch (err: any) {
-      if (err?.code === '42P01') return [];
+      if (err?.code === '42P01' || err?.code === '22P02') return [];
       throw err;
     }
   }
@@ -963,7 +992,16 @@ export class DocumentsService {
   async listCertificates(tenantId: string, agreementId?: string) {
     try {
       return await this.db.executeWithTenantContext(tenantId, async (client) => {
-        const res = agreementId
+        let targetAgreementUuid: string | null = null;
+        if (agreementId) {
+          const resolved = await this.resolveAgreement(client, tenantId, agreementId);
+          if (!resolved) {
+            return [];
+          }
+          targetAgreementUuid = resolved.id;
+        }
+
+        const res = targetAgreementUuid
           ? await client.query(
               `SELECT sc.*, a.agreement_number, a.template_type, a.recipient_name, a.recipient_email,
                       dv.file_name, dv.byte_size, dv.sha256_hash AS certificate_sha256
@@ -972,7 +1010,7 @@ export class DocumentsService {
                JOIN document_versions dv ON dv.id = sc.document_version_id
                WHERE sc.tenant_id = $1::uuid AND sc.agreement_id = $2::uuid
                ORDER BY sc.issued_at DESC`,
-              [tenantId, agreementId],
+              [tenantId, targetAgreementUuid],
             )
           : await client.query(
               `SELECT sc.*, a.agreement_number, a.template_type, a.recipient_name, a.recipient_email,
@@ -987,12 +1025,16 @@ export class DocumentsService {
         return res.rows;
       });
     } catch (err: any) {
-      if (err?.code === '42P01') return [];
+      if (err?.code === '42P01' || err?.code === '22P02') return [];
       throw err;
     }
   }
 
   async getDocumentAccessLogs(tenantId: string, documentId: string) {
+    const isDocUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(documentId);
+    if (!isDocUuid) {
+      return [];
+    }
     return this.db.executeWithTenantContext(tenantId, async (client) => {
       const res = await client.query(
         `SELECT * FROM document_access_logs
@@ -1106,8 +1148,11 @@ export class DocumentsService {
         if (filters?.category && filters.category !== 'all' && entry.category !== filters.category) {
           return false;
         }
-        if (filters?.agreementId && entry.agreement_id !== filters.agreementId) {
-          return false;
+        if (filters?.agreementId) {
+          const matches =
+            entry.agreement_id === filters.agreementId ||
+            entry.agreement_number === filters.agreementId;
+          if (!matches) return false;
         }
         if (filters?.search) {
           const q = filters.search.toLowerCase();
@@ -1137,6 +1182,14 @@ export class DocumentsService {
     ip?: string,
     userAgent?: string,
   ) {
+    const isDocUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(documentId);
+    if (!isDocUuid) {
+      throw new NotFoundException('Document not found.');
+    }
+    if (versionId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(versionId)) {
+      throw new NotFoundException('Document version not found.');
+    }
+
     const version = await this.db.executeWithTenantContext(tenantId, async (client) => {
       const res = versionId
         ? await client.query(
@@ -1205,6 +1258,14 @@ export class DocumentsService {
     mime_type: string;
     sha256_hash: string;
   }> {
+    const isDocUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(documentId);
+    if (!isDocUuid) {
+      throw new NotFoundException('Document not found.');
+    }
+    if (versionId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(versionId)) {
+      throw new NotFoundException('Document version not found.');
+    }
+
     const version = await this.db.executeWithTenantContext(tenantId, async (client) => {
       const res = versionId
         ? await client.query(

@@ -48,7 +48,7 @@ export const AgreementDetailView: React.FC = () => {
   const [docBusy, setDocBusy] = useState(false);
   const [docsError, setDocsError] = useState<string | null>(null);
 
-  const agreement = agreements.find(a => a.id === selectedAgreementId) || agreements[0];
+  const agreement = agreements.find(a => a.id === selectedAgreementId || (a as any).uuid === selectedAgreementId) || agreements[0];
   const agreementUuid = (agreement as any)?.uuid || agreement?.id;
 
   const loadServerDocs = React.useCallback(async () => {
@@ -58,13 +58,14 @@ export const AgreementDetailView: React.FC = () => {
     setVerificationDetail('');
     try {
       const [docs, requests] = await Promise.all([
-        api.getDocuments(agreementUuid),
-        api.getSigningRequestsForAgreement(agreementUuid).catch(() => []),
+        api.getDocuments(agreementUuid).catch(() => []),
+        api.getSigningRequestsForAgreement(agreementUuid).catch(() => ({ requests: [], recipients: [] })),
       ]);
-      setServerDocs(docs);
-      setSigningRequests(Array.isArray(requests) ? requests : []);
+      setServerDocs(Array.isArray(docs) ? docs : []);
+      setSigningRequests(Array.isArray((requests as any)?.requests) ? (requests as any).requests : Array.isArray(requests) ? requests : []);
     } catch (err: any) {
       setDocsError(err.message || 'Could not load server documents.');
+      setServerDocs([]);
     }
   }, [agreementUuid]);
 
@@ -76,11 +77,13 @@ export const AgreementDetailView: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file || !agreementUuid) return;
     setDocBusy(true);
+    setDocsError(null);
     try {
       await api.uploadDocument(file, { agreement_id: agreementUuid, title: `${agreement.id} — ${file.name}` });
       addToast('Document Uploaded', `${file.name} stored in private encrypted vault.`, 'success');
       await loadServerDocs();
     } catch (err: any) {
+      setDocsError(err.message || 'Could not upload file');
       addToast('Upload Failed', err.message || 'Could not upload file', 'error');
     } finally {
       setDocBusy(false);
@@ -91,11 +94,13 @@ export const AgreementDetailView: React.FC = () => {
   const handleGenerateServerPdf = async () => {
     if (!agreementUuid) return;
     setDocBusy(true);
+    setDocsError(null);
     try {
       await api.generateAgreementPdf(agreementUuid);
       addToast('PDF Generated', 'Server-side immutable PDF version created.', 'success');
       await loadServerDocs();
     } catch (err: any) {
+      setDocsError(err.message || 'Could not generate PDF');
       addToast('Generation Failed', err.message || 'Could not generate PDF', 'error');
     } finally {
       setDocBusy(false);
