@@ -24,6 +24,35 @@ export class PdfGeneratorService {
     return Math.min(max, Math.max(min, val));
   }
 
+  public sanitizeWinAnsi(text: string): string {
+    if (!text || typeof text !== 'string') return '';
+    return text
+      .replace(/₹/g, 'Rs. ')
+      .replace(/[\u20B9]/g, 'Rs. ')
+      .replace(/[“”]/g, '"')
+      .replace(/[‘’]/g, "'")
+      .replace(/—/g, ' - ')
+      .replace(/–/g, '-')
+      .replace(/•/g, '*')
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .replace(/[^\x00-\x7F\xA0-\xFF]/g, (char) => {
+        const code = char.charCodeAt(0);
+        if (code === 0x20ac) return 'EUR';
+        if (code === 0xa3) return 'GBP';
+        if (code === 0xa5) return 'JPY';
+        return ' ';
+      });
+  }
+
+  public drawSafeText(
+    page: PDFPage,
+    text: string,
+    options: any,
+  ) {
+    const clean = this.sanitizeWinAnsi(text);
+    return page.drawText(clean, options);
+  }
+
   private async renderPreparedFieldsOnPdf(
     pdfDoc: PDFDocument,
     fields: PreparedPdfField[] | undefined,
@@ -65,7 +94,7 @@ export class PdfGeneratorService {
       });
 
       const title = `${f.label || f.type}${isRequired ? ' *' : ''}`;
-      targetPage.drawText(title.slice(0, 32), {
+      this.drawSafeText(targetPage, title.slice(0, 32), {
         x: boxX + 6,
         y: boxY + boxH - 12,
         size: 8,
@@ -79,7 +108,7 @@ export class PdfGeneratorService {
         : f.value
           ? String(f.value).slice(0, 34)
           : `${f.type} · ${f.assignedRole || 'Recipient'}`;
-      targetPage.drawText(sub, {
+      this.drawSafeText(targetPage, sub, {
         x: boxX + 6,
         y: boxY + 6,
         size: 7,
@@ -116,8 +145,9 @@ export class PdfGeneratorService {
     }
   }
   private wrapText(text: string, maxCharsPerLine = 88): string[] {
+    const cleanText = this.sanitizeWinAnsi(text || '');
     const lines: string[] = [];
-    for (const paragraph of (text || '').split(/\r?\n/)) {
+    for (const paragraph of cleanText.split(/\r?\n/)) {
       if (!paragraph.trim()) {
         lines.push('');
         continue;
@@ -146,14 +176,14 @@ export class PdfGeneratorService {
       height: 56,
       color: rgb(91 / 255, 19 / 255, 236 / 255),
     });
-    page.drawText(tenantName || 'GSIGN Enterprise', {
+    this.drawSafeText(page, tenantName || 'GSIGN Enterprise', {
       x: 48,
       y: height - 28,
       size: 15,
       font: boldFont,
       color: rgb(1, 1, 1),
     });
-    page.drawText(subtitle, {
+    this.drawSafeText(page, subtitle, {
       x: 48,
       y: height - 45,
       size: 9,
@@ -176,7 +206,7 @@ export class PdfGeneratorService {
     this.drawHeader(page, boldFont, regularFont, tenantName, 'DIGITAL AGREEMENT RECORD');
 
     let y = 760;
-    page.drawText(`${agreement.template_type || 'Agreement'} — ${agreement.agreement_number}`, {
+    this.drawSafeText(page, `${agreement.template_type || 'Agreement'} — ${agreement.agreement_number}`, {
       x: 48,
       y,
       size: 16,
@@ -184,7 +214,7 @@ export class PdfGeneratorService {
       color: rgb(0.06, 0.09, 0.16),
     });
     if (agreement.status === 'Cancelled') {
-      page.drawText('[ CANCELLED — AUDIT RECORD ]', {
+      this.drawSafeText(page, '[ CANCELLED — AUDIT RECORD ]', {
         x: 360,
         y: 763,
         size: 9,
@@ -200,7 +230,7 @@ export class PdfGeneratorService {
       `Effective Period: ${agreement.period || '12 months'}   |   Fee: INR ${Number(agreement.fee_amount || 0).toFixed(2)}`,
     ];
     for (const line of metaLines) {
-      page.drawText(line, { x: 48, y, size: 10, font: regularFont, color: rgb(0.28, 0.33, 0.41) });
+      this.drawSafeText(page, line, { x: 48, y, size: 10, font: regularFont, color: rgb(0.28, 0.33, 0.41) });
       y -= 15;
     }
 
@@ -213,7 +243,7 @@ export class PdfGeneratorService {
     });
     y -= 20;
 
-    page.drawText('AGREEMENT TERMS & CONTENT', {
+    this.drawSafeText(page, 'AGREEMENT TERMS & CONTENT', {
       x: 48,
       y,
       size: 11,
@@ -228,7 +258,7 @@ export class PdfGeneratorService {
         y = 790;
       }
       if (line) {
-        page.drawText(line, { x: 48, y, size: 10, font: regularFont, color: rgb(0.12, 0.16, 0.23) });
+        this.drawSafeText(page, line, { x: 48, y, size: 10, font: regularFont, color: rgb(0.12, 0.16, 0.23) });
       }
       y -= 14;
     }
@@ -238,14 +268,14 @@ export class PdfGeneratorService {
       y = 790;
     }
     y -= 14;
-    page.drawText(`Content SHA-256: ${agreement.document_hash}`, {
+    this.drawSafeText(page, `Content SHA-256: ${agreement.document_hash}`, {
       x: 48,
       y,
       size: 8.5,
       font: regularFont,
       color: rgb(0.39, 0.45, 0.55),
     });
-    page.drawText(`Generated At (UTC): ${new Date().toISOString()}`, {
+    this.drawSafeText(page, `Generated At (UTC): ${new Date().toISOString()}`, {
       x: 48,
       y: y - 13,
       size: 8.5,
@@ -276,7 +306,7 @@ export class PdfGeneratorService {
     this.drawHeader(page, boldFont, regularFont, tenantName, 'EXECUTED & SIGNED AGREEMENT');
 
     let y = 760;
-    page.drawText(`${agreement.template_type || 'Agreement'} — ${agreement.agreement_number}`, {
+    this.drawSafeText(page, `${agreement.template_type || 'Agreement'} — ${agreement.agreement_number}`, {
       x: 48,
       y,
       size: 16,
@@ -284,7 +314,7 @@ export class PdfGeneratorService {
       color: rgb(0.06, 0.09, 0.16),
     });
     if (agreement.status === 'Cancelled') {
-      page.drawText('[ CANCELLED — AUDIT RECORD ]', {
+      this.drawSafeText(page, '[ CANCELLED — AUDIT RECORD ]', {
         x: 360,
         y: 763,
         size: 9,
@@ -300,7 +330,7 @@ export class PdfGeneratorService {
       `Completed At (UTC): ${agreement.completed_at ? new Date(agreement.completed_at).toISOString() : new Date().toISOString()}`,
     ];
     for (const line of meta) {
-      page.drawText(line, { x: 48, y, size: 10, font: regularFont, color: rgb(0.28, 0.33, 0.41) });
+      this.drawSafeText(page, line, { x: 48, y, size: 10, font: regularFont, color: rgb(0.28, 0.33, 0.41) });
       y -= 15;
     }
 
@@ -308,7 +338,7 @@ export class PdfGeneratorService {
     page.drawLine({ start: { x: 48, y }, end: { x: 547, y }, thickness: 1, color: rgb(0.8, 0.84, 0.88) });
     y -= 20;
 
-    page.drawText('EXECUTED AGREEMENT TEXT', { x: 48, y, size: 11, font: boldFont, color: rgb(0.06, 0.09, 0.16) });
+    this.drawSafeText(page, 'EXECUTED AGREEMENT TEXT', { x: 48, y, size: 11, font: boldFont, color: rgb(0.06, 0.09, 0.16) });
     y -= 18;
 
     for (const line of this.wrapText(agreement.content || '', 88)) {
@@ -317,7 +347,7 @@ export class PdfGeneratorService {
         y = 790;
       }
       if (line) {
-        page.drawText(line, { x: 48, y, size: 10, font: regularFont, color: rgb(0.12, 0.16, 0.23) });
+        this.drawSafeText(page, line, { x: 48, y, size: 10, font: regularFont, color: rgb(0.12, 0.16, 0.23) });
       }
       y -= 14;
     }
@@ -327,7 +357,7 @@ export class PdfGeneratorService {
       page = pdfDoc.addPage([595.28, 841.89]);
       y = 790;
     }
-    page.drawText('VERIFIED ELECTRONIC SIGNATURES', {
+    this.drawSafeText(page, 'VERIFIED ELECTRONIC SIGNATURES', {
       x: 48,
       y,
       size: 11,
@@ -357,35 +387,35 @@ export class PdfGeneratorService {
         borderWidth: 1,
       });
 
-      page.drawText(`#${rec.signing_order} ${rec.name} (${rec.email})`, {
+      this.drawSafeText(page, `#${rec.signing_order} ${rec.name} (${rec.email})`, {
         x: 60,
         y: y - 16,
         size: 9.5,
         font: boldFont,
         color: rgb(0.06, 0.09, 0.16),
       });
-      page.drawText(`Status: ${rec.status}   |   Method: ${rec.sign_method} (Basic electronic signature)`, {
+      this.drawSafeText(page, `Status: ${rec.status}   |   Method: ${rec.sign_method} (Basic electronic signature)`, {
         x: 60,
         y: y - 31,
         size: 8.5,
         font: regularFont,
         color: rgb(0.28, 0.33, 0.41),
       });
-      page.drawText(`Email OTP Verified: ${rec.otp_verified_at ? new Date(rec.otp_verified_at).toISOString() : 'N/A'}`, {
+      this.drawSafeText(page, `Email OTP Verified: ${rec.otp_verified_at ? new Date(rec.otp_verified_at).toISOString() : 'N/A'}`, {
         x: 60,
         y: y - 44,
         size: 8.5,
         font: regularFont,
         color: rgb(0.28, 0.33, 0.41),
       });
-      page.drawText(`Signed At: ${sig?.signed_at ? new Date(sig.signed_at).toISOString() : 'N/A'}   |   IP: ${sig?.ip_address || 'N/A'}`, {
+      this.drawSafeText(page, `Signed At: ${sig?.signed_at ? new Date(sig.signed_at).toISOString() : 'N/A'}   |   IP: ${sig?.ip_address || 'N/A'}`, {
         x: 60,
         y: y - 57,
         size: 8.5,
         font: regularFont,
         color: rgb(0.28, 0.33, 0.41),
       });
-      page.drawText(`Consent: ${consent?.accepted ? 'Accepted' : 'N/A'}`, {
+      this.drawSafeText(page, `Consent: ${consent?.accepted ? 'Accepted' : 'N/A'}`, {
         x: 60,
         y: y - 70,
         size: 8.5,
@@ -421,7 +451,7 @@ export class PdfGeneratorService {
       y = boxBottom - 12;
     }
 
-    page.drawText(`Root Agreement SHA-256: ${agreement.document_hash}`, {
+    this.drawSafeText(page, `Root Agreement SHA-256: ${agreement.document_hash}`, {
       x: 48,
       y: Math.max(y - 10, 36),
       size: 8,
@@ -462,7 +492,7 @@ export class PdfGeneratorService {
     this.drawHeader(page, boldFont, regularFont, tenantName, 'COMPLETION CERTIFICATE & SIGNING RECEIPT');
 
     let y = 760;
-    page.drawText(`Completion Certificate: ${certificateNumber}`, {
+    this.drawSafeText(page, `Completion Certificate: ${certificateNumber}`, {
       x: 48,
       y,
       size: 15,
@@ -495,12 +525,12 @@ export class PdfGeneratorService {
       `Audit Notice: Summary of recorded GSIGN events and hashes only; not independent proof of legal validity.`,
     ];
     for (const line of summaryLines) {
-      page.drawText(line, { x: 48, y, size: 9.5, font: regularFont, color: rgb(0.2, 0.25, 0.33) });
+      this.drawSafeText(page, line, { x: 48, y, size: 9.5, font: regularFont, color: rgb(0.2, 0.25, 0.33) });
       y -= 15;
     }
 
     y -= 14;
-    page.drawText('SIGNING PARTIES & AUDIT EVIDENCE', {
+    this.drawSafeText(page, 'SIGNING PARTIES & AUDIT EVIDENCE', {
       x: 48,
       y,
       size: 11,
@@ -516,7 +546,7 @@ export class PdfGeneratorService {
         page = pdfDoc.addPage([595.28, 841.89]);
         y = 790;
       }
-      page.drawText(`• ${rec.name} <${rec.email}> — Order #${rec.signing_order} (${rec.status})`, {
+      this.drawSafeText(page, `• ${rec.name} <${rec.email}> — Order #${rec.signing_order} (${rec.status})`, {
         x: 48,
         y,
         size: 9.5,
@@ -524,12 +554,14 @@ export class PdfGeneratorService {
         color: rgb(0.06, 0.09, 0.16),
       });
       y -= 14;
-      page.drawText(
+      this.drawSafeText(
+        page,
         `  OTP Verified: ${rec.otp_verified_at ? new Date(rec.otp_verified_at).toISOString() : 'N/A'} | Signed: ${sig?.signed_at ? new Date(sig.signed_at).toISOString() : 'N/A'} | IP: ${sig?.ip_address || 'N/A'}`,
         { x: 48, y, size: 8.5, font: regularFont, color: rgb(0.28, 0.33, 0.41) },
       );
       y -= 13;
-      page.drawText(
+      this.drawSafeText(
+        page,
         `  Consent Recorded: ${consent?.consented_at ? new Date(consent.consented_at).toISOString() : 'N/A'} | Method: ${sig?.signing_method || rec.signing_method || 'N/A'}`,
         {
           x: 48,
@@ -547,7 +579,7 @@ export class PdfGeneratorService {
         ? 'This certificate summarizes recorded GSIGN verification, consent, and signing events for a fully signed agreement. It does not independently establish legal validity.'
         : `Status: ${completionStatus}. This certificate summarizes recorded GSIGN events only and does not independently establish legal validity.`;
 
-    page.drawText(footerStatement, {
+    this.drawSafeText(page, footerStatement, {
       x: 48,
       y: Math.max(y - 10, 40),
       size: 8,
@@ -841,7 +873,7 @@ export class PdfGeneratorService {
       const textMaxW = embedded ? Math.max(24, mapped.width * 0.52) : Math.max(24, mapped.width - 8);
       const labelText = this.fitTextToWidth(`${f.label || f.type}:`, boldFont, 7.5, textMaxW);
       const labelPos = this.offsetRotatedPoint(mapped, 4, Math.max(10, mapped.height - 10));
-      targetPage.drawText(labelText, {
+      this.drawSafeText(targetPage, labelText, {
         x: labelPos.x,
         y: labelPos.y,
         size: 7.5,
@@ -865,7 +897,7 @@ export class PdfGeneratorService {
       if (rawVal) {
         const valText = this.fitTextToWidth(rawVal, regularFont, 8, textMaxW);
         const valPos = this.offsetRotatedPoint(mapped, 4, 4);
-        targetPage.drawText(valText, {
+        this.drawSafeText(targetPage, valText, {
           x: valPos.x,
           y: valPos.y,
           size: 8,
