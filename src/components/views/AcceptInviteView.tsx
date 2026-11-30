@@ -88,9 +88,9 @@ export const AcceptInviteView: React.FC = () => {
       window.history.replaceState({}, '', url.pathname + url.search);
 
       if (res.session) {
-        await loadLiveWorkspaceData(res.session);
         addToast('Welcome to GSIGN', `Joined ${inviteInfo?.workspace_name || 'workspace'} successfully.`, 'success');
         setActiveView(res.session.role === 'Company Admin' ? 'dashboard' : 'agreements');
+        loadLiveWorkspaceData(res.session).catch((err) => console.error(err));
       } else if (res.mfa_required) {
         addToast('MFA Required', res.message || 'Please sign in and complete MFA verification.', 'info');
         setActiveView('signin');

@@ -240,10 +240,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSelectedAgreementId('');
 
     const isAdminRoot = Boolean(session.isPlatformOwner || session.isSuperAdmin || session.role === 'PLATFORM_OWNER');
-    const tenantInfo = await api.getCurrentTenant().catch(() => null);
     const tenantName = isAdminRoot
       ? 'Genemax IT Solution'
-      : tenantInfo?.name || 'Company Workspace';
+      : ((session as any).tenantName || 'Company Workspace');
 
     setCurrentUser({
       ...session,
@@ -253,10 +252,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (isAdminRoot) {
       setCurrentRole(session.isPlatformOwner || session.role === 'PLATFORM_OWNER' ? 'platform_owner' : 'super_admin');
       setEntitlements({ is_platform_owner: true, exempt_from_quotas: true, can_access_paid_services: true, is_expired: false });
-      const [liveTenants, liveTemplates] = await Promise.all([
+      const [liveTenants, liveTemplates, tenantInfo] = await Promise.all([
         api.getAllTenants().catch(() => []),
         api.getTemplates().catch(() => []),
+        api.getCurrentTenant().catch(() => null),
       ]);
+      if (tenantInfo?.name) {
+        setCurrentUser(prev => prev ? { ...prev, tenantName: tenantInfo.name } : null);
+      }
       if (Array.isArray(liveTemplates)) {
         setTemplates(liveTemplates);
       }
@@ -277,7 +280,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } else {
       setCurrentRole(session.role === 'Company Admin' ? 'company_admin' : 'company_staff');
       setTenants([]);
-      const [liveUsers, liveInvoices, liveReceipts, liveAgreements, liveTemplates, liveEntitlements] = await Promise.all([
+      const [tenantInfo, liveUsers, liveInvoices, liveReceipts, liveAgreements, liveTemplates, liveEntitlements] = await Promise.all([
+        api.getCurrentTenant().catch(() => null),
         api.getUsers().catch(() => []),
         api.getInvoices().catch(() => []),
         api.getPaymentReceipts().catch(() => []),
@@ -285,6 +289,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         api.getTemplates().catch(() => []),
         api.getSubscriptionEntitlements().catch(() => null),
       ]);
+      if (tenantInfo?.name) {
+        setCurrentUser(prev => prev ? { ...prev, tenantName: tenantInfo.name } : null);
+      }
       if (liveEntitlements) {
         setEntitlements(liveEntitlements);
       }

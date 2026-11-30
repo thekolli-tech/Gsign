@@ -41,11 +41,13 @@ export const SignInView: React.FC = () => {
           addToast('MFA Required', 'Enter your 6-digit authenticator code to proceed.', 'info');
         } else if (res.session) {
           routeUserByRole(res.session);
+          return;
         }
       } else {
         const session = await api.verifyMfa(mfaToken, mfaCode);
         if (session) {
           routeUserByRole(session);
+          return;
         }
       }
     } catch (err: any) {
@@ -118,8 +120,8 @@ export const SignInView: React.FC = () => {
     }
   };
 
-  const routeUserByRole = async (session: any) => {
-    await loadLiveWorkspaceData(session);
+  const routeUserByRole = (session: any) => {
+    // Immediate, instant UI navigation (0ms lag)
     if (session.isPlatformOwner || session.role === 'PLATFORM_OWNER') {
       setCurrentRole('platform_owner');
       setActiveView('superadmin_tenants');
@@ -141,6 +143,11 @@ export const SignInView: React.FC = () => {
       setActiveView('agreements');
       addToast('Signed In', `Welcome, ${session.fullName} (${session.role})`, 'success');
     }
+
+    // Hydrate workspace state asynchronously in parallel background
+    loadLiveWorkspaceData(session).catch((err) => {
+      console.error('Failed to load workspace data in background:', err);
+    });
   };
 
   return (

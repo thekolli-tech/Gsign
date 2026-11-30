@@ -46,9 +46,6 @@ export async function restoreAppSession<TView extends string = string>(
     if (!isMounted()) return;
 
     if (session && session.userId) {
-      await handlers.loadLiveWorkspaceData(session);
-      if (!isMounted()) return;
-
       const isAdminRoot = Boolean(
         session.isPlatformOwner || session.isSuperAdmin || session.role === 'PLATFORM_OWNER',
       );
@@ -68,6 +65,11 @@ export async function restoreAppSession<TView extends string = string>(
               : 'agreements') as TView,
         );
       }
+      if (isMounted()) {
+        handlers.setAuthLoading(false);
+      }
+
+      await handlers.loadLiveWorkspaceData(session);
     } else {
       handlers.clearWorkspaceState();
     }
