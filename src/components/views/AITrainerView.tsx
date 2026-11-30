@@ -16,10 +16,17 @@ import { api } from '../../services/api';
 
 interface KnowledgeItem {
   id: string;
-  category: 'policy' | 'template' | 'clause' | 'faq' | 'guideline';
+  category: string;
   title: string;
   content: string;
   is_active: boolean;
+  metadata?: {
+    department?: string;
+    targetDocumentType?: string;
+    keywords?: string;
+    enforcementLevel?: string;
+    actionGuidance?: string;
+  };
   created_at: string;
 }
 
@@ -30,10 +37,15 @@ export const AITrainerView: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
-  // New item modal
+  // New item modal comprehensive fields
   const [showAddModal, setShowAddModal] = useState(false);
   const [newTitle, setNewTitle] = useState('');
-  const [newCategory, setNewCategory] = useState<'policy' | 'template' | 'clause' | 'faq' | 'guideline'>('policy');
+  const [newCategory, setNewCategory] = useState<string>('policy');
+  const [newDepartment, setNewDepartment] = useState('All Departments (Global)');
+  const [newTargetDoc, setNewTargetDoc] = useState('All Agreement Types');
+  const [newKeywords, setNewKeywords] = useState('');
+  const [newEnforcement, setNewEnforcement] = useState('Mandatory Rule (Strict)');
+  const [newActionGuidance, setNewActionGuidance] = useState('');
   const [newContent, setNewContent] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -67,10 +79,17 @@ export const AITrainerView: React.FC = () => {
         title: newTitle.trim(),
         category: newCategory,
         content: newContent.trim(),
+        department: newDepartment,
+        targetDocumentType: newTargetDoc,
+        keywords: newKeywords.trim(),
+        enforcementLevel: newEnforcement,
+        actionGuidance: newActionGuidance.trim(),
       });
-      addToast('Knowledge Saved', 'Approved company knowledge added to your AI Assistant.', 'success');
+      addToast('Knowledge Saved', 'Approved company knowledge and AI training rules saved successfully.', 'success');
       setNewTitle('');
       setNewContent('');
+      setNewKeywords('');
+      setNewActionGuidance('');
       setShowAddModal(false);
       void loadKnowledge();
     } catch (err: any) {
@@ -107,6 +126,8 @@ export const AITrainerView: React.FC = () => {
     { id: 'clause', label: 'Standard Clauses' },
     { id: 'template', label: 'Templates Guidance' },
     { id: 'faq', label: 'FAQs & Rules' },
+    { id: 'pricing', label: 'Pricing & Fees' },
+    { id: 'company_profile', label: 'Company Profile' },
   ];
 
   return (
@@ -189,13 +210,29 @@ export const AITrainerView: React.FC = () => {
           {knowledgeList.map((item) => (
             <div
               key={item.id}
-              className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col justify-between space-y-4"
+              className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col justify-between space-y-3.5"
             >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
-                    {item.category}
-                  </span>
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+                      {item.category}
+                    </span>
+                    {item.metadata?.department && (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                        {item.metadata.department}
+                      </span>
+                    )}
+                    {item.metadata?.enforcementLevel && (
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
+                        item.metadata.enforcementLevel.includes('Mandatory')
+                          ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                          : 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
+                      }`}>
+                        {item.metadata.enforcementLevel}
+                      </span>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => handleToggleActive(item.id, item.is_active)}
@@ -213,9 +250,31 @@ export const AITrainerView: React.FC = () => {
                   {item.title}
                 </h3>
 
-                <p className="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-wrap line-clamp-4 leading-relaxed">
+                {item.metadata?.targetDocumentType && (
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Target: <span className="font-medium text-slate-700 dark:text-slate-300">{item.metadata.targetDocumentType}</span>
+                  </div>
+                )}
+
+                {item.metadata?.actionGuidance && (
+                  <div className="p-2 rounded bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/60 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
+                    <strong>AI Action:</strong> {item.metadata.actionGuidance}
+                  </div>
+                )}
+
+                <p className="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-wrap line-clamp-4 leading-relaxed bg-slate-50/50 dark:bg-slate-950/30 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800">
                   {item.content}
                 </p>
+
+                {item.metadata?.keywords && (
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {item.metadata.keywords.split(',').map((kw: string, i: number) => (
+                      <span key={i} className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
+                        #{kw.trim()}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
@@ -235,39 +294,103 @@ export const AITrainerView: React.FC = () => {
 
       {/* Add Knowledge Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 w-full max-w-lg shadow-modal space-y-4">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Add Approved Company Knowledge
-            </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 w-full max-w-2xl shadow-modal space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Add Approved Company Knowledge
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Train your company AI assistant with approved corporate policies, mandatory clauses, and custom instructions.
+              </p>
+            </div>
 
             <form onSubmit={handleCreateKnowledge} className="space-y-4 text-xs">
-              <div>
-                <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
-                  Category
-                </label>
-                <select
-                  value={newCategory}
-                  onChange={(e: any) => setNewCategory(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none"
-                >
-                  <option value="policy">Company Policy</option>
-                  <option value="clause">Standard Clause</option>
-                  <option value="template">Template Guidance</option>
-                  <option value="faq">FAQ / Rules</option>
-                  <option value="guideline">General Guideline</option>
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                    Category *
+                  </label>
+                  <select
+                    value={newCategory}
+                    onChange={(e: any) => setNewCategory(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none"
+                  >
+                    <option value="policy">Company Policy</option>
+                    <option value="clause">Standard Clause</option>
+                    <option value="template">Template Guidance</option>
+                    <option value="faq">FAQ / Rules</option>
+                    <option value="pricing">Pricing &amp; Fee Structure</option>
+                    <option value="company_profile">Company Profile &amp; About Us</option>
+                    <option value="guideline">General Guideline</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                    Department / Scope
+                  </label>
+                  <select
+                    value={newDepartment}
+                    onChange={(e) => setNewDepartment(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none"
+                  >
+                    <option value="All Departments (Global)">All Departments (Global)</option>
+                    <option value="HR &amp; Talent Acquisition">HR &amp; Talent Acquisition</option>
+                    <option value="Legal &amp; Compliance">Legal &amp; Compliance</option>
+                    <option value="Finance &amp; Invoicing">Finance &amp; Invoicing</option>
+                    <option value="Sales &amp; Procurement">Sales &amp; Procurement</option>
+                    <option value="Engineering &amp; Technology">Engineering &amp; Technology</option>
+                    <option value="Executive &amp; Management">Executive &amp; Management</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                    Target Document / Agreement Type
+                  </label>
+                  <select
+                    value={newTargetDoc}
+                    onChange={(e) => setNewTargetDoc(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none"
+                  >
+                    <option value="All Agreement Types">All Agreement Types</option>
+                    <option value="Offer Letter / Employment Contract">Offer Letter / Employment Contract</option>
+                    <option value="Non-Disclosure Agreement (NDA)">Non-Disclosure Agreement (NDA)</option>
+                    <option value="Vendor / Supplier Master Contract">Vendor / Supplier Master Contract</option>
+                    <option value="Commercial Lease / Rental Contract">Commercial Lease / Rental Contract</option>
+                    <option value="Consulting / Service Agreement">Consulting / Service Agreement</option>
+                    <option value="Corporate Resolution / Board Certificate">Corporate Resolution / Board Certificate</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                    Enforcement Priority
+                  </label>
+                  <select
+                    value={newEnforcement}
+                    onChange={(e) => setNewEnforcement(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none"
+                  >
+                    <option value="Mandatory Rule (Strict)">Mandatory Rule (Strict — Always Enforce)</option>
+                    <option value="Recommended Guideline">Recommended Guideline (Advisory)</option>
+                    <option value="Reference Information Only">Reference Information Only</option>
+                  </select>
+                </div>
               </div>
 
               <div>
                 <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
-                  Title
+                  Knowledge Rule Title *
                 </label>
                 <input
                   type="text"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="e.g. Standard 2-Year Confidentiality Term"
+                  placeholder="e.g. Standard 3-Month Probation Period and 20 Days Paid Leave"
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none"
                   required
                 />
@@ -275,19 +398,45 @@ export const AITrainerView: React.FC = () => {
 
               <div>
                 <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
-                  Knowledge / Clause Text
+                  Trigger Keywords / Tags (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={newKeywords}
+                  onChange={(e) => setNewKeywords(e.target.value)}
+                  placeholder="e.g. salary, probation, notice period, leaves, bengaluru, genemax"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                  AI Action Instruction / How AI Should Respond
+                </label>
+                <input
+                  type="text"
+                  value={newActionGuidance}
+                  onChange={(e) => setNewActionGuidance(e.target.value)}
+                  placeholder="e.g. When a candidate asks about leave policy, explain our 20-day annual allowance and 3-month probation."
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                  Knowledge Content / Standard Wording *
                 </label>
                 <textarea
                   value={newContent}
                   onChange={(e) => setNewContent(e.target.value)}
                   rows={5}
-                  placeholder="Paste company policy rules, standard wording, or guidelines for the AI to follow..."
+                  placeholder="Paste the verbatim policy rules, standard contract wording, or guidelines for the AI to follow..."
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none leading-relaxed"
                   required
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
@@ -298,7 +447,7 @@ export const AITrainerView: React.FC = () => {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold transition-colors flex items-center gap-1.5"
+                  className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   {saving && <RefreshCw size={12} className="animate-spin" />}
                   <span>Save Knowledge</span>

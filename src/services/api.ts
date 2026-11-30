@@ -1337,6 +1337,11 @@ export const api = {
     category: string;
     title: string;
     content: string;
+    department?: string;
+    targetDocumentType?: string;
+    keywords?: string;
+    enforcementLevel?: string;
+    actionGuidance?: string;
     metadata?: any;
   }) {
     const res = await fetch(`${API_BASE}/ai/knowledge`, {
@@ -1376,6 +1381,8 @@ export const api = {
     fileName: string;
     documentType?: string;
     rawText?: string;
+    fileBase64?: string;
+    mimeType?: string;
   }) {
     const res = await fetch(`${API_BASE}/ai/scan`, {
       method: 'POST',

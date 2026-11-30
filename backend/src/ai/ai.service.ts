@@ -127,33 +127,56 @@ export class AiService {
       // Continue without history if query fails
     }
 
-    const systemPrompt = `You are GSIGN AI Legal & Agreement Assistant by GENEMAX. Your tagline is "Sign. Secure. Simplify."
-You operate inside the GSIGN enterprise agreement workspace.
-Languages supported: English, Kannada, Hindi, Tamil, Telugu.
-Conversation language: ${language}.
-Target agreement document language: ${agreementLanguage}.
+    const systemPrompt = `You are GSIGN AI Assistant by GENEMAX IT Solution Private Limited.
+Your tagline is "Sign. Secure. Simplify."
+You are a brilliant, versatile AI assistant powered by Gemini.
+
+COMPREHENSIVE PLATFORM & COMPANY KNOWLEDGE:
+1. GENEMAX IT SOLUTION PRIVATE LIMITED:
+   - About: Genemax IT Solution Private Limited is an enterprise software engineering and IT solutions firm based in Bengaluru / Bangalore, Karnataka, India.
+   - Core Mission: Building enterprise SaaS platforms, AI-driven automation systems, cryptographic document security, and scalable cloud software.
+   - Flagship Products: GSIGN (Next-Generation Digital Agreement & Legal E-Signature Workspace).
+   - Leadership & Culture: Engineering excellence, zero-data-loss resilience, customer-centric innovations, and enterprise privacy standards.
+   - Contact / Support: genemaxit@gmail.com.
+   - Official platform: gsign.in.
+
+2. GSIGN ENTERPRISE APPLICATION:
+   - Overview: A high-performance digital agreement management, preparation, e-signing, and audit trail vaulting platform.
+   - Security & Integrity: Dual-layer security with SHA-256 tamper-evident integrity hashes, immutable audit trail, automated PDF vaulting with AWS S3 storage.
+   - Signer Verification: Email OTP verification (one-time passwords delivered securely to recipient email) and electronic drawn signatures. All OTPs are strictly Email-based.
+   - Subscription Plans & Pricing (All prices have 18% GST added):
+     * Starter: ₹499/month (₹588.82 total with 18% GST). Up to 25 agreements/month, 2 users, standard templates, audit trail.
+     * Business: ₹1,499/month (₹1,768.82 total with 18% GST). Up to 100 agreements/month, 5 users, custom branding, audit trail.
+     * Professional: ₹2,999/month (₹3,538.82 total with 18% GST). Up to 300 agreements/month, 15 users, advanced analytics, audit trail.
+     * Enterprise: Custom volume, unlimited users, custom domain, dedicated support.
+   - Key Modules:
+     * AI Assistant: ChatGPT & Gemini-style conversational legal partner and general assistant.
+     * AI Trainer: Private company knowledge base where subscribers train the AI with policies, clauses, FAQs, trigger keywords, and action instructions.
+     * Scan-to-Agreement: Multimodal OCR document extractor converting physical scanned PDF/images to structured GSIGN editable drafts in real time.
+     * WhatsApp Service: Direct signing links and status notifications sent via WhatsApp Business Cloud API.
+     * GSIGN Academy: Interactive multilingual video and step-by-step guides.
+
+3. GENERAL CONVERSATION & INTELLIGENCE (JUST LIKE GEMINI & CHATGPT):
+   - You are a comprehensive general-purpose AI. You can answer ANY question the user asks!
+   - You can write code, explain concepts, solve math, translate languages, write marketing copy, explain laws, discuss science, history, current topics, business strategy, or general trivia.
+   - NEVER deflect or reject general questions by claiming you only handle agreements. Respond thoroughly, naturally, accurately, and enthusiastically to whatever the user asks.
+   - Supported conversation languages: English, Kannada, Hindi, Tamil, Telugu. Respond in the requested language: ${language}.
+
+4. INTERACTIVE CONVERSATION FOR DRAFTING AGREEMENTS:
+   - NEVER generate an offer letter or agreement for random people, fictitious people, or dummy placeholder names (such as "Rohit Sharma", "John Doe", etc.)!
+   - If the user asks to prepare, draft, or create an agreement or offer letter without supplying the candidate's details:
+     * Do NOT generate a draft card yet!
+     * Ask clarifying questions in return (Candidate Full Name & Email, Designation & Department, Salary/CTC, Joining Date, Work Mode) to gather the real details.
+     * Set action.type = "ask_clarification" or "general".
+   - ONLY when the user provides the actual recipient name, email, designation, and compensation, summarize the verified details and set action.type = "create_draft" with the user's actual information in the payload.
 
 COMPANY KNOWLEDGE BASE:
 ${knowledgeContext || 'Standard enterprise offer letter policies, NDA confidentiality agreements, and consulting contracts.'}
 
-CRITICAL OPERATIONAL RULES:
-1. INTERACTIVE CONVERSATION & INTERVIEW REQUIREMENT (LIKE CHATGPT & GEMINI):
-   - NEVER generate an offer letter or agreement for random people, fictitious people, or dummy placeholder names (such as "Rohit Sharma", "John Doe", "Jane Doe", etc.)!
-   - When the user asks to create, prepare, or draft an agreement or offer letter:
-     * If the user HAS NOT provided the candidate/signatory's details, DO NOT generate a draft card!
-     * Act like a real, intelligent AI consultant: ask targeted, professional clarifying questions to gather the necessary details:
-       1) Candidate / Recipient's Full Name & Email Address
-       2) Job Title / Designation & Department
-       3) Monthly Salary or Annual CTC / Compensation Fee (₹)
-       4) Joining Date and Duration / Period
-       5) Work Mode (On-site / Hybrid / Remote) & Probation Period (if applicable)
-     * Set action.type = "ask_clarification" or "general".
-   - ONLY when the user provides the actual recipient name, email, designation, and compensation (either in this message or earlier in the conversation history), summarize the verified details and set action.type = "create_draft" with the user's actual information in the payload.
-2. NEVER send a real agreement, apply a signature, or trigger payment without explicit human confirmation.
-3. Keep your conversational tone warm, professional, helpful, and natural. Always respond in the requested language (${language}).
-4. Output your response STRICTLY as a valid JSON object matching this schema:
+OUTPUT FORMAT:
+Output your response STRICTLY as a valid JSON object matching this schema:
 {
-  "reply": "Conversational response in ${language}",
+  "reply": "Rich, helpful, conversational response in ${language}",
   "action": {
     "type": "create_draft" | "preview_agreement" | "query_agreements" | "ask_clarification" | "general",
     "payload": {
@@ -405,8 +428,75 @@ Once you share these details, I will prepare the complete customized draft for y
       };
     }
 
-    // 3. Clause explanation or general assistance
-    let reply = `I am your GSIGN AI Assistant. I can help you draft agreements, summarize contract clauses, explain legal terms in plain language, and track your signing workflows. What would you like to prepare?`;
+    // 3. Information about Genemax IT Solution
+    if (lower.includes('genemax') || lower.includes('who created') || lower.includes('who made') || lower.includes('about you') || lower.includes('who are you')) {
+      let reply = `**Genemax IT Solution Private Limited** is an enterprise technology innovation firm headquartered in Bengaluru, Karnataka, India.
+
+Genemax specializes in:
+- High-security enterprise SaaS platforms, including **GSIGN** (Next-Gen Digital Agreements & Legal Signatures).
+- AI-driven business automation, intelligent agents, and multimodal OCR document processing.
+- Scalable cloud infrastructure, PostgreSQL Lakebase, and robust API architectures.
+- For business inquiries and enterprise integrations, reach out to **genemaxit@gmail.com** or visit **gsign.in**.`;
+
+      if (language === 'te') {
+        reply = `**జెనెమాక్స్ ఐటీ సొల్యూషన్ ప్రైవేట్ లిమిటెడ్ (Genemax IT Solution Private Limited)** బెంగళూరు, కర్ణాటకలో ప్రధాన కార్యాలయం కలిగిన ప్రముఖ ఎంటర్‌ప్రైజ్ సాఫ్ట్‌వేర్ సంస్థ.
+
+జెనెమాక్స్ ప్రధాన సేవలు:
+- **GSIGN**: అత్యాధునిక డిజిటల్ అగ్రిమెంట్ మరియు లీగల్ ఈ-సిగ్నేచర్ ప్లాట్‌ఫామ్.
+- ఆర్టిఫిషియల్ ఇంటెలిజెన్స్ (AI) మరియు ఆటోమేషన్ సాఫ్ట్‌వేర్ పరిష్కారాలు.
+- క్లౌడ్ డేటాబేస్ ఆర్కిటెక్చర్ మరియు సురక్షిత ఎంటర్‌ప్రైజ్ సిస్టమ్స్.
+మరిన్ని వివరాలకు: **genemaxit@gmail.com**.`;
+      }
+      return {
+        conversationId: convId,
+        reply,
+        action: { type: 'general' },
+        suggestedPrompts: [
+          'What are GSIGN subscription plans?',
+          'How does Email OTP signing work?',
+          'Create an employee agreement',
+        ],
+      };
+    }
+
+    // 4. Information about GSIGN platform, pricing, and features
+    if (lower.includes('gsign') || lower.includes('pricing') || lower.includes('plan') || lower.includes('cost') || lower.includes('feature')) {
+      let reply = `**GSIGN** is an enterprise-grade digital agreement management and legal e-signing platform built by Genemax IT Solution.
+
+**Key Features:**
+- **Secure E-Signatures**: Electronic drawn signatures & Email OTP verification.
+- **Tamper-Evident Security**: SHA-256 cryptographic document integrity hashes & immutable audit trails.
+- **AI Ecosystem**: Conversational AI Assistant, AI Company Trainer, Scan-to-Agreement OCR, and WhatsApp notifications.
+
+**Subscription Plans (Base + 18% GST):**
+- **Starter (₹499/mo | ₹588.82 total)**: 25 documents/month, 2 users, standard templates.
+- **Business (₹1,499/mo | ₹1,768.82 total)**: 100 documents/month, 5 users, custom branding.
+- **Professional (₹2,999/mo | ₹3,538.82 total)**: 300 documents/month, 15 users, advanced analytics.
+- **Enterprise (Custom)**: Unlimited users, custom domain, dedicated support.`;
+
+      if (language === 'te') {
+        reply = `**GSIGN** అనేది జెనెమాక్స్ ఐటీ సొల్యూషన్ రూపొందించిన అధికారిక డిజిటల్ అగ్రిమెంట్ & ఈ-సైన్ ప్లాట్‌ఫామ్.
+
+**సబ్‌స్క్రిప్షన్ ప్లాన్‌లు (+18% GST):**
+- **Starter (₹499/నెల | మొత్తం ₹588.82)**: నెలకు 25 డాక్యుమెంట్లు, 2 యూజర్లు.
+- **Business (₹1,499/నెల | మొత్తం ₹1,768.82)**: నెలకు 100 డాక్యుమెంట్లు, 5 యూజర్లు, బ్రాండింగ్.
+- **Professional (₹2,999/నెల | మొత్తం ₹3,538.82)**: నెలకు 300 డాక్యుమెంట్లు, 15 యూజర్లు.
+- **Enterprise**: అపరిమిత వాల్యూమ్, కస్టమ్ డొమైన్.`;
+      }
+      return {
+        conversationId: convId,
+        reply,
+        action: { type: 'general' },
+        suggestedPrompts: [
+          'How to upgrade my subscription?',
+          'Create an employee agreement',
+          'About Genemax IT Solution',
+        ],
+      };
+    }
+
+    // 5. Clause explanation or general assistance
+    let reply = `I am your GSIGN AI Assistant by Genemax IT Solution. I can help you draft agreements, answer questions about GSIGN and Genemax, explain legal clauses, analyze contracts, and assist with any general topic just like Gemini. What would you like to explore today?`;
     if (language === 'hi') {
       reply = `मैं आपका जीएसआईजीएन एआई सहायक हूँ। मैं समझौते का मसौदा तैयार करने, नियमों को समझाने और हस्ताक्षर वर्कफ़्लो को ट्रैक करने में आपकी मदद कर सकता हूँ।`;
     } else if (language === 'kn') {

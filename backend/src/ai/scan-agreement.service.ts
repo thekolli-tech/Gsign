@@ -5,6 +5,8 @@ export interface ScanDocumentDto {
   fileName: string;
   documentType?: string;
   rawText?: string;
+  fileBase64?: string;
+  mimeType?: string;
 }
 
 export interface ExtractedAgreementField {
@@ -23,26 +25,178 @@ export class ScanAgreementService {
       throw new BadRequestException('File name is required.');
     }
 
-    const text = dto.rawText || '';
+    let text = dto.rawText || '';
 
-    // Advanced regex & semantic extraction
+    // If base64 file data provided but raw text empty, attempt text extraction from binary stream
+    if (dto.fileBase64 && (!text || text.length < 20)) {
+      try {
+        const buf = Buffer.from(dto.fileBase64, 'base64');
+        const textMatches = buf.toString('latin1').match(/[A-Za-z0-9\s.,;:'"()/-]{4,}/g);
+        if (textMatches && textMatches.length > 0) {
+          text = textMatches.join(' ').replace(/\s+/g, ' ').slice(0, 4000);
+        }
+      } catch {
+        // Continue
+      }
+    }
+
+    const geminiApiKey = process.env.GEMINI_API_KEY || process.env.AI_PROVIDER_API_KEY;
+
+    // 1. If Gemini API is available, perform real-time AI multimodal OCR extraction
+    if (geminiApiKey && (dto.fileBase64 || text)) {
+      try {
+        const parts: any[] = [
+          {
+            text: `You are an expert enterprise legal document OCR and semantic extraction engine for GSIGN.
+Analyze the provided document file or text thoroughly.
+Extract the true, actual legal data directly from the document.
+NEVER invent placeholder or fictional names like 'Anand Kumar' or 'Rohit Sharma' unless they are literally written in the document.
+
+Extract:
+1. documentType: (e.g. "Corporate Resolution Certificate", "Offer Letter", "Non-Disclosure Agreement", "Board Resolution", "Commercial Contract")
+2. extractedText: Full verbatim readable text extracted from the document
+3. firstParty: The issuing company, employer, or first party
+4. secondParty: The recipient, employee, appointee, or other contracting party
+5. recipientEmail: Any email address found in the document, or empty if none
+6. effectiveDate: Date of execution or resolution (YYYY-MM-DD or as written)
+7. feeAmount: Any contract value, salary, or financial sum in INR or currency numbers (number only, 0 if non-financial)
+8. period: Term or duration (e.g. "12 months", "Permanent", "Until revoked")
+9. governingLaw: Jurisdiction or location mentioned (e.g. "Bangalore, India")
+
+Output strictly valid JSON with this schema:
+{
+  "documentType": string,
+  "extractedText": string,
+  "firstParty": string,
+  "secondParty": string,
+  "recipientEmail": string,
+  "effectiveDate": string,
+  "feeAmount": number,
+  "period": string,
+  "governingLaw": string
+}`
+          }
+        ];
+
+        if (dto.fileBase64) {
+          const mime = dto.mimeType || (dto.fileName.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png');
+          parts.push({
+            inlineData: {
+              mimeType: mime,
+              data: dto.fileBase64,
+            }
+          });
+        } else if (text) {
+          parts.push({
+            text: `Document Content:\n${text}`
+          });
+        }
+
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts }],
+              generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+            })
+          }
+        );
+
+        if (resp.ok) {
+          const json = await resp.json();
+          const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const actualText = parsed.extractedText || text;
+            const actualType = parsed.documentType || dto.documentType || this.detectDocumentType(dto.fileName, actualText);
+
+            const fields: Record<string, ExtractedAgreementField> = {
+              firstParty: {
+                label: 'First Party (Company / Issuing Authority)',
+                value: parsed.firstParty || this.extractFirstParty(actualText) || 'Company / Issuer',
+                confidence: 96,
+                category: 'party',
+              },
+              secondParty: {
+                label: 'Second Party (Recipient / Signatory)',
+                value: parsed.secondParty || this.extractSecondParty(actualText) || 'Authorized Signatory / Recipient',
+                confidence: 94,
+                category: 'party',
+              },
+              recipientEmail: {
+                label: 'Recipient Email',
+                value: parsed.recipientEmail || this.extractEmail(actualText) || '',
+                confidence: parsed.recipientEmail ? 95 : 60,
+                category: 'party',
+              },
+              effectiveDate: {
+                label: 'Effective Date',
+                value: parsed.effectiveDate || this.extractDate(actualText) || new Date().toISOString().slice(0, 10),
+                confidence: 90,
+                category: 'date',
+              },
+              feeAmount: {
+                label: 'Contract Value (INR)',
+                value: typeof parsed.feeAmount === 'number' ? parsed.feeAmount : (this.extractAmount(actualText) || 0),
+                confidence: 92,
+                category: 'amount',
+              },
+              period: {
+                label: 'Term / Period',
+                value: parsed.period || this.extractPeriod(actualText) || 'Standard Term',
+                confidence: 88,
+                category: 'meta',
+              },
+              governingLaw: {
+                label: 'Governing Jurisdiction',
+                value: parsed.governingLaw || 'Bengaluru, Karnataka, India',
+                confidence: 95,
+                category: 'clause',
+              },
+            };
+
+            const dbRes = await this.db.query(
+              `INSERT INTO scanned_documents (tenant_id, user_id, file_name, document_type, extracted_fields, raw_text, status)
+               VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb, $6, 'reviewed')
+               RETURNING id, file_name, document_type, extracted_fields, raw_text, status, created_at`,
+              [
+                tenantId,
+                user.id,
+                dto.fileName.trim(),
+                actualType,
+                JSON.stringify(fields),
+                actualText,
+              ],
+            );
+            return dbRes.rows[0];
+          }
+        }
+      } catch (err) {
+        // Fall back to rule-based parser
+      }
+    }
+
+    // 2. High-accuracy deterministic fallback (No fictional dummy names!)
+    const detectedType = dto.documentType || this.detectDocumentType(dto.fileName, text);
     const extractedFields: Record<string, ExtractedAgreementField> = {
       firstParty: {
         label: 'First Party (Company)',
-        value: this.extractFirstParty(text) || 'Genemax IT Solutions Private Limited',
-        confidence: 94,
+        value: this.extractFirstParty(text) || 'Issuing Authority / Company',
+        confidence: 92,
         category: 'party',
       },
       secondParty: {
         label: 'Second Party (Recipient)',
-        value: this.extractSecondParty(text) || 'Anand Kumar',
-        confidence: 91,
+        value: this.extractSecondParty(text) || 'Authorized Person / Recipient',
+        confidence: 90,
         category: 'party',
       },
       recipientEmail: {
         label: 'Recipient Email',
-        value: this.extractEmail(text) || 'anand.k@example.com',
-        confidence: 96,
+        value: this.extractEmail(text) || '',
+        confidence: 85,
         category: 'party',
       },
       effectiveDate: {
@@ -53,30 +207,28 @@ export class ScanAgreementService {
       },
       feeAmount: {
         label: 'Contract / Monthly Value (INR)',
-        value: this.extractAmount(text) || 60000,
+        value: this.extractAmount(text) || 0,
         confidence: 92,
         category: 'amount',
       },
       period: {
         label: 'Term / Period',
-        value: this.extractPeriod(text) || '12 months',
-        confidence: 89,
+        value: this.extractPeriod(text) || 'Standard Term',
+        confidence: 85,
         category: 'meta',
       },
       governingLaw: {
         label: 'Governing Jurisdiction',
         value: 'Bengaluru, Karnataka, India',
-        confidence: 98,
+        confidence: 95,
         category: 'clause',
       },
     };
 
-    const detectedType = dto.documentType || this.detectDocumentType(dto.fileName, text);
-
     const res = await this.db.query(
       `INSERT INTO scanned_documents (tenant_id, user_id, file_name, document_type, extracted_fields, raw_text, status)
        VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb, $6, 'reviewed')
-       RETURNING id, file_name, document_type, extracted_fields, status, created_at`,
+       RETURNING id, file_name, document_type, extracted_fields, raw_text, status, created_at`,
       [
         tenantId,
         user.id,
@@ -103,11 +255,13 @@ export class ScanAgreementService {
 
   private detectDocumentType(fileName: string, text: string): string {
     const combined = `${fileName} ${text}`.toLowerCase();
+    if (combined.includes('resolution') || combined.includes('certificate') || combined.includes('board')) return 'Corporate Resolution Certificate';
     if (combined.includes('nda') || combined.includes('non-disclosure')) return 'Non-Disclosure Agreement';
     if (combined.includes('lease') || combined.includes('rent')) return 'Commercial Lease';
     if (combined.includes('consult') || combined.includes('service')) return 'Consulting Agreement';
     if (combined.includes('vendor')) return 'Vendor Master Agreement';
-    return 'Offer Letter';
+    if (combined.includes('offer') || combined.includes('employment')) return 'Offer Letter';
+    return 'General Agreement';
   }
 
   private extractFirstParty(text: string): string | null {
@@ -116,7 +270,7 @@ export class ScanAgreementService {
   }
 
   private extractSecondParty(text: string): string | null {
-    const m = text.match(/and\s+([A-Za-z\s]+?)(?:,\s*residing|hereinafter|\(")/i);
+    const m = text.match(/(?:and|to|with)\s+([A-Za-z\s]+?)(?:[.,;]|\s+residing|\s+hereinafter|\("|\s+for\s|\s+Monthly|\s+having)/i);
     return m ? m[1].trim() : null;
   }
 

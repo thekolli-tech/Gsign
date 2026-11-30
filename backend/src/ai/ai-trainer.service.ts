@@ -2,9 +2,14 @@ import { Injectable, BadRequestException, NotFoundException } from '@nestjs/comm
 import { DatabaseService } from '../database/database.service';
 
 export interface CreateKnowledgeDto {
-  category: 'policy' | 'template' | 'clause' | 'faq' | 'guideline';
+  category: 'policy' | 'template' | 'clause' | 'faq' | 'guideline' | 'pricing' | 'company_profile' | string;
   title: string;
   content: string;
+  department?: string;
+  targetDocumentType?: string;
+  keywords?: string;
+  enforcementLevel?: string;
+  actionGuidance?: string;
   metadata?: Record<string, any>;
 }
 
@@ -38,16 +43,25 @@ export class AiTrainerService {
       throw new BadRequestException('Title and content are required for company knowledge base.');
     }
 
+    const metadata = {
+      ...(dto.metadata || {}),
+      department: dto.department || 'All Departments (Global)',
+      targetDocumentType: dto.targetDocumentType || 'All Agreement Types',
+      keywords: dto.keywords || '',
+      enforcementLevel: dto.enforcementLevel || 'Mandatory Rule',
+      actionGuidance: dto.actionGuidance || '',
+    };
+
     const res = await this.db.query(
       `INSERT INTO tenant_knowledge_base (tenant_id, category, title, content, metadata)
        VALUES ($1::uuid, $2, $3, $4, $5::jsonb)
-       RETURNING id, category, title, content, is_active, created_at`,
+       RETURNING id, category, title, content, is_active, metadata, created_at`,
       [
         tenantId,
         dto.category || 'policy',
         dto.title.trim(),
         dto.content.trim(),
-        JSON.stringify(dto.metadata || {}),
+        JSON.stringify(metadata),
       ],
     );
     return res.rows[0];

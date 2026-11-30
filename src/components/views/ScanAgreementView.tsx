@@ -20,6 +20,8 @@ export const ScanAgreementView: React.FC = () => {
   const [rawText, setRawText] = useState('');
   const [scanning, setScanning] = useState(false);
   const [extractedData, setExtractedData] = useState<any | null>(null);
+  const [fileBase64, setFileBase64] = useState<string | null>(null);
+  const [mimeType, setMimeType] = useState<string>('application/pdf');
 
   // Editable extracted values
   const [editParty1, setEditParty1] = useState('');
@@ -28,15 +30,65 @@ export const ScanAgreementView: React.FC = () => {
   const [editAmount, setEditAmount] = useState<number>(0);
   const [editPeriod, setEditPeriod] = useState('');
 
-  const handleSimulatedFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setFileName(file.name);
-    // Provide a sample realistic contract text based on the file name for OCR simulation
-    setRawText(
-      `EMPLOYMENT AGREEMENT\n\nThis Agreement is entered into on 1st December 2026 by and between Genemax IT Solutions Private Limited, having registered office at Bangalore ("Company"), and Anand Kumar, residing at Bangalore ("Employee").\n\n1. Role: Senior Software Engineer\n2. Compensation: INR 75,000 per month payable in accordance with payroll policy.\n3. Term: 12 months renewable upon mutual performance review.\n4. Confidentiality & Non-Disclosure: Strict non-disclosure of proprietary trade secrets for 2 years following termination.\n5. Jurisdiction: Courts at Bangalore, Karnataka, India.`
-    );
+    const mime = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png');
+    setMimeType(mime);
+    setScanning(true);
+
+    try {
+      // 1. Read file as base64 for real AI multimodal OCR
+      const b64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = reader.result as string;
+          const commaIdx = res.indexOf(',');
+          resolve(commaIdx !== -1 ? res.slice(commaIdx + 1) : res);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      setFileBase64(b64);
+
+      let directText = '';
+      if (file.type.startsWith('text/') || file.name.endsWith('.txt')) {
+        directText = await file.text();
+        setRawText(directText);
+      }
+
+      addToast('Scanning Document', `Analyzing ${file.name} with GSIGN AI in real time...`, 'info');
+
+      // 2. Send actual file data to backend for genuine extraction
+      const res = await api.scanAiDocument({
+        fileName: file.name,
+        documentType: documentType === 'Offer Letter' ? undefined : documentType,
+        rawText: directText || undefined,
+        fileBase64: b64,
+        mimeType: mime,
+      });
+
+      setExtractedData(res);
+      if (res.raw_text) {
+        setRawText(res.raw_text);
+      }
+      if (res.document_type) {
+        setDocumentType(res.document_type);
+      }
+      const f = res.extracted_fields || {};
+      setEditParty1(f.firstParty?.value || '');
+      setEditParty2(f.secondParty?.value || '');
+      setEditEmail(f.recipientEmail?.value || '');
+      setEditAmount(typeof f.feeAmount?.value === 'number' ? f.feeAmount.value : 0);
+      setEditPeriod(f.period?.value || '');
+      addToast('Extraction Complete', `Real-time data extracted from ${file.name}.`, 'success');
+    } catch (err: any) {
+      addToast('Scan Error', err.message || 'Failed to scan document.', 'error');
+    } finally {
+      setScanning(false);
+    }
   };
 
   const handleRunScan = async () => {
@@ -51,15 +103,23 @@ export const ScanAgreementView: React.FC = () => {
         fileName: fileName || 'scanned_agreement.pdf',
         documentType,
         rawText,
+        fileBase64: fileBase64 || undefined,
+        mimeType,
       });
 
       setExtractedData(res);
+      if (res.raw_text) {
+        setRawText(res.raw_text);
+      }
+      if (res.document_type) {
+        setDocumentType(res.document_type);
+      }
       const f = res.extracted_fields || {};
-      setEditParty1(f.firstParty?.value || 'Genemax IT Solutions Private Limited');
-      setEditParty2(f.secondParty?.value || 'Anand Kumar');
-      setEditEmail(f.recipientEmail?.value || 'anand.k@example.com');
-      setEditAmount(f.feeAmount?.value || 75000);
-      setEditPeriod(f.period?.value || '12 months');
+      setEditParty1(f.firstParty?.value || '');
+      setEditParty2(f.secondParty?.value || '');
+      setEditEmail(f.recipientEmail?.value || '');
+      setEditAmount(typeof f.feeAmount?.value === 'number' ? f.feeAmount.value : 0);
+      setEditPeriod(f.period?.value || '');
       addToast('Extraction Complete', 'Document analyzed and key legal fields extracted with confidence scores.', 'success');
     } catch (err: any) {
       addToast('Scan Error', err.message || 'Failed to scan document.', 'error');
@@ -73,7 +133,7 @@ export const ScanAgreementView: React.FC = () => {
       const created = await createAgreement({
         recipientName: editParty2 || 'Recipient',
         recipientEmail: editEmail || 'recipient@example.com',
-        recipientPhone: '+91 9876543210',
+        recipientPhone: '+91 0000000000',
         templateType: (documentType as any) || 'Offer Letter',
         department: 'HR',
         feeAmount: Number(editAmount || 0),
@@ -133,8 +193,8 @@ export const ScanAgreementView: React.FC = () => {
               </span>
               <input
                 type="file"
-                accept=".pdf,.png,.jpg,.jpeg"
-                onChange={handleSimulatedFileUpload}
+                accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx"
+                onChange={handleFileUpload}
                 className="hidden"
               />
             </label>
