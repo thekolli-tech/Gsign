@@ -139,14 +139,17 @@ describe('PaymentsService & SubscriptionsService — P4 Security Reconciliation 
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [{ id: 'sub-1' }] })
       .mockResolvedValueOnce({
-        rows: [{ id: 'pay-1', checkout_reference: 'CHK-2026-1234', status: 'PAYMENT_PENDING', amount: '14990.00', currency: 'INR', provider: 'SIMULATED' }],
+        rows: [{ id: 'pay-1', checkout_reference: 'CHK-2026-1234', status: 'PAYMENT_PENDING', amount: '17688.20', currency: 'INR', provider: 'SIMULATED' }],
       })
       .mockResolvedValueOnce({ rows: [] });
 
     const res = await createService(query).service.initiateRegistrationCheckout(dto);
     expect(res.status).toBe('PAYMENT_PENDING');
     expect(res.subscription_status).toBe('PAYMENT_PENDING');
-    expect(res.amount).toBe(14990);
+    expect(res.amount).toBe(17688.2);
+    expect(res.base_amount).toBe(14990);
+    expect(res.tax_amount).toBe(2698.2);
+    expect(res.total_amount).toBe(17688.2);
     expect(query.mock.calls.some((c) => String(c[0]).includes("status = 'ACTIVE'"))).toBe(false);
   });
 

@@ -43,6 +43,29 @@ export const PAYMENT_STATE_TRANSITIONS: Record<PaymentState, PaymentState[]> = {
   PAYMENT_REFUNDED: [],
 };
 
+export interface PlanPricingBreakdown {
+  baseAmount: number;
+  gstRate: number; // 0.18
+  taxAmount: number;
+  totalAmount: number;
+  totalPaise: number;
+}
+
+export function calculatePlanPricing(basePrice: number | string): PlanPricingBreakdown {
+  const base = Math.round(Number(basePrice) * 100) / 100;
+  const gstRate = 0.18;
+  const tax = Math.round(base * gstRate * 100) / 100;
+  const total = Math.round((base + tax) * 100) / 100;
+  const paise = Math.round(total * 100);
+  return {
+    baseAmount: base,
+    gstRate,
+    taxAmount: tax,
+    totalAmount: total,
+    totalPaise: paise,
+  };
+}
+
 @Injectable()
 export class PaymentsService {
   constructor(
@@ -74,7 +97,8 @@ export class PaymentsService {
     }
     const plan = planRes.rows[0];
 
-    const amount = dto.billing_cycle === 'annual' ? plan.annual_price : plan.monthly_price;
+    const baseAmount = dto.billing_cycle === 'annual' ? Number(plan.annual_price) : Number(plan.monthly_price);
+    const pricing = calculatePlanPricing(baseAmount);
     const durationMonths = dto.billing_cycle === 'annual' ? 12 : 1;
     const providerTxId = `sim_tx_${crypto.randomBytes(12).toString('hex')}`;
     const invoiceNum = `INV-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -110,22 +134,27 @@ export class PaymentsService {
         [
           dto.tenant_id,
           subscriptionId,
-          amount,
+          pricing.totalAmount,
           providerTxId,
           dto.payment_method || 'Net Banking / UPI',
-          JSON.stringify({ plan_name: plan.name, billing_cycle: dto.billing_cycle }),
+          JSON.stringify({
+            plan_name: plan.name,
+            billing_cycle: dto.billing_cycle,
+            base_amount: pricing.baseAmount,
+            tax_amount: pricing.taxAmount,
+            gst_rate: pricing.gstRate,
+            total_amount: pricing.totalAmount,
+          }),
         ]
       );
       const paymentId = payRes.rows[0].id;
 
       // 5. Generate Invoice
-      const taxAmount = Number(amount) * 0.18; // 18% GST standard in India
-      const totalAmount = Number(amount) + taxAmount;
       await client.query(
         `INSERT INTO invoices (
            tenant_id, payment_id, invoice_number, amount, tax_amount, total_amount, status
          ) VALUES ($1, $2, $3, $4, $5, $6, 'PAID');`,
-        [dto.tenant_id, paymentId, invoiceNum, amount, taxAmount, totalAmount]
+        [dto.tenant_id, paymentId, invoiceNum, pricing.baseAmount, pricing.taxAmount, pricing.totalAmount]
       );
 
       // 6. Set Tenant status to Active
@@ -141,7 +170,7 @@ export class PaymentsService {
       await client.query(
         `INSERT INTO audit_logs (actor_email, actor_role, action, target_type, target_id, tenant_id, reason, metadata)
          VALUES ($1, 'SYSTEM', 'PAYMENT_VERIFIED_ACTIVATION', 'SUBSCRIPTION', $2, $3, 'Automated payment gateway verification and activation', $4);`,
-        ['payment-gateway@gsign.in', subscriptionId, dto.tenant_id, JSON.stringify({ amount, providerTxId, invoiceNum })]
+        ['payment-gateway@gsign.in', subscriptionId, dto.tenant_id, JSON.stringify({ amount: pricing.totalAmount, base_amount: pricing.baseAmount, tax_amount: pricing.taxAmount, providerTxId, invoiceNum })]
       );
 
       await client.query('COMMIT');
@@ -211,7 +240,10 @@ export class PaymentsService {
                 p.status, p.payment_method, p.verified_at, p.created_at,
                 (p.provider = 'SIMULATED') AS is_simulated,
                 sp.name AS plan_name,
-                i.invoice_number
+                i.invoice_number,
+                COALESCE(i.amount, ROUND((p.amount / 1.18), 2)) AS base_amount,
+                COALESCE(i.tax_amount, ROUND((p.amount - (p.amount / 1.18)), 2)) AS tax_amount,
+                COALESCE(i.total_amount, p.amount) AS total_amount
          FROM payments p
          LEFT JOIN tenant_subscriptions ts ON ts.id = p.subscription_id
          LEFT JOIN subscription_plans sp ON sp.id = ts.plan_id
@@ -539,11 +571,12 @@ export class PaymentsService {
         throw new NotFoundException('Subscription plan not found.');
       }
       const plan = planRes.rows[0];
-      const serverAmount =
+      const basePlanAmount =
         dto.billing_cycle === 'annual' ? Number(plan.annual_price) : Number(plan.monthly_price);
-      if (!plan.is_active || plan.slug === 'enterprise' || !Number.isFinite(serverAmount) || serverAmount <= 0) {
+      if (!plan.is_active || plan.slug === 'enterprise' || !Number.isFinite(basePlanAmount) || basePlanAmount <= 0) {
         throw new BadRequestException('Selected subscription plan is not active or not eligible for self-serve checkout.');
       }
+      const pricing = calculatePlanPricing(basePlanAmount);
 
       // 3. Resolve payment adapter before checking pending replays
       const adapter = resolvePaymentProviderAdapter();
@@ -575,6 +608,9 @@ export class PaymentsService {
               checkout_reference: existing.checkout_reference,
               status: existing.status,
               amount: Number(existing.amount),
+              base_amount: Number(meta.base_amount || pricing.baseAmount),
+              tax_amount: Number(meta.tax_amount || pricing.taxAmount),
+              total_amount: Number(existing.amount),
               currency: existing.currency,
               billing_cycle: meta.billing_cycle || dto.billing_cycle,
               plan_name: meta.plan_name || plan.name,
@@ -582,7 +618,9 @@ export class PaymentsService {
               mode: meta.mode || (existing.provider === 'SIMULATED' ? 'simulated_dev' : 'manual_pending'),
               is_simulated: existing.provider === 'SIMULATED',
               gateway_order_id: meta.razorpay_order_id || undefined,
+              order_id: meta.razorpay_order_id || undefined,
               gateway_key_id: existing.provider === 'RAZORPAY' ? process.env.RAZORPAY_KEY_ID?.trim() : undefined,
+              key_id: existing.provider === 'RAZORPAY' ? process.env.RAZORPAY_KEY_ID?.trim() : undefined,
               gateway_mode: existing.provider === 'RAZORPAY' ? (meta.gateway_mode || getRazorpayKeyMode()) : undefined,
               subscription_status: existing.subscription_status || 'PAYMENT_PENDING',
             };
@@ -604,7 +642,7 @@ export class PaymentsService {
            AND ($3 <> 'RAZORPAY' OR COALESCE(p.metadata->>'razorpay_order_id', '') <> '')
          ORDER BY p.created_at DESC
          LIMIT 1`,
-        [reg.id, serverAmount, adapter.providerName, plan.id, dto.billing_cycle],
+        [reg.id, pricing.totalAmount, adapter.providerName, plan.id, dto.billing_cycle],
       );
       if (activePendingRes.rows.length > 0) {
         const existing = activePendingRes.rows[0];
@@ -616,6 +654,9 @@ export class PaymentsService {
           checkout_reference: existing.checkout_reference,
           status: existing.status,
           amount: Number(existing.amount),
+          base_amount: Number(meta.base_amount || pricing.baseAmount),
+          tax_amount: Number(meta.tax_amount || pricing.taxAmount),
+          total_amount: Number(existing.amount),
           currency: existing.currency,
           billing_cycle: meta.billing_cycle || dto.billing_cycle,
           plan_name: meta.plan_name || plan.name,
@@ -623,7 +664,9 @@ export class PaymentsService {
           mode: meta.mode || (existing.provider === 'SIMULATED' ? 'simulated_dev' : 'manual_pending'),
           is_simulated: existing.provider === 'SIMULATED',
           gateway_order_id: meta.razorpay_order_id || undefined,
+          order_id: meta.razorpay_order_id || undefined,
           gateway_key_id: existing.provider === 'RAZORPAY' ? process.env.RAZORPAY_KEY_ID?.trim() : undefined,
+          key_id: existing.provider === 'RAZORPAY' ? process.env.RAZORPAY_KEY_ID?.trim() : undefined,
           gateway_mode: existing.provider === 'RAZORPAY' ? (meta.gateway_mode || getRazorpayKeyMode()) : undefined,
           subscription_status: existing.subscription_status || 'PAYMENT_PENDING',
         };
@@ -639,7 +682,7 @@ export class PaymentsService {
       const checkoutReference = `CHK-${new Date().getFullYear()}-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
       const sessionInit = await adapter.createCheckoutSession({
         checkoutReference,
-        amountInr: serverAmount,
+        amountInr: pricing.totalAmount,
         currency: 'INR',
         tenantId: reg.tenant_id,
         planName: plan.name,
@@ -661,13 +704,17 @@ export class PaymentsService {
           reg.id,
           checkoutReference,
           dto.idempotency_key?.trim() || null,
-          serverAmount,
+          pricing.totalAmount,
           sessionInit.provider,
           sessionInit.providerTransactionId,
           JSON.stringify({
             plan_id: plan.id,
             plan_name: plan.name,
             billing_cycle: dto.billing_cycle,
+            base_amount: pricing.baseAmount,
+            tax_amount: pricing.taxAmount,
+            gst_rate: pricing.gstRate,
+            total_amount: pricing.totalAmount,
             mode: sessionInit.mode,
             is_simulated: sessionInit.isSimulated,
             razorpay_order_id: sessionInit.gatewayOrderId || null,
@@ -686,7 +733,9 @@ export class PaymentsService {
           'Self-serve checkout initiated in PAYMENT_PENDING state',
           JSON.stringify({
             checkout_reference: checkoutReference,
-            amount: serverAmount,
+            amount: pricing.totalAmount,
+            base_amount: pricing.baseAmount,
+            tax_amount: pricing.taxAmount,
             provider: sessionInit.provider,
             mode: sessionInit.mode,
           }),
@@ -699,7 +748,10 @@ export class PaymentsService {
         payment_id: payRes.rows[0].id,
         checkout_reference: checkoutReference,
         status: 'PAYMENT_PENDING' as PaymentState,
-        amount: serverAmount,
+        amount: pricing.totalAmount,
+        base_amount: pricing.baseAmount,
+        tax_amount: pricing.taxAmount,
+        total_amount: pricing.totalAmount,
         currency: 'INR',
         billing_cycle: dto.billing_cycle,
         plan_name: plan.name,
@@ -708,7 +760,9 @@ export class PaymentsService {
         is_simulated: sessionInit.isSimulated,
         checkout_url: sessionInit.checkoutUrl,
         gateway_order_id: sessionInit.gatewayOrderId,
+        order_id: sessionInit.gatewayOrderId,
         gateway_key_id: sessionInit.gatewayKeyId,
+        key_id: sessionInit.gatewayKeyId,
         gateway_mode: sessionInit.gatewayMode,
         subscription_status: 'PAYMENT_PENDING',
       };
@@ -752,6 +806,9 @@ export class PaymentsService {
         checkout_reference: row.checkout_reference,
         status: row.status,
         amount: Number(row.amount),
+        base_amount: Number(row.metadata?.base_amount) || undefined,
+        tax_amount: Number(row.metadata?.tax_amount) || undefined,
+        total_amount: Number(row.amount),
         currency: row.currency,
         provider: row.provider,
         is_simulated: row.provider === 'SIMULATED',
@@ -902,12 +959,28 @@ export class PaymentsService {
       );
     }
 
-    const taxAmount = Number(payment.amount) * 0.18;
-    const totalAmount = Number(payment.amount) + taxAmount;
+    const meta = payment.metadata || {};
+    let invoiceBaseAmount: number;
+    let invoiceTaxAmount: number;
+    let invoiceTotalAmount: number;
+
+    if (meta.base_amount != null && meta.tax_amount != null) {
+      invoiceBaseAmount = Number(meta.base_amount);
+      invoiceTaxAmount = Number(meta.tax_amount);
+      invoiceTotalAmount = Number(payment.amount);
+    } else {
+      const paid = Number(payment.amount);
+      const derivedBase = Math.round((paid / 1.18) * 100) / 100;
+      const derivedTax = Math.round((paid - derivedBase) * 100) / 100;
+      invoiceBaseAmount = derivedBase;
+      invoiceTaxAmount = derivedTax;
+      invoiceTotalAmount = paid;
+    }
+
     await client.query(
       `INSERT INTO invoices (tenant_id, payment_id, invoice_number, amount, tax_amount, total_amount, status)
        VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, 'PAID')`,
-      [payment.tenant_id, payment.id, invoiceNum, payment.amount, taxAmount, totalAmount],
+      [payment.tenant_id, payment.id, invoiceNum, invoiceBaseAmount, invoiceTaxAmount, invoiceTotalAmount],
     );
 
     await client.query(
@@ -1726,12 +1799,28 @@ export class PaymentsService {
         );
       }
 
-      const taxAmount = Number(payment.amount) * 0.18;
-      const totalAmount = Number(payment.amount) + taxAmount;
+      const meta = payment.metadata || {};
+      let invoiceBaseAmount: number;
+      let invoiceTaxAmount: number;
+      let invoiceTotalAmount: number;
+
+      if (meta.base_amount != null && meta.tax_amount != null) {
+        invoiceBaseAmount = Number(meta.base_amount);
+        invoiceTaxAmount = Number(meta.tax_amount);
+        invoiceTotalAmount = Number(payment.amount);
+      } else {
+        const paid = Number(payment.amount);
+        const derivedBase = Math.round((paid / 1.18) * 100) / 100;
+        const derivedTax = Math.round((paid - derivedBase) * 100) / 100;
+        invoiceBaseAmount = derivedBase;
+        invoiceTaxAmount = derivedTax;
+        invoiceTotalAmount = paid;
+      }
+
       await client.query(
         `INSERT INTO invoices (tenant_id, payment_id, invoice_number, amount, tax_amount, total_amount, status)
          VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, 'PAID')`,
-        [payment.tenant_id, payment.id, invoiceNum, payment.amount, taxAmount, totalAmount],
+        [payment.tenant_id, payment.id, invoiceNum, invoiceBaseAmount, invoiceTaxAmount, invoiceTotalAmount],
       );
 
       await client.query(
@@ -1815,11 +1904,12 @@ export class PaymentsService {
         throw new NotFoundException('Subscription plan not found.');
       }
       const plan = planRes.rows[0];
-      const serverAmount =
+      const basePlanAmount =
         dto.billing_cycle === 'annual' ? Number(plan.annual_price) : Number(plan.monthly_price);
-      if (!plan.is_active || plan.slug === 'enterprise' || !Number.isFinite(serverAmount) || serverAmount <= 0) {
+      if (!plan.is_active || plan.slug === 'enterprise' || !Number.isFinite(basePlanAmount) || basePlanAmount <= 0) {
         throw new BadRequestException('Selected subscription plan is not active or requires Enterprise sales.');
       }
+      const pricing = calculatePlanPricing(basePlanAmount);
 
       const subRes = await client.query(
         `SELECT id, status FROM tenant_subscriptions WHERE tenant_id = $1::uuid LIMIT 1`,
@@ -1834,7 +1924,7 @@ export class PaymentsService {
       const checkoutReference = `REN-${new Date().getFullYear()}-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
       const sessionInit = await adapter.createCheckoutSession({
         checkoutReference,
-        amountInr: serverAmount,
+        amountInr: pricing.totalAmount,
         currency: 'INR',
         tenantId,
         planName: plan.name,
@@ -1855,13 +1945,17 @@ export class PaymentsService {
           subscriptionId,
           checkoutReference,
           dto.idempotency_key?.trim() || null,
-          serverAmount,
+          pricing.totalAmount,
           sessionInit.provider,
           sessionInit.providerTransactionId,
           JSON.stringify({
             plan_id: plan.id,
             plan_name: plan.name,
             billing_cycle: dto.billing_cycle,
+            base_amount: pricing.baseAmount,
+            tax_amount: pricing.taxAmount,
+            gst_rate: pricing.gstRate,
+            total_amount: pricing.totalAmount,
             mode: sessionInit.mode,
             is_simulated: sessionInit.isSimulated,
             action: 'renewal_or_upgrade',
@@ -1881,7 +1975,7 @@ export class PaymentsService {
           payRes.rows[0].id,
           tenantId,
           `Subscription renewal/upgrade checkout initiated for ${plan.name}`,
-          JSON.stringify({ checkout_reference: checkoutReference, amount: serverAmount, provider: sessionInit.provider }),
+          JSON.stringify({ checkout_reference: checkoutReference, amount: pricing.totalAmount, provider: sessionInit.provider }),
         ],
       );
 
@@ -1890,7 +1984,10 @@ export class PaymentsService {
         payment_id: payRes.rows[0].id,
         checkout_reference: checkoutReference,
         status: 'PAYMENT_PENDING' as PaymentState,
-        amount: serverAmount,
+        amount: pricing.totalAmount,
+        base_amount: pricing.baseAmount,
+        tax_amount: pricing.taxAmount,
+        total_amount: pricing.totalAmount,
         currency: 'INR',
         billing_cycle: dto.billing_cycle,
         plan_name: plan.name,
@@ -1898,7 +1995,9 @@ export class PaymentsService {
         mode: sessionInit.mode,
         is_simulated: sessionInit.isSimulated,
         gateway_order_id: sessionInit.gatewayOrderId,
+        order_id: sessionInit.gatewayOrderId,
         gateway_key_id: sessionInit.gatewayKeyId,
+        key_id: sessionInit.gatewayKeyId,
         gateway_mode: sessionInit.gatewayMode,
       };
     });

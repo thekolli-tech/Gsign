@@ -3,6 +3,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { RazorpayCheckoutController } from '../../utils/razorpayCheckout';
+import { calculatePlanPricing } from '../../utils/pricing';
 import gsignLogo from '../../assets/gsign_logo.png';
 
 export const RegisterCompanyView: React.FC = () => {
@@ -49,6 +50,8 @@ export const RegisterCompanyView: React.FC = () => {
     'PAYMENT_PENDING' | 'PAYMENT_PROCESSING' | 'PAYMENT_FAILED' | 'PAYMENT_CANCELLED' | 'PAYMENT_COMPLETED'
   >('PAYMENT_PENDING');
   const [checkoutAmount, setCheckoutAmount] = useState<number>(0);
+  const [checkoutBaseAmount, setCheckoutBaseAmount] = useState<number>(0);
+  const [checkoutTaxAmount, setCheckoutTaxAmount] = useState<number>(0);
   const [checkoutPlanName, setCheckoutPlanName] = useState('');
   const [checkoutMode, setCheckoutMode] = useState<string>('');
   const [isSimulatedCheckout, setIsSimulatedCheckout] = useState(false);
@@ -259,6 +262,8 @@ export const RegisterCompanyView: React.FC = () => {
       setCheckoutRef(initRes.checkout_reference);
       setCheckoutStatus(initRes.status || 'PAYMENT_PENDING');
       setCheckoutAmount(Number(initRes.amount || 0));
+      setCheckoutBaseAmount(Number(initRes.base_amount || 0));
+      setCheckoutTaxAmount(Number(initRes.tax_amount || 0));
       setCheckoutPlanName(initRes.plan_name || '');
       setCheckoutMode(initRes.mode || '');
       setIsSimulatedCheckout(Boolean(initRes.is_simulated));
@@ -302,6 +307,15 @@ export const RegisterCompanyView: React.FC = () => {
         checkout_access_token: checkoutAccessToken,
       });
       setCheckoutStatus(statusRes.status);
+      if (statusRes.amount) {
+        setCheckoutAmount(Number(statusRes.amount));
+      }
+      if (statusRes.base_amount) {
+        setCheckoutBaseAmount(Number(statusRes.base_amount));
+      }
+      if (statusRes.tax_amount) {
+        setCheckoutTaxAmount(Number(statusRes.tax_amount));
+      }
       if (statusRes.status === 'PAYMENT_COMPLETED') {
         addToast('Payment Verified', 'Your subscription is now active!', 'success');
       } else {
@@ -727,7 +741,8 @@ export const RegisterCompanyView: React.FC = () => {
               {!plansLoading && !plansError && plans.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {plans.map((p) => {
-                  const price = billingCycle === 'annual' ? p.annual_price : p.monthly_price;
+                  const basePrice = billingCycle === 'annual' ? p.annual_price : p.monthly_price;
+                  const pricing = calculatePlanPricing(basePrice);
                   const isSelected = selectedPlanId === p.id;
                   return (
                     <div
@@ -751,8 +766,11 @@ export const RegisterCompanyView: React.FC = () => {
                           )}
                         </div>
                         <div className="text-xl font-bold text-slate-900 dark:text-white mt-2">
-                          ₹{Number(price).toLocaleString('en-IN')}
+                          ₹{Number(basePrice).toLocaleString('en-IN')}
                           <span className="text-xs font-normal text-slate-400">/{billingCycle === 'annual' ? 'year' : 'mo'}</span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                          + 18% GST (₹{pricing.taxAmount.toLocaleString('en-IN')}) = <strong className="text-slate-700 dark:text-slate-300">₹{pricing.totalAmount.toLocaleString('en-IN')}</strong> total
                         </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2">
                           {p.description}
@@ -832,9 +850,17 @@ export const RegisterCompanyView: React.FC = () => {
                       <span className="text-slate-500">Plan</span>
                       <span className="font-medium text-slate-900 dark:text-white">{checkoutPlanName || 'Selected Plan'} ({billingCycle})</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Server-Calculated Amount</span>
-                      <span className="font-bold text-slate-900 dark:text-white">₹{checkoutAmount.toLocaleString('en-IN')} INR</span>
+                    <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-400">
+                      <span>Base Subscription</span>
+                      <span>₹{(checkoutBaseAmount || Math.round((checkoutAmount / 1.18) * 100) / 100).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-400">
+                      <span>GST (18%)</span>
+                      <span>₹{(checkoutTaxAmount || Math.round((checkoutAmount - (checkoutAmount / 1.18)) * 100) / 100).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex justify-between pt-1 border-t border-slate-200 dark:border-slate-800">
+                      <span className="font-bold text-slate-900 dark:text-white">Total Payable Amount</span>
+                      <span className="font-bold text-brand-600 dark:text-brand-400">₹{checkoutAmount.toLocaleString('en-IN')} INR</span>
                     </div>
                     {isSimulatedCheckout && (
                       <div className="text-[11px] text-amber-700 dark:text-amber-300 pt-1 border-t border-slate-200 dark:border-slate-800">
@@ -860,7 +886,7 @@ export const RegisterCompanyView: React.FC = () => {
                         disabled={loading}
                         className="px-4 py-2 rounded-lg font-medium bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
                       >
-                        Pay with Razorpay ({gatewayMode === 'live' ? 'Live' : 'Test'})
+                        Pay ₹{checkoutAmount.toLocaleString('en-IN')} with Razorpay ({gatewayMode === 'live' ? 'Live' : 'Test'})
                       </button>
                     )}
                     <button

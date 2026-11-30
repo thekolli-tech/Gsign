@@ -730,7 +730,7 @@ describe('Phase 6C.1 & 6C.3 — Native Razorpay Adapter, Checkout Verification, 
     global.fetch = jest.fn(async () => ({
       ok: true,
       status: 200,
-      json: async () => ({ id: 'order_NEW_B', amount: 249900, currency: 'INR' }),
+      json: async () => ({ id: 'order_NEW_B', amount: 294882, currency: 'INR' }),
     }) as any) as any;
 
     const newOrderQuery = jest.fn(async (sql: string) => {
@@ -747,7 +747,7 @@ describe('Phase 6C.1 & 6C.3 — Native Razorpay Adapter, Checkout Verification, 
         return { rows: [{ id: subId }] };
       }
       if (sql.includes('INSERT INTO payments')) {
-        return { rows: [{ id: 'new-pay-id', checkout_reference: 'CHK-NEW-B', status: 'PAYMENT_PENDING', amount: 2499, currency: 'INR', provider: 'RAZORPAY' }] };
+        return { rows: [{ id: 'new-pay-id', checkout_reference: 'CHK-NEW-B', status: 'PAYMENT_PENDING', amount: 2948.82, currency: 'INR', provider: 'RAZORPAY' }] };
       }
       return { rows: [] };
     });

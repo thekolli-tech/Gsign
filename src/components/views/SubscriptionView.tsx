@@ -14,6 +14,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { RazorpayCheckoutController } from '../../utils/razorpayCheckout';
+import { calculatePlanPricing } from '../../utils/pricing';
 
 interface PlanRecord {
   id: string;
@@ -195,9 +196,9 @@ export const SubscriptionView: React.FC = () => {
       }
 
       await ctrl.open({
-        orderId: initRes.order_id,
-        keyId: initRes.key_id,
-        amountInr: initRes.amount,
+        orderId: initRes.gateway_order_id || initRes.order_id,
+        keyId: initRes.gateway_key_id || initRes.key_id,
+        amountInr: Number(initRes.amount || 0),
         planName: initRes.plan_name || plan.name,
         billingCycle: 'monthly',
         checkoutReference: initRes.checkout_reference,
@@ -432,6 +433,11 @@ export const SubscriptionView: React.FC = () => {
                         <span className="ml-1.5 text-[11px] text-slate-400">
                           ({formatInr(p.annual_price)}/yr)
                         </span>
+                      )}
+                      {!isCustomZero && (
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          + 18% GST ({formatInr(calculatePlanPricing(p.monthly_price).taxAmount)}) = <strong className="text-slate-700 dark:text-slate-300">{formatInr(calculatePlanPricing(p.monthly_price).totalAmount)}/mo</strong>
+                        </div>
                       )}
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                         {docsLabel} · {usersLabel}

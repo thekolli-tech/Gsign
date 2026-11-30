@@ -3,6 +3,7 @@ import { DatabaseService } from '../database/database.service';
 import { ActivateManualSubscriptionDto } from './dto/activate-manual.dto';
 import { UpdateSubscriptionPlanDto } from './dto/update-plan.dto';
 import { EntitlementService, resolvePlanFeatures } from './entitlement.service';
+import { calculatePlanPricing } from '../payments/payments.service';
 
 @Injectable()
 export class SubscriptionsService {
@@ -109,7 +110,18 @@ export class SubscriptionsService {
        ${whereClause}
        ORDER BY CASE WHEN slug = 'enterprise' THEN 1 ELSE 0 END, monthly_price ASC;`
     );
-    return res.rows;
+    return res.rows.map((p) => {
+      const isCustom = p.slug === 'enterprise' || Number(p.monthly_price) <= 0;
+      return {
+        ...p,
+        pricing_breakdown: isCustom
+          ? null
+          : {
+              monthly: calculatePlanPricing(p.monthly_price),
+              annual: calculatePlanPricing(p.annual_price),
+            },
+      };
+    });
   }
 
   /**

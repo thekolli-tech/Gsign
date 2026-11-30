@@ -80,3 +80,27 @@ export function getPricingViewState(params: {
   if (!Array.isArray(params.plans) || params.plans.length === 0) return 'empty';
   return 'ready';
 }
+
+export interface PlanPricingBreakdown {
+  baseAmount: number;
+  gstRate: number; // 0.18
+  taxAmount: number;
+  totalAmount: number;
+  totalPaise: number;
+}
+
+export function calculatePlanPricing(basePrice: number | string): PlanPricingBreakdown {
+  const base = Math.round(Number(basePrice) * 100) / 100;
+  const gstRate = 0.18;
+  const tax = Math.round(base * gstRate * 100) / 100;
+  const total = Math.round((base + tax) * 100) / 100;
+  const paise = Math.round(total * 100);
+  return {
+    baseAmount: base,
+    gstRate,
+    taxAmount: tax,
+    totalAmount: total,
+    totalPaise: paise,
+  };
+}
+

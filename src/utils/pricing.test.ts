@@ -7,6 +7,7 @@ import {
   getDisplayPlanPrice,
   getPricingViewState,
   parsePlanFeatures,
+  calculatePlanPricing,
 } from './pricing.ts';
 
 describe('Dynamic Public Pricing Logic', () => {
@@ -154,5 +155,53 @@ describe('Dynamic Public Pricing Logic', () => {
       evaluateIntegrity(true, { verified: true, expected_sha256: 'abc', actual_sha256: 'abc' }),
       'verified',
     );
+  });
+
+  it('calculates 18% GST and Razorpay payable amounts with exact paise breakdown for monthly and annual plans', () => {
+    // Starter: ₹499 -> GST ₹89.82 -> Total ₹588.82 -> 58882 paise
+    const starter = calculatePlanPricing(499);
+    assert.equal(starter.baseAmount, 499);
+    assert.equal(starter.gstRate, 0.18);
+    assert.equal(starter.taxAmount, 89.82);
+    assert.equal(starter.totalAmount, 588.82);
+    assert.equal(starter.totalPaise, 58882);
+
+    // Business: ₹1,499 -> GST ₹269.82 -> Total ₹1,768.82 -> 176882 paise
+    const business = calculatePlanPricing(1499);
+    assert.equal(business.baseAmount, 1499);
+    assert.equal(business.gstRate, 0.18);
+    assert.equal(business.taxAmount, 269.82);
+    assert.equal(business.totalAmount, 1768.82);
+    assert.equal(business.totalPaise, 176882);
+
+    // Professional: ₹2,999 -> GST ₹539.82 -> Total ₹3,538.82 -> 353882 paise
+    const pro = calculatePlanPricing(2999);
+    assert.equal(pro.baseAmount, 2999);
+    assert.equal(pro.gstRate, 0.18);
+    assert.equal(pro.taxAmount, 539.82);
+    assert.equal(pro.totalAmount, 3538.82);
+    assert.equal(pro.totalPaise, 353882);
+
+    // Annual plans:
+    // Starter Annual: ₹4,990 -> GST ₹898.20 -> Total ₹5,888.20 -> 588820 paise
+    const starterAnnual = calculatePlanPricing(4990);
+    assert.equal(starterAnnual.baseAmount, 4990);
+    assert.equal(starterAnnual.taxAmount, 898.2);
+    assert.equal(starterAnnual.totalAmount, 5888.2);
+    assert.equal(starterAnnual.totalPaise, 588820);
+
+    // Business Annual: ₹14,990 -> GST ₹2,698.20 -> Total ₹17,688.20 -> 1768820 paise
+    const businessAnnual = calculatePlanPricing(14990);
+    assert.equal(businessAnnual.baseAmount, 14990);
+    assert.equal(businessAnnual.taxAmount, 2698.2);
+    assert.equal(businessAnnual.totalAmount, 17688.2);
+    assert.equal(businessAnnual.totalPaise, 1768820);
+
+    // Professional Annual: ₹29,990 -> GST ₹5,398.20 -> Total ₹35,388.20 -> 3538820 paise
+    const proAnnual = calculatePlanPricing(29990);
+    assert.equal(proAnnual.baseAmount, 29990);
+    assert.equal(proAnnual.taxAmount, 5398.2);
+    assert.equal(proAnnual.totalAmount, 35388.2);
+    assert.equal(proAnnual.totalPaise, 3538820);
   });
 });
