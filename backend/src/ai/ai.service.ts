@@ -40,11 +40,48 @@ export interface StructuredAIResponse {
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
+  private cachedGeminiModels: { models: string[]; fetchedAt: number } | null = null;
 
   constructor(
     private readonly db: DatabaseService,
     private readonly agreementsService: AgreementsService,
   ) {}
+
+  private async getBackupModels(apiKey: string, excludeModel: string): Promise<string[]> {
+    if (this.cachedGeminiModels && Date.now() - this.cachedGeminiModels.fetchedAt < 10 * 60 * 1000) {
+      return this.cachedGeminiModels.models.filter((m) => m !== excludeModel);
+    }
+
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`,
+        { signal: AbortSignal.timeout(4000) },
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const discovered: string[] = (data?.models || [])
+          .filter(
+            (m: any) =>
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes('generateContent') &&
+              typeof m.name === 'string' &&
+              m.name.includes('gemini') &&
+              !m.name.includes('embedding') &&
+              !m.name.includes('tts') &&
+              !m.name.includes('image'),
+          )
+          .map((m: any) => m.name.replace(/^models\//, ''));
+        const flashBackups = discovered.filter((d) => d.includes('flash'));
+        const otherBackups = discovered.filter((d) => !d.includes('flash'));
+        const ordered = [...flashBackups, ...otherBackups].slice(0, 5);
+        this.cachedGeminiModels = { models: ordered, fetchedAt: Date.now() };
+        return ordered.filter((m) => m !== excludeModel);
+      }
+    } catch {
+      // Ignore discovery timeout
+    }
+    return ['gemini-3.8-flash-lite', 'gemini-3.8-pro'].filter((m) => m !== excludeModel);
+  }
 
   /**
    * Main conversational interaction method
@@ -245,19 +282,17 @@ Output your response STRICTLY as a valid JSON object matching this schema:
       contents.push({ role: 'user', parts: [{ text: message }] });
     }
 
-    const modelsToTry = Array.from(
-      new Set([process.env.GEMINI_MODEL || 'gemini-3.8-flash', 'gemini-2.5-flash']),
-    );
-
+    const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
     let lastFailureReason = 'AI model did not return a valid response.';
 
-    for (const model of modelsToTry) {
+    const tryModel = async (model: string): Promise<StructuredAIResponse | null> => {
       try {
         const response = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(15000),
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
               contents,
@@ -273,7 +308,7 @@ Output your response STRICTLY as a valid JSON object matching this schema:
           const errBody = await response.text().catch(() => '');
           lastFailureReason = `Gemini model ${model} returned HTTP ${response.status}`;
           this.logger.warn(`${lastFailureReason}: ${errBody.slice(0, 200)}`);
-          continue;
+          return null;
         }
 
         const data = await response.json();
@@ -281,7 +316,7 @@ Output your response STRICTLY as a valid JSON object matching this schema:
         if (!rawText) {
           lastFailureReason = `Gemini model ${model} returned empty content`;
           this.logger.warn(lastFailureReason);
-          continue;
+          return null;
         }
 
         let parsed: any;
@@ -299,7 +334,7 @@ Output your response STRICTLY as a valid JSON object matching this schema:
         const replyText = String(parsed.reply || rawText).trim();
         if (!replyText) {
           lastFailureReason = `Gemini model ${model} returned blank reply`;
-          continue;
+          return null;
         }
 
         return {
@@ -315,7 +350,17 @@ Output your response STRICTLY as a valid JSON object matching this schema:
       } catch (err: any) {
         lastFailureReason = `Gemini request error for ${model}: ${err?.message || 'network failure'}`;
         this.logger.warn(lastFailureReason);
+        return null;
       }
+    };
+
+    const primaryResult = await tryModel(primaryModel);
+    if (primaryResult) return primaryResult;
+
+    const backupModels = await this.getBackupModels(apiKey!, primaryModel);
+    for (const model of backupModels) {
+      const backupResult = await tryModel(model);
+      if (backupResult) return backupResult;
     }
 
     // Do NOT silently fabricate AI responses when Gemini is configured and fails
