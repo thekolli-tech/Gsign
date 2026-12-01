@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { DatabaseService } from '../database/database.service';
 import { RedisService } from '../redis/redis.service';
@@ -50,12 +50,11 @@ export function sanitizeNotificationMetadata(meta?: Record<string, unknown>): Re
 }
 
 @Injectable()
-export class EmailService implements OnModuleInit, OnModuleDestroy {
+export class EmailService implements OnModuleDestroy {
   private readonly logger = new Logger(EmailService.name);
   private readonly provider: EmailProviderAdapter;
-  private retryTimer: NodeJS.Timeout | null = null;
   private isShuttingDown = false;
-  private activeSweepPromise: Promise<unknown> | null = null;
+  private activeSweepPromise: Promise<{ processed: number; sent: number; failed: number }> | null = null;
 
   constructor(
     @Optional() private readonly db?: DatabaseService,
@@ -65,30 +64,8 @@ export class EmailService implements OnModuleInit, OnModuleDestroy {
     this.provider = providerOverride ?? new ResendEmailProvider();
   }
 
-  onModuleInit() {
-    if (process.env.NODE_ENV !== 'test' && process.env.ENABLE_OUTBOX_WORKER !== 'false' && this.db) {
-      this.retryTimer = setInterval(() => {
-        if (this.isShuttingDown || this.activeSweepPromise) return;
-        this.activeSweepPromise = this.processRetryableOutbox(20)
-          .catch((err) => {
-            this.logger.warn(`Outbox retry sweep error: ${(err as Error)?.message || 'unknown'}`);
-          })
-          .finally(() => {
-            this.activeSweepPromise = null;
-          });
-      }, 60_000);
-      if (typeof this.retryTimer.unref === 'function') {
-        this.retryTimer.unref();
-      }
-    }
-  }
-
   async onModuleDestroy() {
     this.isShuttingDown = true;
-    if (this.retryTimer) {
-      clearInterval(this.retryTimer);
-      this.retryTimer = null;
-    }
     if (this.activeSweepPromise) {
       await this.activeSweepPromise.catch(() => {});
     }
@@ -189,6 +166,7 @@ export class EmailService implements OnModuleInit, OnModuleDestroy {
              tenant_id, template_key, recipient_email, subject, idempotency_key,
              status, attempt_count, safe_metadata
            ) VALUES ($1, $2, $3, $4, $5, 'pending', 0, $6::jsonb)
+           ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
            RETURNING id, status, attempt_count`,
           [
             input.tenantId || null,
@@ -199,8 +177,30 @@ export class EmailService implements OnModuleInit, OnModuleDestroy {
             JSON.stringify(safeMeta),
           ],
         );
-        return { deduplicated: false, row: insertRes.rows[0] };
+
+        if (insertRes.rows.length > 0) {
+          return { deduplicated: false, row: insertRes.rows[0] };
+        }
+
+        if (idempotencyKey) {
+          const raceRes = await client.query(
+            `SELECT id, status, attempt_count, provider_message_id, last_error_code
+             FROM notification_outbox
+             WHERE idempotency_key = $1
+             LIMIT 1`,
+            [idempotencyKey],
+          );
+          if (raceRes.rows.length > 0) {
+            return { deduplicated: true, row: raceRes.rows[0] };
+          }
+        }
+
+        return { deduplicated: false, row: null };
       });
+
+      if (!outboxState.row) {
+        throw new Error('Failed to persist notification outbox record.');
+      }
 
       if (outboxState.deduplicated) {
         return {
@@ -216,16 +216,32 @@ export class EmailService implements OnModuleInit, OnModuleDestroy {
       }
 
       outboxId = outboxState.row.id;
-      attemptCount = Number(outboxState.row.attempt_count || 0) + 1;
 
-      await this.db.executeAsSuperAdmin(async (client) => {
-        await client.query(
+      const claimRes = await this.db.executeAsSuperAdmin(async (client) => {
+        return client.query(
           `UPDATE notification_outbox
-           SET status = 'processing', attempt_count = $2, updated_at = NOW()
-           WHERE id = $1::uuid`,
-          [outboxId, attemptCount],
+           SET status = 'processing', attempt_count = attempt_count + 1, updated_at = NOW()
+           WHERE id = $1::uuid
+             AND status IN ('pending', 'failed')
+             AND sent_at IS NULL
+           RETURNING attempt_count, max_attempts`,
+          [outboxId],
         );
       });
+
+      if (claimRes.rowCount === 0) {
+        return {
+          outboxId,
+          queued: false,
+          delivered: false,
+          deduplicated: true,
+          deliveryStatus: 'deduplicated',
+          retryable: false,
+          attemptCount: Number(outboxState.row.attempt_count || 0),
+        };
+      }
+
+      attemptCount = Number(claimRes.rows[0]?.attempt_count ?? Number(outboxState.row.attempt_count || 0) + 1);
     } else {
       attemptCount = 1;
     }
@@ -328,6 +344,20 @@ export class EmailService implements OnModuleInit, OnModuleDestroy {
     if (!this.db || this.isShuttingDown) {
       return { processed: 0, sent: 0, failed: 0 };
     }
+    if (this.activeSweepPromise) {
+      return this.activeSweepPromise;
+    }
+
+    this.activeSweepPromise = this.runRetrySweep(limit).finally(() => {
+      this.activeSweepPromise = null;
+    });
+    return this.activeSweepPromise;
+  }
+
+  private async runRetrySweep(limit = 20): Promise<{ processed: number; sent: number; failed: number }> {
+    if (!this.db || this.isShuttingDown) {
+      return { processed: 0, sent: 0, failed: 0 };
+    }
     const safeLimit = Math.min(100, Math.max(1, Number(limit) || 20));
 
     // Atomically claim pending, retryable failed, or stale crashed-processing rows via FOR UPDATE SKIP LOCKED
@@ -336,18 +366,19 @@ export class EmailService implements OnModuleInit, OnModuleDestroy {
         `WITH claimed AS (
            SELECT id
            FROM notification_outbox
-           WHERE (
-             (
-               status IN ('pending', 'failed')
-               AND attempt_count < max_attempts
-               AND (next_retry_at IS NULL OR next_retry_at <= NOW())
+           WHERE sent_at IS NULL
+             AND (
+               (
+                 status IN ('pending', 'failed')
+                 AND attempt_count < max_attempts
+                 AND (next_retry_at IS NULL OR next_retry_at <= NOW())
+               )
+               OR (
+                 status = 'processing'
+                 AND updated_at < NOW() - INTERVAL '5 minutes'
+                 AND attempt_count < max_attempts
+               )
              )
-             OR (
-               status = 'processing'
-               AND updated_at < NOW() - INTERVAL '5 minutes'
-               AND attempt_count < max_attempts
-             )
-           )
            ORDER BY next_retry_at ASC NULLS FIRST, created_at ASC
            LIMIT $1
            FOR UPDATE SKIP LOCKED
@@ -437,5 +468,50 @@ export class EmailService implements OnModuleInit, OnModuleDestroy {
     }
 
     return { processed: items.length, sent, failed };
+  }
+
+  async getOutboxSummary(): Promise<{
+    counts: Record<string, number>;
+    retryable_pending: number;
+    recent_errors: Array<{ template_key: string; last_error_code: string | null; count: number }>;
+  }> {
+    if (!this.db) {
+      return { counts: {}, retryable_pending: 0, recent_errors: [] };
+    }
+    return this.db.executeAsSuperAdmin(async (client) => {
+      const statusRes = await client.query(
+        `SELECT status, COUNT(*)::int AS count
+         FROM notification_outbox
+         GROUP BY status`,
+      );
+      const retryRes = await client.query(
+        `SELECT COUNT(*)::int AS count
+         FROM notification_outbox
+         WHERE sent_at IS NULL
+           AND status IN ('pending', 'failed')
+           AND attempt_count < max_attempts`,
+      );
+      const errRes = await client.query(
+        `SELECT template_key, last_error_code, COUNT(*)::int AS count
+         FROM notification_outbox
+         WHERE status = 'failed' AND created_at >= NOW() - INTERVAL '7 days'
+         GROUP BY template_key, last_error_code
+         ORDER BY count DESC
+         LIMIT 10`,
+      );
+      const counts: Record<string, number> = {};
+      for (const row of statusRes.rows) {
+        counts[row.status] = Number(row.count || 0);
+      }
+      return {
+        counts,
+        retryable_pending: Number(retryRes.rows[0]?.count || 0),
+        recent_errors: errRes.rows.map((r) => ({
+          template_key: r.template_key,
+          last_error_code: r.last_error_code || null,
+          count: Number(r.count || 0),
+        })),
+      };
+    });
   }
 }

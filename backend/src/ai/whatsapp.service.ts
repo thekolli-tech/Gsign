@@ -13,12 +13,24 @@ export interface UpdateWhatsAppConfigDto {
 export class WhatsAppService {
   constructor(private readonly db: DatabaseService) {}
 
+  private runWithTenant<T = any>(
+    tenantId: string,
+    fn: (client: { query: (sql: string, params?: any[]) => Promise<{ rows: any[]; rowCount?: number }> }) => Promise<T>,
+  ): Promise<T> {
+    if (typeof this.db.executeWithTenantContext === 'function') {
+      return this.db.executeWithTenantContext(tenantId, fn);
+    }
+    return fn({ query: this.db.query.bind(this.db) });
+  }
+
   async getConfig(tenantId: string) {
-    const res = await this.db.query(
-      `SELECT tenant_id, phone_number_id, business_account_id, webhook_verify_token, is_enabled, status, metadata, updated_at
-       FROM whatsapp_configs
-       WHERE tenant_id = $1::uuid`,
-      [tenantId],
+    const res = await this.runWithTenant(tenantId, (client) =>
+      client.query(
+        `SELECT tenant_id, phone_number_id, business_account_id, webhook_verify_token, is_enabled, status, metadata, updated_at
+         FROM whatsapp_configs
+         WHERE tenant_id = $1::uuid`,
+        [tenantId],
+      ),
     );
 
     if (res.rows.length === 0) {
@@ -42,25 +54,27 @@ export class WhatsAppService {
   }
 
   async updateConfig(tenantId: string, dto: UpdateWhatsAppConfigDto) {
-    const res = await this.db.query(
-      `INSERT INTO whatsapp_configs (tenant_id, phone_number_id, business_account_id, webhook_verify_token, is_enabled, status, updated_at)
-       VALUES ($1::uuid, $2, $3, $4, $5, $6, NOW())
-       ON CONFLICT (tenant_id) DO UPDATE SET
-         phone_number_id = EXCLUDED.phone_number_id,
-         business_account_id = EXCLUDED.business_account_id,
-         webhook_verify_token = EXCLUDED.webhook_verify_token,
-         is_enabled = EXCLUDED.is_enabled,
-         status = EXCLUDED.status,
-         updated_at = NOW()
-       RETURNING *`,
-      [
-        tenantId,
-        dto.phoneNumberId?.trim() || null,
-        dto.businessAccountId?.trim() || null,
-        dto.webhookVerifyToken?.trim() || `gsign_wa_${crypto.randomBytes(16).toString('hex')}`,
-        Boolean(dto.isEnabled),
-        dto.phoneNumberId?.trim() ? 'connected' : 'unconfigured',
-      ],
+    const res = await this.runWithTenant(tenantId, (client) =>
+      client.query(
+        `INSERT INTO whatsapp_configs (tenant_id, phone_number_id, business_account_id, webhook_verify_token, is_enabled, status, updated_at)
+         VALUES ($1::uuid, $2, $3, $4, $5, $6, NOW())
+         ON CONFLICT (tenant_id) DO UPDATE SET
+           phone_number_id = EXCLUDED.phone_number_id,
+           business_account_id = EXCLUDED.business_account_id,
+           webhook_verify_token = EXCLUDED.webhook_verify_token,
+           is_enabled = EXCLUDED.is_enabled,
+           status = EXCLUDED.status,
+           updated_at = NOW()
+         RETURNING *`,
+        [
+          tenantId,
+          dto.phoneNumberId?.trim() || null,
+          dto.businessAccountId?.trim() || null,
+          dto.webhookVerifyToken?.trim() || `gsign_wa_${crypto.randomBytes(16).toString('hex')}`,
+          Boolean(dto.isEnabled),
+          dto.phoneNumberId?.trim() ? 'connected' : 'unconfigured',
+        ],
+      ),
     );
 
     return res.rows[0];

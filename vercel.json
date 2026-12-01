@@ -19,5 +19,11 @@
       "source": "/(.*)",
       "destination": { "service": "app" }
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/v1/notifications/cron/retry",
+      "schedule": "*/5 * * * *"
+    }
   ]
 }

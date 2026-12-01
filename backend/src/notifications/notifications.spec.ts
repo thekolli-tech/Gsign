@@ -1,4 +1,10 @@
-import { BadRequestException, HttpException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  NotFoundException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { AgreementsController } from '../agreements/agreements.controller';
 import { AgreementsService } from '../agreements/agreements.service';
@@ -7,6 +13,7 @@ import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import { EmailProviderAdapter, ResendEmailProvider } from './email-provider.adapter';
 import { EmailService, sanitizeNotificationMetadata } from './email.service';
+import { NotificationsController } from './notifications.controller';
 import { renderEmailTemplate } from './email-templates';
 
 describe('NotificationsModule & Agreement Reminders (P5)', () => {
@@ -408,5 +415,57 @@ describe('NotificationsModule & Agreement Reminders (P5)', () => {
     const retrySummary = await retrySvc.processRetryableOutbox(5);
     expect(retrySummary).toEqual({ processed: 1, sent: 1, failed: 0 });
     expect((okProvider.send as jest.Mock).mock.calls[0][0].text).toContain('987654');
+  });
+
+  it('deduplicates concurrent outbox inserts via ON CONFLICT without sending duplicate emails', async () => {
+    const query = jest
+      .fn()
+      // 1. SELECT existing by idempotency_key -> none
+      .mockResolvedValueOnce({ rows: [] })
+      // 2. INSERT ... ON CONFLICT DO NOTHING -> 0 rows (concurrent request won)
+      .mockResolvedValueOnce({ rows: [] })
+      // 3. Re-SELECT existing row -> already processing/sent
+      .mockResolvedValueOnce({ rows: [{ id: 'outbox-race-1', status: 'sent', attempt_count: 1, provider_message_id: 'msg_race' }] });
+    const db = {
+      executeAsSuperAdmin: jest.fn(async (fn: (c: any) => Promise<any>) => fn({ query })),
+    } as any;
+    const provider: EmailProviderAdapter = {
+      providerName: 'mock-resend',
+      isConfigured: () => true,
+      send: jest.fn(),
+    };
+
+    const svc = new EmailService(db, undefined, provider);
+    const res = await svc.sendNotification({
+      template: 'contact_sales_ack',
+      to: 'dup@acme.in',
+      idempotencyKey: 'race-key-1',
+      payload: { recipientName: 'A', companyName: 'B', requestedPlan: 'Pro' },
+    });
+
+    expect(res.deduplicated).toBe(true);
+    expect(res.deliveryStatus).toBe('deduplicated');
+    expect(res.messageId).toBe('msg_race');
+    expect(provider.send).not.toHaveBeenCalled();
+  });
+
+  it('validates CRON_SECRET on Vercel cron retry endpoint and runs outbox sweep when authorized', async () => {
+    const mockEmailService = {
+      processRetryableOutbox: jest.fn().mockResolvedValue({ processed: 3, sent: 2, failed: 1 }),
+      getOutboxSummary: jest.fn().mockResolvedValue({ counts: { sent: 10 }, retryable_pending: 0, recent_errors: [] }),
+    } as any;
+    const controller = new NotificationsController(mockEmailService);
+
+    delete process.env.CRON_SECRET;
+    await expect(controller.handleCronRetry('Bearer anything')).rejects.toThrow(ServiceUnavailableException);
+
+    process.env.CRON_SECRET = 'super-secret-cron-token-123';
+    await expect(controller.handleCronRetry('Bearer wrong-token')).rejects.toThrow(UnauthorizedException);
+
+    const res = await controller.handleCronRetry('Bearer super-secret-cron-token-123', '25');
+    expect(mockEmailService.processRetryableOutbox).toHaveBeenCalledWith(25);
+    expect(res.ok).toBe(true);
+    expect(res.sent).toBe(2);
+    delete process.env.CRON_SECRET;
   });
 });

@@ -631,6 +631,7 @@ export class AuthService {
     const delivery = await this.getEmailService().sendNotification({
       template: 'email_verification',
       to: adminEmail,
+      idempotencyKey: `email_verify:${regId}`,
       payload: {
         recipientName: dto.admin_full_name.trim(),
         companyName: dto.company_name.trim(),
@@ -1119,6 +1120,7 @@ export class AuthService {
       template: 'employee_invitation',
       to: inviteeEmail,
       tenantId: inviter.tenantId,
+      idempotencyKey: `emp_invite:${tokenHash.slice(0, 24)}`,
       payload: {
         tenantName,
         roleName: role.name,

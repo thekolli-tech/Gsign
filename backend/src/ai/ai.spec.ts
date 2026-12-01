@@ -181,6 +181,7 @@ describe('AI Ecosystem & Smart Agreement Services', () => {
 
       const mockDb: any = {
         query: jest.fn(async (sql: string) => {
+          if (sql.includes('UPDATE ai_conversations')) return { rows: [{ id: 'conv-existing-1' }] };
           if (sql.includes('FROM tenant_knowledge_base')) return { rows: [] };
           if (sql.includes('FROM ai_messages')) {
             return {
@@ -230,6 +231,27 @@ describe('AI Ecosystem & Smart Agreement Services', () => {
       await expect(
         aiService.processChatMessage(tenantA, user, { message: 'Help', language: 'hi' }),
       ).rejects.toThrow(ServiceUnavailableException);
+    });
+
+    it('rejects cross-tenant conversationId access via executeWithTenantContext', async () => {
+      const executeWithTenantContext = jest.fn(async (_tid: string, fn: (c: any) => Promise<any>) =>
+        fn({
+          query: jest.fn(async (sql: string) => {
+            if (sql.includes('UPDATE ai_conversations')) return { rows: [] };
+            return { rows: [] };
+          }),
+        }),
+      );
+      const aiService = new AiService({ executeWithTenantContext } as any, {} as any);
+
+      await expect(
+        aiService.processChatMessage(tenantB, user, {
+          conversationId: 'conv-belonging-to-tenant-a',
+          message: 'Leak history',
+          language: 'en',
+        }),
+      ).rejects.toThrow('Conversation not found.');
+      expect(executeWithTenantContext).toHaveBeenCalledWith(tenantB, expect.any(Function));
     });
   });
 });

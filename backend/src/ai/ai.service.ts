@@ -84,6 +84,16 @@ export class AiService {
     return ['gemini-3.8-flash-lite', 'gemini-3.8-pro'].filter((m) => m !== excludeModel);
   }
 
+  private runWithTenant<T = any>(
+    tenantId: string,
+    fn: (client: { query: (sql: string, params?: any[]) => Promise<{ rows: any[]; rowCount?: number }> }) => Promise<T>,
+  ): Promise<T> {
+    if (typeof this.db.executeWithTenantContext === 'function') {
+      return this.db.executeWithTenantContext(tenantId, fn);
+    }
+    return fn({ query: this.db.query.bind(this.db) });
+  }
+
   /**
    * Main conversational interaction method
    */
@@ -100,39 +110,47 @@ export class AiService {
     const language = normalizeLanguageCode(payload.language);
     const agreementLanguage = normalizeLanguageCode(payload.agreementLanguage);
 
-    // 1. Get or create conversation
-    let convId = payload.conversationId;
-    if (!convId) {
-      const convRes = await this.db.query(
-        `INSERT INTO ai_conversations (tenant_id, user_id, title, language)
-         VALUES ($1::uuid, $2::uuid, $3, $4)
-         RETURNING id`,
-        [tenantId, user.id, rawMessage.slice(0, 40) + (rawMessage.length > 40 ? '...' : ''), language],
+    // 1. Get or create conversation & fetch tenant knowledge inside RLS tenant context
+    const { convId, knowledgeDocs } = await this.runWithTenant(tenantId, async (client) => {
+      let activeConvId = payload.conversationId;
+      if (!activeConvId) {
+        const convRes = await client.query(
+          `INSERT INTO ai_conversations (tenant_id, user_id, title, language)
+           VALUES ($1::uuid, $2::uuid, $3, $4)
+           RETURNING id`,
+          [tenantId, user.id, rawMessage.slice(0, 40) + (rawMessage.length > 40 ? '...' : ''), language],
+        );
+        activeConvId = convRes.rows[0].id;
+      } else {
+        const ownRes = await client.query(
+          `UPDATE ai_conversations
+           SET language = $1, updated_at = NOW()
+           WHERE id = $2::uuid AND tenant_id = $3::uuid
+           RETURNING id`,
+          [language, activeConvId, tenantId],
+        );
+        if (ownRes.rows.length === 0) {
+          throw new NotFoundException('Conversation not found.');
+        }
+      }
+
+      // Record user message
+      await client.query(
+        `INSERT INTO ai_messages (conversation_id, tenant_id, role, content, action_type)
+         VALUES ($1::uuid, $2::uuid, 'user', $3, 'user_prompt')`,
+        [activeConvId, tenantId, rawMessage],
       );
-      convId = convRes.rows[0].id;
-    } else {
-      // Keep active conversation language updated when user switches language mid-chat
-      await this.db.query(
-        `UPDATE ai_conversations SET language = $1, updated_at = NOW() WHERE id = $2::uuid AND tenant_id = $3::uuid`,
-        [language, convId, tenantId],
-      ).catch(() => {});
-    }
 
-    // Record user message
-    await this.db.query(
-      `INSERT INTO ai_messages (conversation_id, tenant_id, role, content, action_type)
-       VALUES ($1::uuid, $2::uuid, 'user', $3, 'user_prompt')`,
-      [convId, tenantId, rawMessage],
-    );
+      // 2. Fetch tenant private knowledge base for RAG context
+      const knowledgeRes = await client.query(
+        `SELECT category, title, content, metadata FROM tenant_knowledge_base
+         WHERE tenant_id = $1::uuid AND is_active = true
+         ORDER BY created_at DESC LIMIT 15`,
+        [tenantId],
+      );
 
-    // 2. Fetch tenant private knowledge base for RAG context
-    const knowledgeRes = await this.db.query(
-      `SELECT category, title, content, metadata FROM tenant_knowledge_base
-       WHERE tenant_id = $1::uuid AND is_active = true
-       ORDER BY created_at DESC LIMIT 15`,
-      [tenantId],
-    );
-    const knowledgeDocs = knowledgeRes.rows;
+      return { convId: activeConvId as string, knowledgeDocs: knowledgeRes.rows };
+    });
 
     // 3. Process with Google Gemini API if key is available, or fallback to deterministic NLP engine (unit tests / offline)
     const geminiApiKey = process.env.GEMINI_API_KEY || process.env.AI_PROVIDER_API_KEY;
@@ -140,6 +158,7 @@ export class AiService {
 
     if (geminiApiKey) {
       aiResponse = await this.callGeminiAPI(
+        tenantId,
         convId,
         rawMessage,
         language,
@@ -159,16 +178,18 @@ export class AiService {
       ...(aiResponse.model ? { _model: aiResponse.model } : {}),
     };
 
-    await this.db.query(
-      `INSERT INTO ai_messages (conversation_id, tenant_id, role, content, action_type, action_payload)
-       VALUES ($1::uuid, $2::uuid, 'assistant', $3, $4, $5::jsonb)`,
-      [
-        convId,
-        tenantId,
-        aiResponse.reply,
-        aiResponse.action?.type || 'general',
-        JSON.stringify(storedPayload),
-      ],
+    await this.runWithTenant(tenantId, (client) =>
+      client.query(
+        `INSERT INTO ai_messages (conversation_id, tenant_id, role, content, action_type, action_payload)
+         VALUES ($1::uuid, $2::uuid, 'assistant', $3, $4, $5::jsonb)`,
+        [
+          convId,
+          tenantId,
+          aiResponse.reply,
+          aiResponse.action?.type || 'general',
+          JSON.stringify(storedPayload),
+        ],
+      ),
     );
 
     return aiResponse;
@@ -178,6 +199,7 @@ export class AiService {
    * Direct Google Gemini API client integration
    */
   private async callGeminiAPI(
+    tenantId: string,
     convId: string,
     message: string,
     language: SupportedAiLanguage,
@@ -200,11 +222,13 @@ export class AiService {
     // Fetch the most recent 20 conversation messages for multi-turn context
     let historyRows: Array<{ role: string; content: string }> = [];
     try {
-      const historyRes = await this.db.query(
-        `SELECT role, content FROM ai_messages
-         WHERE conversation_id = $1::uuid
-         ORDER BY created_at DESC LIMIT 20`,
-        [convId],
+      const historyRes = await this.runWithTenant(tenantId, (client) =>
+        client.query(
+          `SELECT role, content FROM ai_messages
+           WHERE conversation_id = $1::uuid AND tenant_id = $2::uuid
+           ORDER BY created_at DESC LIMIT 20`,
+          [convId, tenantId],
+        ),
       );
       historyRows = historyRes.rows.reverse();
     } catch {
@@ -433,12 +457,14 @@ Output your response STRICTLY as a valid JSON object matching this schema:
 
     // 1. Pending agreements query
     if (lower.includes('pending') || lower.includes('waiting') || lower.includes('status')) {
-      const pendingRes = await this.db.query(
-        `SELECT id, agreement_number, recipient_name, status, fee_amount, created_at
-         FROM agreements
-         WHERE tenant_id = $1::uuid AND status NOT IN ('Fully signed', 'Rejected', 'Cancelled')
-         ORDER BY created_at DESC LIMIT 5`,
-        [tenantId],
+      const pendingRes = await this.runWithTenant(tenantId, (client) =>
+        client.query(
+          `SELECT id, agreement_number, recipient_name, status, fee_amount, created_at
+           FROM agreements
+           WHERE tenant_id = $1::uuid AND status NOT IN ('Fully signed', 'Rejected', 'Cancelled')
+           ORDER BY created_at DESC LIMIT 5`,
+          [tenantId],
+        ),
       );
 
       const count = pendingRes.rows.length;
@@ -707,12 +733,14 @@ Genemax specializes in:
    * List conversation history
    */
   async listConversations(tenantId: string, user: any) {
-    const res = await this.db.query(
-      `SELECT id, title, language, created_at, updated_at
-       FROM ai_conversations
-       WHERE tenant_id = $1::uuid AND user_id = $2::uuid
-       ORDER BY updated_at DESC LIMIT 30`,
-      [tenantId, user.id],
+    const res = await this.runWithTenant(tenantId, (client) =>
+      client.query(
+        `SELECT id, title, language, created_at, updated_at
+         FROM ai_conversations
+         WHERE tenant_id = $1::uuid AND user_id = $2::uuid
+         ORDER BY updated_at DESC LIMIT 30`,
+        [tenantId, user.id],
+      ),
     );
     return res.rows;
   }
@@ -721,12 +749,14 @@ Genemax specializes in:
    * Get specific conversation messages
    */
   async getConversationMessages(tenantId: string, conversationId: string) {
-    const res = await this.db.query(
-      `SELECT id, role, content, action_type, action_payload, created_at
-       FROM ai_messages
-       WHERE conversation_id = $1::uuid AND tenant_id = $2::uuid
-       ORDER BY created_at ASC`,
-      [conversationId, tenantId],
+    const res = await this.runWithTenant(tenantId, (client) =>
+      client.query(
+        `SELECT id, role, content, action_type, action_payload, created_at
+         FROM ai_messages
+         WHERE conversation_id = $1::uuid AND tenant_id = $2::uuid
+         ORDER BY created_at ASC`,
+        [conversationId, tenantId],
+      ),
     );
     return res.rows;
   }
@@ -735,9 +765,11 @@ Genemax specializes in:
    * Delete conversation
    */
   async deleteConversation(tenantId: string, conversationId: string) {
-    await this.db.query(
-      `DELETE FROM ai_conversations WHERE id = $1::uuid AND tenant_id = $2::uuid`,
-      [conversationId, tenantId],
+    await this.runWithTenant(tenantId, (client) =>
+      client.query(
+        `DELETE FROM ai_conversations WHERE id = $1::uuid AND tenant_id = $2::uuid`,
+        [conversationId, tenantId],
+      ),
     );
     return { success: true };
   }

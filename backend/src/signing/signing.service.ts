@@ -8,6 +8,7 @@ import {
   Logger,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
@@ -321,11 +322,13 @@ export class SigningService {
       };
     });
 
+    const emailDelivery = [];
     for (const r of result.recipients) {
-      await this.getEmailService().sendNotification({
+      const delivery = await this.getEmailService().sendNotification({
         template: 'agreement_sent',
         to: r.email,
         tenantId,
+        idempotencyKey: `agreement_invite:${result.agreement_number}:${r.id}:${String(r.token_expires_at || '')}`,
         payload: {
           recipientName: r.name,
           agreementTitle: result.agreement_title,
@@ -335,9 +338,20 @@ export class SigningService {
         },
         safeMetadata: { agreement_number: result.agreement_number },
       });
+      emailDelivery.push({
+        recipient_email: r.email,
+        outbox_id: delivery.outboxId,
+        delivered: delivery.delivered,
+        status: delivery.deliveryStatus,
+        retryable: delivery.retryable,
+        error_code: delivery.errorCode,
+      });
     }
 
-    return result;
+    return {
+      ...result,
+      email_delivery: emailDelivery,
+    };
   }
 
   async listRequestsForAgreement(tenantId: string, agreementId: string) {
@@ -589,9 +603,10 @@ export class SigningService {
 
     await this.redis.setex(cooldownKey, 60, '1');
 
-    await this.getEmailService().sendNotification({
+    const delivery = await this.getEmailService().sendNotification({
       template: 'signing_otp',
       to: recipientInfo.email,
+      tenantId: ctx.tenantId,
       payload: {
         recipientName: recipientInfo.name,
         agreementTitle: recipientInfo.agreementTitle,
@@ -601,9 +616,23 @@ export class SigningService {
       safeMetadata: { agreement_number: recipientInfo.agreementNumber },
     });
 
+    if (delivery.deliveryStatus === 'failed') {
+      await this.redis.del(cooldownKey).catch(() => {});
+      throw new ServiceUnavailableException(
+        'Unable to deliver verification OTP email right now. Please try again.',
+      );
+    }
+
     return {
-      message: 'Verification OTP sent to your registered email address.',
+      message: delivery.delivered
+        ? 'Verification OTP sent to your registered email address.'
+        : 'Verification OTP generated (email delivery disabled in non-production).',
       expires_in_seconds: 600,
+      email_delivery: {
+        sent: delivery.delivered,
+        status: delivery.deliveryStatus,
+        error: delivery.errorCode,
+      },
     };
   }
 
@@ -1336,6 +1365,7 @@ export class SigningService {
           template: result.agreement_status === 'Partially signed' ? 'agreement_signed' : 'agreement_completed',
           to: result.recipient_email,
           tenantId: ctx.tenantId,
+          idempotencyKey: `agreement_status:${ctx.agreementId}:${result.agreement_status}:${ctx.signingRequestId}`,
           payload:
             result.agreement_status === 'Partially signed'
               ? {

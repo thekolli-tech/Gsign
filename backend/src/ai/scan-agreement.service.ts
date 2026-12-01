@@ -20,6 +20,16 @@ export interface ExtractedAgreementField {
 export class ScanAgreementService {
   constructor(private readonly db: DatabaseService) {}
 
+  private runWithTenant<T = any>(
+    tenantId: string,
+    fn: (client: { query: (sql: string, params?: any[]) => Promise<{ rows: any[]; rowCount?: number }> }) => Promise<T>,
+  ): Promise<T> {
+    if (typeof this.db.executeWithTenantContext === 'function') {
+      return this.db.executeWithTenantContext(tenantId, fn);
+    }
+    return fn({ query: this.db.query.bind(this.db) });
+  }
+
   async processScannedDocument(tenantId: string, user: any, dto: ScanDocumentDto) {
     if (!dto.fileName?.trim()) {
       throw new BadRequestException('File name is required.');
@@ -158,18 +168,20 @@ Output strictly valid JSON with this schema:
               },
             };
 
-            const dbRes = await this.db.query(
-              `INSERT INTO scanned_documents (tenant_id, user_id, file_name, document_type, extracted_fields, raw_text, status)
-               VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb, $6, 'reviewed')
-               RETURNING id, file_name, document_type, extracted_fields, raw_text, status, created_at`,
-              [
-                tenantId,
-                user.id,
-                dto.fileName.trim(),
-                actualType,
-                JSON.stringify(fields),
-                actualText,
-              ],
+            const dbRes = await this.runWithTenant(tenantId, (client) =>
+              client.query(
+                `INSERT INTO scanned_documents (tenant_id, user_id, file_name, document_type, extracted_fields, raw_text, status)
+                 VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb, $6, 'reviewed')
+                 RETURNING id, file_name, document_type, extracted_fields, raw_text, status, created_at`,
+                [
+                  tenantId,
+                  user.id,
+                  dto.fileName.trim(),
+                  actualType,
+                  JSON.stringify(fields),
+                  actualText,
+                ],
+              ),
             );
             return dbRes.rows[0];
           }
@@ -226,30 +238,34 @@ Output strictly valid JSON with this schema:
       },
     };
 
-    const res = await this.db.query(
-      `INSERT INTO scanned_documents (tenant_id, user_id, file_name, document_type, extracted_fields, raw_text, status)
-       VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb, $6, 'reviewed')
-       RETURNING id, file_name, document_type, extracted_fields, raw_text, status, created_at`,
-      [
-        tenantId,
-        user.id,
-        dto.fileName.trim(),
-        detectedType,
-        JSON.stringify(extractedFields),
-        text,
-      ],
+    const res = await this.runWithTenant(tenantId, (client) =>
+      client.query(
+        `INSERT INTO scanned_documents (tenant_id, user_id, file_name, document_type, extracted_fields, raw_text, status)
+         VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb, $6, 'reviewed')
+         RETURNING id, file_name, document_type, extracted_fields, raw_text, status, created_at`,
+        [
+          tenantId,
+          user.id,
+          dto.fileName.trim(),
+          detectedType,
+          JSON.stringify(extractedFields),
+          text,
+        ],
+      ),
     );
 
     return res.rows[0];
   }
 
   async listScannedDocuments(tenantId: string) {
-    const res = await this.db.query(
-      `SELECT id, file_name, document_type, extracted_fields, status, draft_agreement_id, created_at
-       FROM scanned_documents
-       WHERE tenant_id = $1::uuid
-       ORDER BY created_at DESC LIMIT 20`,
-      [tenantId],
+    const res = await this.runWithTenant(tenantId, (client) =>
+      client.query(
+        `SELECT id, file_name, document_type, extracted_fields, status, draft_agreement_id, created_at
+         FROM scanned_documents
+         WHERE tenant_id = $1::uuid
+         ORDER BY created_at DESC LIMIT 20`,
+        [tenantId],
+      ),
     );
     return res.rows;
   }
