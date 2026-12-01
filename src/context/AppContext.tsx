@@ -23,6 +23,8 @@ export type ActiveView =
   | 'team_roles' 
   | 'branding_domain' 
   | 'webhooks'
+  | 'interview_forms'
+  | 'public_interview_form'
   | 'subscription' 
   | 'ai_assistant'
   | 'ai_trainer'
@@ -154,6 +156,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeView, setActiveViewState] = useState<ActiveView>(() => {
     try {
       const path = window.location.pathname.toLowerCase();
+      if (path.startsWith('/apply/')) return 'public_interview_form';
       if (path === '/signin' || path === '/login') return 'signin';
       if (path === '/register') return 'register_company';
       if (path === '/pricing') return 'pricing';

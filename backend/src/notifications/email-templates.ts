@@ -10,7 +10,9 @@ export type NotificationTemplateKey =
   | 'company_registration_ack'
   | 'contact_sales_ack'
   | 'signing_otp'
-  | 'pending_work_reminder';
+  | 'pending_work_reminder'
+  | 'interview_submission_received'
+  | 'interview_candidate_confirmation';
 
 export type NotificationPayloadMap = {
   email_verification: {
@@ -46,6 +48,25 @@ export type NotificationPayloadMap = {
     nextAction: string;
     actionUrl: string;
     preferenceNote?: string;
+  };
+  interview_submission_received: {
+    companyName: string;
+    formTitle: string;
+    candidateName: string;
+    candidateEmail?: string;
+    candidatePhone?: string;
+    positionApplied?: string;
+    submissionReference: string;
+    answers: Array<{ label: string; value: string }>;
+    dashboardUrl: string;
+    resumeFileName?: string;
+  };
+  interview_candidate_confirmation: {
+    companyName: string;
+    formTitle: string;
+    candidateName: string;
+    positionApplied?: string;
+    submissionReference: string;
   };
 };
 
@@ -287,6 +308,57 @@ export function renderEmailTemplate<K extends NotificationTemplateKey>(
            <p style="font-size:12px;color:#64748b;">${escapeHtml(prefNote)}</p>`,
         ),
         text: `${p.subjectLine}\nCompany: ${p.companyName}\nReference: ${p.taskReference}\nTask: ${p.taskDescription}\nPending: ${p.pendingDuration}\nNext Action: ${p.nextAction}\nOpen: ${p.actionUrl}\n\n${prefNote}`,
+      };
+    }
+
+    case 'interview_submission_received': {
+      const p = data as NotificationPayloadMap['interview_submission_received'];
+      const subject = `New Candidate Application: ${p.candidateName} (${p.formTitle})`;
+      const answerRows = (p.answers || [])
+        .map(
+          (a) =>
+            `<tr><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;width:180px;vertical-align:top;">${escapeHtml(a.label)}</td><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;">${escapeHtml(a.value || '—')}</td></tr>`,
+        )
+        .join('');
+      const resumeLine = p.resumeFileName
+        ? `<tr><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;">Resume</td><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;">${escapeHtml(p.resumeFileName)} (Download securely in GSIGN Dashboard)</td></tr>`
+        : '';
+      return {
+        subject,
+        html: wrapLayout(
+          `New Candidate Submission · ${p.companyName}`,
+          `<p>A candidate has submitted an application for <strong>${escapeHtml(p.formTitle)}</strong>.</p>
+           <table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;">
+             <tr><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;width:180px;">Submission Ref</td><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;">${escapeHtml(p.submissionReference)}</td></tr>
+             <tr><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;">Candidate Name</td><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;">${escapeHtml(p.candidateName)}</td></tr>
+             ${p.candidateEmail ? `<tr><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;">Email</td><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${escapeHtml(p.candidateEmail)}</td></tr>` : ''}
+             ${p.candidatePhone ? `<tr><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;">Phone</td><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${escapeHtml(p.candidatePhone)}</td></tr>` : ''}
+             ${p.positionApplied ? `<tr><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;">Position Applied</td><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${escapeHtml(p.positionApplied)}</td></tr>` : ''}
+             ${resumeLine}
+             ${answerRows}
+           </table>
+           <p style="margin:20px 0;"><a href="${escapeHtml(p.dashboardUrl)}" style="display:inline-block;padding:10px 20px;background:#0284c7;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">View Submission in GSIGN</a></p>`,
+        ),
+        text: `${subject}\nRef: ${p.submissionReference}\nCandidate: ${p.candidateName}\nEmail: ${p.candidateEmail || '-'}\nPhone: ${p.candidatePhone || '-'}\nPosition: ${p.positionApplied || '-'}\nView in GSIGN: ${p.dashboardUrl}`,
+      };
+    }
+
+    case 'interview_candidate_confirmation': {
+      const p = data as NotificationPayloadMap['interview_candidate_confirmation'];
+      const subject = `Application Received: ${p.formTitle} — ${p.companyName}`;
+      return {
+        subject,
+        html: wrapLayout(
+          `Application Confirmation · ${p.companyName}`,
+          `<p>Hello ${escapeHtml(p.candidateName)},</p>
+           <p>Thank you for applying to <strong>${escapeHtml(p.companyName)}</strong> for <strong>${escapeHtml(p.formTitle)}</strong>.</p>
+           <div style="margin:16px 0;padding:12px 16px;background:#f1f5f9;border-radius:8px;font-size:13px;">
+             <div><strong>Submission Reference:</strong> ${escapeHtml(p.submissionReference)}</div>
+             ${p.positionApplied ? `<div style="margin-top:4px;"><strong>Position:</strong> ${escapeHtml(p.positionApplied)}</div>` : ''}
+           </div>
+           <p style="font-size:12px;color:#64748b;">The hiring team will review your submission and contact you if your profile matches their requirements.</p>`,
+        ),
+        text: `Hello ${p.candidateName}, your application for ${p.formTitle} at ${p.companyName} has been received. Reference: ${p.submissionReference}.`,
       };
     }
   }

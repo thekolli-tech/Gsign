@@ -19,6 +19,8 @@ const ReportsAnalyticsView = React.lazy(() => import('./components/views/Reports
 const TeamRolesView = React.lazy(() => import('./components/views/TeamRolesView').then(m => ({ default: m.TeamRolesView })));
 const BrandingDomainView = React.lazy(() => import('./components/views/BrandingDomainView').then(m => ({ default: m.BrandingDomainView })));
 const WebhooksView = React.lazy(() => import('./components/views/WebhooksView').then(m => ({ default: m.WebhooksView })));
+const InterviewFormsView = React.lazy(() => import('./components/views/InterviewFormsView').then(m => ({ default: m.InterviewFormsView })));
+const PublicInterviewFormView = React.lazy(() => import('./components/views/PublicInterviewFormView').then(m => ({ default: m.PublicInterviewFormView })));
 const SubscriptionView = React.lazy(() => import('./components/views/SubscriptionView').then(m => ({ default: m.SubscriptionView })));
 const SuperAdminTenantsView = React.lazy(() => import('./components/views/SuperAdminTenantsView').then(m => ({ default: m.SuperAdminTenantsView })));
 const SuperAdminPricingView = React.lazy(() => import('./components/views/SuperAdminPricingView').then(m => ({ default: m.SuperAdminPricingView })));
@@ -94,6 +96,8 @@ const AppContent: React.FC = () => {
         return <SubscriptionView />;
       case 'ai_assistant':
         return <AIAssistantView />;
+      case 'interview_forms':
+        return <InterviewFormsView />;
       case 'ai_trainer':
         return <AITrainerView />;
       case 'scan_to_agreement':
@@ -132,6 +136,8 @@ const AppContent: React.FC = () => {
         return <LegalView mode="privacy" />;
       case 'terms_conditions':
         return <LegalView mode="terms" />;
+      case 'public_interview_form':
+        return <PublicInterviewFormView />;
       default:
         return isRootAdmin ? <SuperAdminTenantsView /> : <DashboardView />;
     }
@@ -146,6 +152,7 @@ const AppContent: React.FC = () => {
     'accept_invite',
     'privacy_policy',
     'terms_conditions',
+    'public_interview_form',
   ].includes(activeView);
 
   if (isStandaloneView) {

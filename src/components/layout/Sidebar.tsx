@@ -26,7 +26,8 @@ import {
   GraduationCap,
   PanelLeftClose,
   PanelLeftOpen,
-  Webhook
+  Webhook,
+  QrCode
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import gsignLogo from '../../assets/gsign_logo.png';
@@ -74,6 +75,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     { id: 'team_roles', label: 'Team & Roles', icon: <Users size={17} />, onClick: () => setActiveView('team_roles') },
     { id: 'branding_domain', label: 'Branding & Domain', icon: <Palette size={17} />, onClick: () => setActiveView('branding_domain') },
     { id: 'webhooks', label: 'Webhooks', icon: <Webhook size={17} />, onClick: () => setActiveView('webhooks') },
+    { id: 'interview_forms', label: 'Interview Forms', icon: <QrCode size={17} />, onClick: () => setActiveView('interview_forms') },
     { id: 'subscription', label: 'Subscription', icon: <CreditCard size={17} />, onClick: () => setActiveView('subscription') },
   ];
 

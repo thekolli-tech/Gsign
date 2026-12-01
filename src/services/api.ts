@@ -1659,4 +1659,163 @@ export const api = {
     if (!res.ok) throw new Error(data.message || 'Failed to load document credit analytics.');
     return data;
   },
+
+  // 13. QR-Based Public Interview Forms & Candidate Submissions
+  async getInterviewForms() {
+    const res = await fetch(`${API_BASE}/interview-forms/forms`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load interview forms.');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async createInterviewForm(payload: Record<string, any>) {
+    const res = await fetch(`${API_BASE}/interview-forms/forms`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to create interview form.');
+    return data;
+  },
+
+  async updateInterviewForm(formId: string, payload: Record<string, any>) {
+    const res = await fetch(`${API_BASE}/interview-forms/forms/${encodeURIComponent(formId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update interview form.');
+    return data;
+  },
+
+  async regenerateInterviewFormToken(formId: string) {
+    const res = await fetch(
+      `${API_BASE}/interview-forms/forms/${encodeURIComponent(formId)}/regenerate-token`,
+      { method: 'POST', credentials: 'include' },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to regenerate QR link.');
+    return data;
+  },
+
+  async deleteInterviewForm(formId: string) {
+    const res = await fetch(`${API_BASE}/interview-forms/forms/${encodeURIComponent(formId)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to delete interview form.');
+    return data;
+  },
+
+  async getInterviewSubmissions(filters?: {
+    formId?: string;
+    status?: string;
+    search?: string;
+    fromDate?: string;
+    toDate?: string;
+  }) {
+    const qs = new URLSearchParams();
+    if (filters?.formId) qs.set('formId', filters.formId);
+    if (filters?.status && filters.status !== 'All') qs.set('status', filters.status);
+    if (filters?.search) qs.set('search', filters.search);
+    if (filters?.fromDate) qs.set('fromDate', filters.fromDate);
+    if (filters?.toDate) qs.set('toDate', filters.toDate);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${API_BASE}/interview-forms/submissions${suffix}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load candidate submissions.');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async updateInterviewSubmission(
+    submissionId: string,
+    payload: { status?: string; internal_notes?: string },
+  ) {
+    const res = await fetch(
+      `${API_BASE}/interview-forms/submissions/${encodeURIComponent(submissionId)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update submission.');
+    return data;
+  },
+
+  async deleteInterviewSubmission(submissionId: string) {
+    const res = await fetch(
+      `${API_BASE}/interview-forms/submissions/${encodeURIComponent(submissionId)}`,
+      { method: 'DELETE', credentials: 'include' },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to delete submission.');
+    return data;
+  },
+
+  async downloadInterviewResume(submissionId: string, fallbackName = 'resume.pdf') {
+    const res = await fetch(
+      `${API_BASE}/interview-forms/submissions/${encodeURIComponent(submissionId)}/resume`,
+      { credentials: 'include' },
+    );
+    if (!res.ok) {
+      const data = await parseJsonSafe(res);
+      throw new Error(data.message || 'Failed to download resume.');
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fallbackName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  getInterviewSubmissionsCsvUrl(filters?: {
+    formId?: string;
+    status?: string;
+    search?: string;
+    fromDate?: string;
+    toDate?: string;
+  }) {
+    const qs = new URLSearchParams();
+    if (filters?.formId) qs.set('formId', filters.formId);
+    if (filters?.status && filters.status !== 'All') qs.set('status', filters.status);
+    if (filters?.search) qs.set('search', filters.search);
+    if (filters?.fromDate) qs.set('fromDate', filters.fromDate);
+    if (filters?.toDate) qs.set('toDate', filters.toDate);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return `${API_BASE}/interview-forms/submissions/export/csv${suffix}`;
+  },
+
+  async getPublicInterviewForm(token: string) {
+    const res = await fetch(`${API_BASE}/interview-forms/public/${encodeURIComponent(token)}`);
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Interview form is unavailable.');
+    return data;
+  },
+
+  async submitPublicInterviewForm(token: string, formData: FormData) {
+    const res = await fetch(
+      `${API_BASE}/interview-forms/public/${encodeURIComponent(token)}/submit`,
+      {
+        method: 'POST',
+        body: formData,
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to submit application.');
+    return data;
+  },
 };
