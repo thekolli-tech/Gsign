@@ -5,7 +5,6 @@ import {
   MicOff,
   Sparkles,
   FileText,
-  Clock,
   CheckCircle2,
   AlertTriangle,
   Globe,
@@ -15,7 +14,10 @@ import {
   Square,
   History,
   RotateCcw,
-  X,
+  ChevronDown,
+  ChevronRight,
+  Check,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
@@ -255,7 +257,8 @@ export const AIAssistantView: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState<string | undefined>();
   const [conversations, setConversations] = useState<any[]>([]);
-  const [showHistory, setShowHistory] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [openSubmenu, setOpenSubmenu] = useState<'ui' | 'ai' | 'document' | 'history' | null>(null);
   const [confirmClearId, setConfirmClearId] = useState<string | null>(null);
   const [dynamicPrompts, setDynamicPrompts] = useState<string[]>([
     'Create an employee agreement',
@@ -277,6 +280,7 @@ export const AIAssistantView: React.FC = () => {
   const abortControllerRef = useRef<AbortController | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   // Speech Recognition (AI Voice Assistant)
   const [isListening, setIsListening] = useState(false);
@@ -301,6 +305,29 @@ export const AIAssistantView: React.FC = () => {
   useEffect(() => {
     void loadConversations();
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) {
+      setOpenSubmenu(null);
+      return;
+    }
+    const handlePointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [menuOpen]);
 
   // Auto-resize textarea height cleanly
   useEffect(() => {
@@ -337,7 +364,8 @@ export const AIAssistantView: React.FC = () => {
           })),
         );
       }
-      setShowHistory(false);
+      setMenuOpen(false);
+      setOpenSubmenu(null);
     } catch (err: any) {
       addToast('History Error', err.message || 'Failed to load conversation.', 'error');
     } finally {
@@ -613,171 +641,220 @@ export const AIAssistantView: React.FC = () => {
           </div>
         </div>
 
-        {/* 3 Independent Language Selectors + History + New Chat */}
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {/* UI Language */}
-          <div
-            title={t('interface_lang', interfaceLang)}
-            className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700"
-          >
-            <span className="text-slate-500 text-[11px]">UI:</span>
-            <select
-              aria-label="Interface Language"
-              value={interfaceLang}
-              onChange={(e) => setInterfaceLang(normalizeAiLanguage(e.target.value))}
-              className="bg-transparent text-slate-800 dark:text-slate-100 font-medium outline-none cursor-pointer text-xs"
-            >
-              {SUPPORTED_LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code} className="dark:bg-slate-800">
-                  {l.nativeName}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* AI Conversation Language */}
-          <div
-            title={t('ai_lang', interfaceLang)}
-            className="flex items-center gap-1.5 bg-brand-50/60 dark:bg-brand-950/40 px-2.5 py-1.5 rounded-lg border border-brand-200 dark:border-brand-800"
-          >
-            <Globe size={13} className="text-brand-600 dark:text-brand-400" />
-            <span className="text-brand-700 dark:text-brand-300 text-[11px] font-medium">AI:</span>
-            <select
-              aria-label="AI Conversation Language"
-              value={aiLang}
-              onChange={(e) => {
-                const next = normalizeAiLanguage(e.target.value);
-                setAiLang(next);
-                aiLangRef.current = next;
-              }}
-              className="bg-transparent text-slate-900 dark:text-slate-100 font-semibold outline-none cursor-pointer text-xs"
-            >
-              {SUPPORTED_LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code} className="dark:bg-slate-800">
-                  {l.nativeName} ({l.name})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Agreement Document Language */}
-          <div
-            title={t('agreement_lang', interfaceLang)}
-            className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700"
-          >
-            <FileText size={13} className="text-purple-600 dark:text-purple-400" />
-            <span className="text-slate-500 text-[11px]">Document:</span>
-            <select
-              aria-label="Agreement Document Language"
-              value={agreementLang}
-              onChange={(e) => {
-                const next = normalizeAiLanguage(e.target.value);
-                setAgreementLang(next);
-                agreementLangRef.current = next;
-              }}
-              className="bg-transparent text-slate-800 dark:text-slate-100 font-medium outline-none cursor-pointer text-xs"
-            >
-              {SUPPORTED_LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code} className="dark:bg-slate-800">
-                  {l.nativeName}
-                </option>
-              ))}
-            </select>
-          </div>
-
+        {/* Unified Options Dropdown with Sub-dropdowns */}
+        <div className="relative" ref={menuRef}>
           <button
             type="button"
-            onClick={() => setShowHistory((v) => !v)}
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border font-medium transition-colors cursor-pointer ${
-              showHistory
-                ? 'bg-brand-50 dark:bg-brand-950/50 border-brand-300 text-brand-700 dark:text-brand-300'
-                : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
-            }`}
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-slate-800 dark:text-slate-100 text-xs font-medium transition-colors cursor-pointer"
           >
-            <History size={13} />
-            <span>History ({conversations.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={startNewConversation}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium transition-colors cursor-pointer"
-          >
-            <Plus size={13} />
-            <span>New Chat</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Collapsible Conversation History Panel */}
-      {showHistory && (
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <Clock size={13} className="text-brand-600" />
-              Recent Conversations
+            <SlidersHorizontal size={13} className="text-brand-600 dark:text-brand-400" />
+            <span>Assistant Menu</span>
+            <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 text-[10px] font-semibold">
+              <Globe size={10} />
+              {currentAiLangObj?.nativeName || 'English'}
             </span>
-            <button
-              type="button"
-              onClick={() => setShowHistory(false)}
-              className="text-slate-400 hover:text-slate-600 cursor-pointer"
+            <ChevronDown
+              size={13}
+              className={`text-slate-500 transition-transform ${menuOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {menuOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 mt-2 w-72 sm:w-80 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg py-1.5 z-40 text-xs"
             >
-              <X size={14} />
-            </button>
-          </div>
-          {conversations.length === 0 ? (
-            <p className="text-xs text-slate-400">No saved conversations yet.</p>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-44 overflow-y-auto">
-              {conversations.map((c) => (
-                <div
-                  key={c.id}
-                  className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border text-xs ${
-                    conversationId === c.id
-                      ? 'bg-brand-50/70 dark:bg-brand-950/30 border-brand-300 dark:border-brand-700'
-                      : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => void handleSelectConversation(c.id)}
-                    className="flex-1 text-left truncate font-medium text-slate-800 dark:text-slate-200 hover:text-brand-600 cursor-pointer"
-                  >
-                    {c.title || 'Untitled Chat'}
-                  </button>
-                  {confirmClearId === c.id ? (
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteConversation(c.id)}
-                        className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-semibold cursor-pointer"
-                      >
-                        Confirm
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmClearId(null)}
-                        className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px] cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
+              {/* New Chat Action */}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  startNewConversation();
+                  setMenuOpen(false);
+                  setOpenSubmenu(null);
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 text-left text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/70 font-medium transition-colors cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <Plus size={14} className="text-brand-600 dark:text-brand-400" />
+                  <span>New Chat</span>
+                </span>
+              </button>
+
+              <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+              {/* Sub-dropdowns for UI, AI, and Document Languages */}
+              {(
+                [
+                  {
+                    id: 'ui' as const,
+                    label: 'UI Language',
+                    value: interfaceLang,
+                    icon: <SlidersHorizontal size={13} className="text-slate-500" />,
+                    onSelect: (code: SupportedLanguage) => setInterfaceLang(code),
+                  },
+                  {
+                    id: 'ai' as const,
+                    label: 'AI Conversation',
+                    value: aiLang,
+                    icon: <Globe size={13} className="text-brand-600 dark:text-brand-400" />,
+                    onSelect: (code: SupportedLanguage) => {
+                      setAiLang(code);
+                      aiLangRef.current = code;
+                    },
+                  },
+                  {
+                    id: 'document' as const,
+                    label: 'Document Language',
+                    value: agreementLang,
+                    icon: <FileText size={13} className="text-purple-600 dark:text-purple-400" />,
+                    onSelect: (code: SupportedLanguage) => {
+                      setAgreementLang(code);
+                      agreementLangRef.current = code;
+                    },
+                  },
+                ] as const
+              ).map((group) => {
+                const isOpen = openSubmenu === group.id;
+                const activeLang = SUPPORTED_LANGUAGES.find((l) => l.code === group.value);
+                return (
+                  <div key={group.id}>
                     <button
                       type="button"
-                      onClick={() => setConfirmClearId(c.id)}
-                      title="Delete conversation"
-                      className="text-slate-400 hover:text-rose-600 shrink-0 cursor-pointer"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenSubmenu(isOpen ? null : group.id)}
+                      className="w-full flex items-center justify-between px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
                     >
-                      <Trash2 size={12} />
+                      <span className="flex items-center gap-2 font-medium">
+                        {group.icon}
+                        <span>{group.label}</span>
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>{activeLang?.nativeName}</span>
+                        <ChevronRight
+                          size={13}
+                          className={`transition-transform ${isOpen ? 'rotate-90' : ''}`}
+                        />
+                      </span>
                     </button>
-                  )}
-                </div>
-              ))}
+
+                    {isOpen && (
+                      <div className="bg-slate-50/80 dark:bg-slate-800/40 border-y border-slate-100 dark:border-slate-800 py-1">
+                        {SUPPORTED_LANGUAGES.map((l) => {
+                          const selected = group.value === l.code;
+                          return (
+                            <button
+                              key={l.code}
+                              type="button"
+                              onClick={() => {
+                                group.onSelect(normalizeAiLanguage(l.code));
+                                setOpenSubmenu(null);
+                              }}
+                              className={`w-full flex items-center justify-between pl-8 pr-3 py-1.5 text-left transition-colors cursor-pointer ${
+                                selected
+                                  ? 'text-brand-700 dark:text-brand-300 font-semibold bg-brand-50/60 dark:bg-brand-950/30'
+                                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>
+                                {l.nativeName} <span className="text-[10px] text-slate-400">({l.name})</span>
+                              </span>
+                              {selected && <Check size={12} className="text-brand-600 dark:text-brand-400" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+              {/* Sub-dropdown for Conversation History */}
+              <div>
+                <button
+                  type="button"
+                  aria-expanded={openSubmenu === 'history'}
+                  onClick={() => setOpenSubmenu(openSubmenu === 'history' ? null : 'history')}
+                  className="w-full flex items-center justify-between px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 font-medium">
+                    <History size={13} className="text-brand-600 dark:text-brand-400" />
+                    <span>History</span>
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-semibold">
+                      {conversations.length}
+                    </span>
+                    <ChevronRight
+                      size={13}
+                      className={`transition-transform ${openSubmenu === 'history' ? 'rotate-90' : ''}`}
+                    />
+                  </span>
+                </button>
+
+                {openSubmenu === 'history' && (
+                  <div className="bg-slate-50/80 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 py-1.5 px-2 max-h-52 overflow-y-auto space-y-1">
+                    {conversations.length === 0 ? (
+                      <p className="px-2 py-1.5 text-[11px] text-slate-400">No saved conversations yet.</p>
+                    ) : (
+                      conversations.map((c) => (
+                        <div
+                          key={c.id}
+                          className={`flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border text-[11px] ${
+                            conversationId === c.id
+                              ? 'bg-brand-50/70 dark:bg-brand-950/30 border-brand-300 dark:border-brand-700'
+                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => void handleSelectConversation(c.id)}
+                            className="flex-1 text-left truncate font-medium text-slate-800 dark:text-slate-200 hover:text-brand-600 cursor-pointer"
+                          >
+                            {c.title || 'Untitled Chat'}
+                          </button>
+                          {confirmClearId === c.id ? (
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteConversation(c.id)}
+                                className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-semibold cursor-pointer"
+                              >
+                                Confirm
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmClearId(null)}
+                                className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px] cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmClearId(c.id)}
+                              title="Delete conversation"
+                              className="text-slate-400 hover:text-rose-600 shrink-0 cursor-pointer"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
-      )}
+      </div>
 
       {/* Human Approval Developer Rule Notice */}
       <div className="px-4 py-2.5 rounded-lg bg-brand-50/70 dark:bg-brand-950/30 border border-brand-100 dark:border-brand-900/60 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-800 dark:text-brand-300">
