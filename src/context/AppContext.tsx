@@ -389,6 +389,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Restore active session on page refresh (or open invitation/verification if ?invite_token= or ?verify_token= is present)
   useEffect(() => {
     let mounted = true;
+    if (window.location.pathname.toLowerCase().startsWith('/apply/')) {
+      setActiveViewState('public_interview_form');
+      setAuthLoading(false);
+      return () => {
+        mounted = false;
+      };
+    }
     const params = new URLSearchParams(window.location.search);
     const verifyToken = params.get('verify_token');
     if (verifyToken) {

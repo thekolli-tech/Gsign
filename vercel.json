@@ -16,6 +16,10 @@
       "destination": { "service": "backend" }
     },
     {
+      "source": "/((?!api/|assets/|.*\\..*).*)",
+      "destination": "/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": { "service": "app" }
     }
