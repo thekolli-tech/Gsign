@@ -8,7 +8,8 @@ import {
   FileCheck2,
   LogOut,
   Menu,
-  Sparkles
+  Sparkles,
+  User
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -46,7 +47,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    const [showProfileMenu, setShowProfileMenu] = useState(false);
+
+  return () => window.removeEventListener('keydown', handleKeyDown);
   }, [toggleTheme]);
 
   const filtered = searchQuery.trim()
@@ -103,6 +106,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
 
   const titleInfo = getTitle();
   const firstName = currentUser?.fullName?.split(' ')[0] || 'there';
+
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
 
   return (
     <header className="w-full py-2 px-1 sm:px-2 flex flex-wrap items-center justify-between gap-3 transition-colors duration-200">
@@ -245,20 +250,55 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
           </button>
         )}
 
-        {/* Sign Out Button */}
-        <button
-          type="button"
-          onClick={async () => {
-            await logout();
-            addToast('Signed Out', 'Your session has been ended.', 'info');
-          }}
-          title="Sign out"
-          aria-label="Sign out"
-          className="flex items-center justify-center p-2 sm:px-3 sm:py-2 rounded-full text-xs font-medium glass-btn-secondary hover:!text-rose-600 dark:hover:!text-rose-400"
-        >
-          <LogOut size={14} />
-          <span className="hidden sm:inline">Sign out</span>
-        </button>
+        {/* Profile Menu Button */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setShowProfileMenu((p) => !p)}
+            title="Profile & Account"
+            aria-label="Profile & Account"
+            className="flex items-center justify-center w-9 h-9 rounded-full glass-btn-secondary"
+          >
+            <User size={15} />
+          </button>
+
+          {showProfileMenu && (
+            <div className="absolute right-0 mt-2 w-56 rounded-2xl glass-panel-elevated border border-slate-200/80 dark:border-slate-700/70 shadow-lg p-2 z-50 text-xs space-y-1">
+              <div className="px-2.5 py-2 border-b border-slate-100 dark:border-slate-800">
+                <div className="font-semibold text-slate-900 dark:text-white truncate">
+                  {currentUser?.fullName || 'Workspace User'}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  {currentUser?.email || ''}
+                </div>
+              </div>
+              {!isRootAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowProfileMenu(false);
+                    setActiveView('team_roles');
+                  }}
+                  className="w-full text-left px-2.5 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 font-medium"
+                >
+                  Profile & Passkeys
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={async () => {
+                  setShowProfileMenu(false);
+                  await logout();
+                  addToast('Signed Out', 'Your session has been ended.', 'info');
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium"
+              >
+                <LogOut size={13} />
+                <span>Sign out</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

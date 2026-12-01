@@ -16,7 +16,6 @@ import {
   ToggleLeft,
   Inbox,
   ShieldCheck,
-  ExternalLink,
   LogOut,
   X,
   Sparkles,
@@ -27,7 +26,9 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Webhook,
-  QrCode
+  QrCode,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import gsignLogo from '../../assets/gsign_logo.png';
@@ -39,6 +40,10 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => {
   const [collapsed, setCollapsed] = React.useState(false);
+  const [aiToolsOpen, setAiToolsOpen] = React.useState(() =>
+    ['ai_assistant', 'ai_trainer', 'scan_to_agreement', 'whatsapp_service', 'demo_agreement', 'academy'].includes(activeView),
+  );
+  const [profileMenuOpen, setProfileMenuOpen] = React.useState(false);
   const { 
     activeView, 
     setActiveView, 
@@ -142,9 +147,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
           isOpen ? 'translate-x-0' : '-translate-x-[115%] lg:translate-x-0'
         }`}
       >
-      <div className="flex flex-col flex-1 overflow-y-auto">
+      <div className="flex flex-col flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         {/* Brand Header */}
-        <div className="px-5 py-5 flex items-center justify-between gap-2">
+        <div className="px-4 py-4 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => {
@@ -188,24 +193,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
           </div>
         </div>
 
-        {/* Quick Portal Switch */}
-        {!collapsed && (
-          <div className="px-3 pt-3">
-            <button
-              onClick={() => {
-                handleLaunchSignatoryDemo();
-                onClose?.();
-              }}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium glass-surface-subtle text-slate-700 dark:text-slate-200 hover:bg-white/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
-            >
-              <span>Signatory Portal Demo</span>
-              <ExternalLink size={12} className="text-slate-400 dark:text-slate-500" />
-            </button>
-          </div>
-        )}
-
         {/* Navigation Menu */}
-        <nav className="p-2.5 space-y-1 mt-1">
+        <nav className="p-2.5 space-y-0.5 mt-1">
           {items.map(item => {
             const isActive = activeView === item.id;
             return (
@@ -217,7 +206,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                   item.onClick?.();
                   onClose?.();
                 }}
-                className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3.5'} py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3.5'} py-2 rounded-xl text-xs font-medium transition-all cursor-pointer ${
                   isActive
                     ? 'glass-nav-active'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/55 dark:hover:bg-white/5'
@@ -244,48 +233,98 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
           })}
 
           {!isSuperAdmin && (
-            <>
-              {!collapsed && (
-                <div className="pt-3.5 pb-1 px-3">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    AI &amp; Smart Tools
+            <div className="pt-2">
+              {!collapsed ? (
+                <button
+                  type="button"
+                  onClick={() => setAiToolsOpen((o) => !o)}
+                  className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:bg-white/55 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <Sparkles size={13} className="text-indigo-500 dark:text-indigo-400" />
+                    <span>AI &amp; Smart Tools</span>
                   </span>
+                  {aiToolsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  title="AI & Smart Tools"
+                  onClick={() => setAiToolsOpen((o) => !o)}
+                  className="w-full flex justify-center px-2 py-2 rounded-xl text-indigo-500 hover:bg-white/55 dark:hover:bg-white/5"
+                >
+                  <Sparkles size={16} />
+                </button>
+              )}
+
+              {aiToolsOpen && (
+                <div className="mt-0.5 space-y-0.5">
+                  {aiNavItems.map(item => {
+                    const isActive = activeView === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        id={item.id}
+                        title={collapsed ? item.label : undefined}
+                        onClick={() => {
+                          item.onClick?.();
+                          onClose?.();
+                        }}
+                        className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3.5'} py-2 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                          isActive
+                            ? 'glass-nav-active'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/55 dark:hover:bg-white/5'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className={isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-indigo-500 dark:text-indigo-400'}>
+                            {item.icon}
+                          </span>
+                          {!collapsed && <span>{item.label}</span>}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
-              {aiNavItems.map(item => {
-                const isActive = activeView === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    id={item.id}
-                    title={collapsed ? item.label : undefined}
-                    onClick={() => {
-                      item.onClick?.();
-                      onClose?.();
-                    }}
-                    className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3.5'} py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
-                      isActive
-                        ? 'glass-nav-active'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/55 dark:hover:bg-white/5'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className={isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-indigo-500 dark:text-indigo-400'}>
-                        {item.icon}
-                      </span>
-                      {!collapsed && <span>{item.label}</span>}
-                    </div>
-                  </button>
-                );
-              })}
-            </>
+            </div>
           )}
         </nav>
       </div>
 
-      {/* User Footer */}
-      <div className="p-3 border-t border-slate-200/60 dark:border-white/10 transition-colors">
-        <div className={`flex items-center ${collapsed ? 'justify-center' : 'gap-2.5'} px-2.5 py-2 rounded-xl glass-surface-subtle`}>
+      {/* User Profile Footer */}
+      <div className="relative p-3 border-t border-slate-200/60 dark:border-white/10 transition-colors">
+        {profileMenuOpen && (
+          <div className="absolute bottom-full left-3 right-3 mb-2 p-2 rounded-2xl glass-panel-elevated border border-slate-200/80 dark:border-slate-700/70 shadow-lg space-y-1 z-50 text-xs">
+            <div className="px-2.5 py-1.5 border-b border-slate-100 dark:border-slate-800">
+              <div className="font-semibold text-slate-900 dark:text-white truncate">
+                {isPlatformOwner ? 'Genemax IT Solution' : (currentUser?.fullName || 'Workspace User')}
+              </div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                {currentUser?.email || (isPlatformOwner ? 'genemaxitsolution@gmail.com' : '')}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                setProfileMenuOpen(false);
+                await logout();
+                addToast('Signed Out', 'Your session has been ended.', 'info');
+              }}
+              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium cursor-pointer"
+            >
+              <LogOut size={13} />
+              <span>Sign out</span>
+            </button>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setProfileMenuOpen((o) => !o)}
+          title="Profile & Account"
+          className={`w-full text-left flex items-center ${collapsed ? 'justify-center' : 'gap-2.5'} px-2.5 py-2 rounded-xl glass-surface-subtle hover:bg-white/80 dark:hover:bg-slate-800/80 transition-colors cursor-pointer`}
+        >
           <div className="w-7 h-7 rounded-lg bg-gradient-to-b from-brand-500 to-brand-600 flex items-center justify-center text-white font-bold text-[10px] flex-shrink-0">
             {isPlatformOwner ? 'GM' : (currentUser?.fullName?.slice(0, 2).toUpperCase() || 'GS')}
           </div>
@@ -304,19 +343,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
               <ShieldCheck size={14} className="text-emerald-500 dark:text-emerald-400 flex-shrink-0" />
             </>
           )}
-        </div>
-
-        <button
-          type="button"
-          title={collapsed ? 'Sign out' : undefined}
-          onClick={async () => {
-            await logout();
-            addToast('Signed Out', 'Your session has been ended.', 'info');
-          }}
-          className="mt-2 w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium glass-btn-secondary hover:!text-rose-600 dark:hover:!text-rose-400"
-        >
-          <LogOut size={13} />
-          {!collapsed && <span>Sign out</span>}
         </button>
 
         {/* Powered By Genemax Sign */}

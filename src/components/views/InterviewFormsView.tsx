@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import {
   QrCode,
@@ -706,9 +707,10 @@ export const InterviewFormsView: React.FC = () => {
       )}
 
       {/* FORM BUILDER MODAL */}
-      {builderOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/50 backdrop-blur-sm">
-          <div className="glass-panel-elevated rounded-3xl p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto space-y-5">
+      {builderOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 sm:p-6 bg-slate-950/50 backdrop-blur-sm">
+            <div className="glass-panel-elevated rounded-3xl p-6 w-full max-w-3xl max-h-[88vh] overflow-y-auto space-y-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 {editingFormId ? 'Edit Interview Form' : 'Create Interview Form'}
@@ -937,13 +939,15 @@ export const InterviewFormsView: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
 
       {/* PREVIEW MODAL */}
-      {previewOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="glass-panel-elevated rounded-3xl p-6 max-w-lg w-full max-h-[85vh] overflow-y-auto space-y-4">
+      {previewOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+            <div className="glass-panel-elevated rounded-3xl p-6 max-w-lg w-full max-h-[85vh] overflow-y-auto space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase text-sky-600">Candidate Form Preview</span>
               <button type="button" onClick={() => setPreviewOpen(false)}>
@@ -968,13 +972,15 @@ export const InterviewFormsView: React.FC = () => {
               ))}
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
 
       {/* QR CODE MODAL */}
-      {qrForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
-          <div className="glass-panel-elevated rounded-3xl p-6 max-w-md w-full text-center space-y-4">
+      {qrForm &&
+        createPortal(
+          <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+            <div className="glass-panel-elevated rounded-3xl p-6 max-w-md w-full text-center space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">Interview QR Code</h3>
               <button type="button" onClick={() => setQrForm(null)}>
@@ -1027,13 +1033,15 @@ export const InterviewFormsView: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
 
       {/* SUBMISSION DETAIL MODAL */}
-      {selectedSub && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
-          <div className="glass-panel-elevated rounded-3xl p-6 max-w-xl w-full max-h-[88vh] overflow-y-auto space-y-4 text-xs">
+      {selectedSub &&
+        createPortal(
+          <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+            <div className="glass-panel-elevated rounded-3xl p-6 max-w-xl w-full max-h-[88vh] overflow-y-auto space-y-4 text-xs shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
                 <div className="font-mono text-[11px] text-sky-600">{selectedSub.submission_reference}</div>
@@ -1095,8 +1103,9 @@ export const InterviewFormsView: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   );
 };
