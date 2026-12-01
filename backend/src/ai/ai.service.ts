@@ -246,7 +246,7 @@ Output your response STRICTLY as a valid JSON object matching this schema:
     }
 
     const modelsToTry = Array.from(
-      new Set([process.env.GEMINI_MODEL || 'gemini-2.5-flash', 'gemini-2.0-flash']),
+      new Set([process.env.GEMINI_MODEL || 'gemini-3.8-flash', 'gemini-2.5-flash']),
     );
 
     let lastFailureReason = 'AI model did not return a valid response.';
