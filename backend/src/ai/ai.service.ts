@@ -29,14 +29,8 @@ export interface ChatMessagePayload {
 export interface StructuredAIResponse {
   conversationId: string;
   reply: string;
-  provider?: 'openai' | 'gemini' | 'fallback';
+  provider?: 'gemini' | 'fallback';
   model?: string;
-  fallbackFrom?: 'openai' | 'gemini';
-  usage?: {
-    promptTokens?: number;
-    completionTokens?: number;
-    totalTokens?: number;
-  };
   action?: {
     type: 'create_draft' | 'preview_agreement' | 'query_agreements' | 'ask_clarification' | 'general';
     payload?: any;
@@ -140,32 +134,29 @@ export class AiService {
     );
     const knowledgeDocs = knowledgeRes.rows;
 
-    // 3. Route through unified AI provider pipeline (OpenAI primary -> Gemini fallback)
-    const openaiKey = process.env.OPENAI_API_KEY;
-    const geminiKey = process.env.GEMINI_API_KEY || process.env.AI_PROVIDER_API_KEY;
+    // 3. Process with Google Gemini API if key is available, or fallback to deterministic NLP engine (unit tests / offline)
+    const geminiApiKey = process.env.GEMINI_API_KEY || process.env.AI_PROVIDER_API_KEY;
     let aiResponse: StructuredAIResponse;
 
-    if (openaiKey || geminiKey) {
-      aiResponse = await this.executeUnifiedAiChat(
+    if (geminiApiKey) {
+      aiResponse = await this.callGeminiAPI(
         convId,
         rawMessage,
         language,
         agreementLanguage,
         knowledgeDocs,
-        openaiKey,
-        geminiKey,
+        geminiApiKey,
       );
     } else {
       aiResponse = await this.deterministicNlpEngine(convId, rawMessage, language, agreementLanguage, knowledgeDocs, tenantId, user);
       aiResponse.provider = 'fallback';
     }
 
-    // 4. Save assistant response (include provider metadata in action_payload for auditability)
+    // 4. Save assistant response
     const storedPayload = {
       ...(aiResponse.action?.payload || {}),
       ...(aiResponse.provider ? { _provider: aiResponse.provider } : {}),
       ...(aiResponse.model ? { _model: aiResponse.model } : {}),
-      ...(aiResponse.fallbackFrom ? { _fallbackFrom: aiResponse.fallbackFrom } : {}),
     };
 
     await this.db.query(
@@ -184,16 +175,15 @@ export class AiService {
   }
 
   /**
-   * Unified AI orchestrator: OpenAI primary + Gemini secondary fallback
+   * Direct Google Gemini API client integration
    */
-  private async executeUnifiedAiChat(
+  private async callGeminiAPI(
     convId: string,
     message: string,
     language: SupportedAiLanguage,
     agreementLanguage: SupportedAiLanguage,
     knowledge: any[],
-    openaiKey?: string,
-    geminiKey?: string,
+    apiKey: string,
   ): Promise<StructuredAIResponse> {
     const languageName = LANGUAGE_NAMES[language] || 'English';
     const agreementLanguageName = LANGUAGE_NAMES[agreementLanguage] || 'English';
@@ -223,7 +213,7 @@ export class AiService {
 
     const systemPrompt = `You are GSIGN AI Assistant by GENEMAX IT Solution Private Limited.
 Your tagline is "Sign. Secure. Simplify."
-You are a brilliant, versatile AI assistant.
+You are a brilliant, versatile AI assistant powered by Google Gemini.
 
 MANDATORY MULTILINGUAL RULE (HIGHEST PRIORITY):
 - Active AI Conversation Language: ${languageName} (code: "${language}").
@@ -300,47 +290,12 @@ Output your response STRICTLY as a valid JSON object matching this schema:
   "suggestedPrompts": ["short prompt 1 in ${languageName}", "short prompt 2 in ${languageName}"]
 }`;
 
-    const primary = (process.env.AI_PRIMARY_PROVIDER || 'openai').toLowerCase();
-    const fallback = (process.env.AI_FALLBACK_PROVIDER || 'gemini').toLowerCase();
-    const order = Array.from(new Set([primary, fallback]));
+    const result = await this.callGeminiProvider(convId, message, systemPrompt, historyRows, apiKey);
+    if (result) return result;
 
-    let failedPrimary: 'openai' | 'gemini' | undefined;
-
-    for (const providerName of order) {
-      if (providerName === 'openai' && openaiKey) {
-        const res = await this.callOpenAIProvider(
-          convId,
-          message,
-          systemPrompt,
-          historyRows,
-          openaiKey,
-        );
-        if (res) {
-          if (failedPrimary) res.fallbackFrom = failedPrimary;
-          return res;
-        }
-        failedPrimary = 'openai';
-        this.logger.warn('Primary AI provider (OpenAI) failed; checking fallback provider.');
-      } else if (providerName === 'gemini' && geminiKey) {
-        const res = await this.callGeminiProvider(
-          convId,
-          message,
-          systemPrompt,
-          historyRows,
-          geminiKey,
-        );
-        if (res) {
-          if (failedPrimary) res.fallbackFrom = failedPrimary;
-          return res;
-        }
-        failedPrimary = 'gemini';
-        this.logger.warn('AI provider (Gemini) failed.');
-      }
-    }
-
-    this.logger.error('All configured AI providers failed.');
+    this.logger.error('Gemini API failed to generate a response.');
     throw new ServiceUnavailableException(
-      'GSIGN AI Assistant is temporarily unable to reach the AI model. Please retry.',
+      'GSIGN AI Assistant is temporarily unable to reach the Gemini AI model. Please retry.',
     );
   }
 
@@ -373,110 +328,8 @@ Output your response STRICTLY as a valid JSON object matching this schema:
     };
   }
 
-  private async callOpenAIProvider(
-    convId: string,
-    message: string,
-    systemPrompt: string,
-    historyRows: Array<{ role: string; content: string }>,
-    apiKey: string,
-  ): Promise<StructuredAIResponse | null> {
-    const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
-    const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
-      { role: 'system', content: systemPrompt },
-    ];
-
-    for (const h of historyRows) {
-      const role: 'user' | 'assistant' = h.role === 'assistant' ? 'assistant' : 'user';
-      const content = String(h.content || '').trim();
-      if (!content) continue;
-      messages.push({ role, content });
-    }
-
-    if (messages.length === 1 || messages[messages.length - 1].role !== 'user') {
-      messages.push({ role: 'user', content: message });
-    }
-
-    const attemptRequest = async (useJsonFormat: boolean): Promise<{ retryable: boolean; result: StructuredAIResponse | null }> => {
-      try {
-        const body: any = {
-          model,
-          messages,
-          temperature: 0.3,
-          max_tokens: 2048,
-        };
-        if (useJsonFormat) {
-          body.response_format = { type: 'json_object' };
-        }
-
-        const response = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${apiKey}`,
-          },
-          signal: AbortSignal.timeout(15000),
-          body: JSON.stringify(body),
-        });
-
-        if (!response.ok) {
-          const errText = await response.text().catch(() => '');
-          this.logger.warn(`OpenAI (${model}) returned HTTP ${response.status}: ${errText.slice(0, 200)}`);
-          // Retry once without json_object if model rejects response_format
-          if (response.status === 400 && useJsonFormat && errText.includes('response_format')) {
-            return attemptRequest(false);
-          }
-          const isTransient = response.status === 429 || response.status >= 500;
-          return { retryable: isTransient, result: null };
-        }
-
-        const data = await response.json();
-        const rawText = data?.choices?.[0]?.message?.content;
-        const parsed = this.parseStructuredModelJson(rawText);
-        if (!parsed) {
-          this.logger.warn(`OpenAI (${model}) returned empty content.`);
-          return { retryable: false, result: null };
-        }
-
-        const usage = data?.usage
-          ? {
-              promptTokens: data.usage.prompt_tokens,
-              completionTokens: data.usage.completion_tokens,
-              totalTokens: data.usage.total_tokens,
-            }
-          : undefined;
-
-        return {
-          retryable: false,
-          result: {
-            conversationId: convId,
-            reply: parsed.reply,
-            provider: 'openai',
-            model: data?.model || model,
-            usage,
-            action: parsed.action,
-            suggestedPrompts: parsed.suggestedPrompts,
-          },
-        };
-      } catch (err: any) {
-        this.logger.warn(`OpenAI (${model}) request error: ${err?.message || 'network failure'}`);
-        return { retryable: true, result: null };
-      }
-    };
-
-    const first = await attemptRequest(true);
-    if (first.result) return first.result;
-
-    if (first.retryable) {
-      await new Promise((r) => setTimeout(r, 600));
-      const second = await attemptRequest(true);
-      if (second.result) return second.result;
-    }
-
-    return null;
-  }
-
   /**
-   * Gemini API client integration (secondary fallback provider)
+   * Google Gemini API client integration
    */
   private async callGeminiProvider(
     convId: string,

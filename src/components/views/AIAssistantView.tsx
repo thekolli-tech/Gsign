@@ -28,9 +28,8 @@ interface Message {
   content: string;
   action_type?: string;
   action_payload?: any;
-  provider?: 'openai' | 'gemini' | 'fallback';
+  provider?: 'gemini' | 'fallback';
   model?: string;
-  fallbackFrom?: 'openai' | 'gemini';
   isError?: boolean;
   retryPrompt?: string;
   created_at: string;
@@ -487,9 +486,8 @@ export const AIAssistantView: React.FC = () => {
         content: res.reply,
         action_type: res.action?.type,
         action_payload: res.action?.payload,
-        provider: res.provider || 'openai',
+        provider: res.provider || 'gemini',
         model: res.model,
-        fallbackFrom: res.fallbackFrom,
         created_at: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, assistantMsg]);
@@ -816,17 +814,11 @@ export const AIAssistantView: React.FC = () => {
                   <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70 text-[10px] text-slate-400">
                     {msg.provider === 'fallback' ? (
                       <span className="text-amber-700 dark:text-amber-300">
-                        Fallback Mode (AI providers unavailable)
-                      </span>
-                    ) : msg.fallbackFrom ? (
-                      <span className="text-amber-700 dark:text-amber-300">
-                        {msg.provider === 'gemini' ? 'Gemini Fallback' : 'Fallback'}
-                        {msg.model ? ` · ${msg.model}` : ''}
+                        Fallback Mode (Gemini temporarily unavailable)
                       </span>
                     ) : (
                       <span>
-                        {msg.provider === 'openai' ? 'OpenAI' : 'Gemini'}
-                        {msg.model ? ` · ${msg.model}` : ''}
+                        Gemini{msg.model ? ` · ${msg.model}` : ''}
                       </span>
                     )}
                   </div>
