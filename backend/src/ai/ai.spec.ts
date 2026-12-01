@@ -127,7 +127,8 @@ describe('AI Ecosystem & Smart Agreement Services', () => {
       expect(config.webhook_verify_token).toContain('gsign_wa_');
 
       const testNotif = await waService.sendTestNotification(tenantA, '+919876543210');
-      expect(testNotif.success).toBe(true);
+      expect(testNotif.delivered).toBe(false);
+      expect((testNotif as any).error_code).toBe('META_NOT_CONFIGURED');
       expect(testNotif.message_preview).toContain('https://www.gsign.in/?sample_sign_token=');
     });
   });

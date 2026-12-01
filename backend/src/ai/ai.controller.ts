@@ -5,6 +5,7 @@ import {
   Patch,
   Delete,
   Body,
+  Headers,
   Param,
   Query,
   UseGuards,
@@ -176,14 +177,83 @@ export class AiController {
   // Public webhook verification for Meta / WhatsApp Business API
   @Public()
   @Get('whatsapp/webhook')
-  verifyWebhook(
+  async verifyWebhook(
     @Query('hub.mode') mode: string,
     @Query('hub.verify_token') token: string,
     @Query('hub.challenge') challenge: string,
   ) {
-    if (mode === 'subscribe' && token) {
-      return challenge;
-    }
-    return 'OK';
+    return this.whatsappService.verifyWebhookChallenge(mode, token, challenge);
+  }
+
+  @Public()
+  @Post('whatsapp/webhook')
+  async receiveWebhook(
+    @Req() req: any,
+    @Headers('x-hub-signature-256') signature: string,
+    @Body() body: any,
+  ) {
+    const rawBody = req.rawBody || JSON.stringify(body || {});
+    this.whatsappService.verifyWebhookSignature(rawBody, signature);
+    return this.whatsappService.processWebhookPayload(body);
+  }
+
+  @UseGuards(AuthGuard, SubscriptionGuard)
+  @ApiBearerAuth()
+  @Get('whatsapp/templates')
+  @ApiOperation({ summary: 'List approved and pending WhatsApp message templates' })
+  async listWhatsAppTemplates(@CurrentTenant() tenantId: string) {
+    return this.whatsappService.listTemplates(tenantId);
+  }
+
+  @UseGuards(AuthGuard, SubscriptionGuard)
+  @ApiBearerAuth()
+  @Post('whatsapp/templates')
+  @ApiOperation({ summary: 'Configure or update a WhatsApp message template' })
+  async upsertWhatsAppTemplate(
+    @CurrentTenant() tenantId: string,
+    @Body() body: any,
+  ) {
+    return this.whatsappService.upsertTemplate(tenantId, body);
+  }
+
+  @UseGuards(AuthGuard, SubscriptionGuard)
+  @ApiBearerAuth()
+  @Get('whatsapp/messages')
+  @ApiOperation({ summary: 'List WhatsApp message delivery history' })
+  async listWhatsAppMessages(
+    @CurrentTenant() tenantId: string,
+    @Query('agreementId') agreementId?: string,
+  ) {
+    return this.whatsappService.listMessages(tenantId, agreementId);
+  }
+
+  @UseGuards(AuthGuard, SubscriptionGuard)
+  @ApiBearerAuth()
+  @Post('whatsapp/messages/:id/retry')
+  @ApiOperation({ summary: 'Retry a failed WhatsApp message' })
+  async retryWhatsAppMessage(
+    @CurrentTenant() tenantId: string,
+    @Param('id') id: string,
+  ) {
+    return this.whatsappService.retryMessage(tenantId, id);
+  }
+
+  @UseGuards(AuthGuard, SubscriptionGuard)
+  @ApiBearerAuth()
+  @Post('whatsapp/send')
+  @ApiOperation({ summary: 'Send an agreement invitation or reminder via WhatsApp Business Cloud API' })
+  async sendWhatsAppAgreementMessage(
+    @CurrentTenant() tenantId: string,
+    @Body()
+    body: {
+      templateKey: 'agreement_invitation' | 'agreement_reminder' | 'agreement_completed' | 'agreement_rejected' | 'agreement_expired';
+      recipientPhone: string;
+      variables: Record<string, string>;
+      agreementId?: string;
+      recipientId?: string;
+      idempotencyKey?: string;
+    },
+  ) {
+    return this.whatsappService.sendTemplateMessage(tenantId, body);
   }
 }

@@ -1978,4 +1978,61 @@ export const api = {
     if (!res.ok) throw new Error(data.message || 'Failed to load platform reports.');
     return data;
   },
+
+  // 16. WhatsApp Business Cloud API Extensions
+  async getWhatsAppTemplates() {
+    const res = await fetch(`${API_BASE}/ai/whatsapp/templates`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load WhatsApp templates.');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async upsertWhatsAppTemplate(payload: Record<string, any>) {
+    const res = await fetch(`${API_BASE}/ai/whatsapp/templates`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to save WhatsApp template.');
+    return data;
+  },
+
+  async getWhatsAppMessages(agreementId?: string) {
+    const suffix = agreementId ? `?agreementId=${encodeURIComponent(agreementId)}` : '';
+    const res = await fetch(`${API_BASE}/ai/whatsapp/messages${suffix}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load WhatsApp message history.');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async retryWhatsAppMessage(id: string) {
+    const res = await fetch(`${API_BASE}/ai/whatsapp/messages/${encodeURIComponent(id)}/retry`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to retry WhatsApp message.');
+    return data;
+  },
+
+  async sendWhatsAppAgreementMessage(payload: {
+    templateKey: 'agreement_invitation' | 'agreement_reminder' | 'agreement_completed' | 'agreement_rejected' | 'agreement_expired';
+    recipientPhone: string;
+    variables: Record<string, string>;
+    agreementId?: string;
+    recipientId?: string;
+    idempotencyKey?: string;
+  }) {
+    const res = await fetch(`${API_BASE}/ai/whatsapp/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to send WhatsApp message.');
+    return data;
+  },
 };

@@ -494,6 +494,45 @@ export const AgreementDetailView: React.FC = () => {
             </>
           )}
 
+          {agreement.recipientPhone &&
+            !['Completed', 'Cancelled', 'Rejected', 'Expired'].includes(agreement.status) && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const issued = await issueSigningLink();
+                    if (!issued) return;
+                    const res = await api.sendWhatsAppAgreementMessage({
+                      templateKey: 'agreement_invitation',
+                      recipientPhone: agreement.recipientPhone,
+                      agreementId: (agreement as any).uuid || agreement.id,
+                      variables: {
+                        recipient_name: agreement.recipientName,
+                        company_name: branding.emailDisplayName || branding.logoText || 'GSIGN',
+                        agreement_title: `${agreement.templateType} (${agreement.department})`,
+                        signing_url: issued.url,
+                      },
+                      idempotencyKey: `wa-detail:${agreement.id}:${Date.now()}`,
+                    });
+                    if (res.delivered) {
+                      addToast('WhatsApp Sent', `Signing link sent to ${agreement.recipientPhone}.`, 'success');
+                    } else {
+                      addToast(
+                        'WhatsApp Fallback',
+                        res.error_message || 'WhatsApp not configured/approved. Use Email reminder instead.',
+                        'warning',
+                      );
+                    }
+                  } catch (err: any) {
+                    addToast('WhatsApp Error', err?.message || 'Unable to send WhatsApp message.', 'error');
+                  }
+                }}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition-colors"
+              >
+                <span>WhatsApp</span>
+              </button>
+            )}
+
           <button
             onClick={handleDownloadPDF}
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-subtle"
