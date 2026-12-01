@@ -60,16 +60,21 @@ export const DashboardView: React.FC = () => {
       }));
 
     // Activity bars by category/stage (live counts)
-    const bars = [
-      { label: 'Draft', value: draft, active: false },
-      { label: 'OTP', value: agreements.filter(a => a.status === 'Awaiting OTP').length, active: false },
-      { label: 'Signing', value: agreements.filter(a => a.status === 'Awaiting signature').length, active: false },
-      { label: 'Partial', value: agreements.filter(a => a.status === 'Partially signed').length, active: false },
-      { label: 'Done', value: completed, active: true },
-      { label: 'Expired', value: agreements.filter(a => a.status === 'Expired').length, active: false },
-      { label: 'Declined', value: agreements.filter(a => a.status === 'Rejected' || a.status === 'Cancelled').length, active: false },
+    const rawBars = [
+      { label: 'Draft', value: draft },
+      { label: 'OTP', value: agreements.filter(a => a.status === 'Awaiting OTP').length },
+      { label: 'Signing', value: agreements.filter(a => a.status === 'Awaiting signature').length },
+      { label: 'Partial', value: agreements.filter(a => a.status === 'Partially signed').length },
+      { label: 'Done', value: completed },
+      { label: 'Expired', value: agreements.filter(a => a.status === 'Expired').length },
+      { label: 'Declined', value: agreements.filter(a => a.status === 'Rejected' || a.status === 'Cancelled').length },
     ];
-    const maxBar = Math.max(1, ...bars.map(b => b.value));
+    const peakBar = Math.max(0, ...rawBars.map(b => b.value));
+    const maxBar = Math.max(1, peakBar);
+    const bars = rawBars.map(b => ({
+      ...b,
+      active: peakBar > 0 && b.value === peakBar,
+    }));
 
     return {
       total,
@@ -177,9 +182,10 @@ export const DashboardView: React.FC = () => {
 
           <div className="grid grid-cols-7 gap-2.5 sm:gap-4 items-end h-48 pt-4 px-1">
             {metrics.bars.map((bar) => {
-              const heightPct = metrics.total === 0
-                ? 22
-                : Math.max(18, Math.round((bar.value / metrics.maxBar) * 100));
+              const heightPct =
+                bar.value === 0
+                  ? 6
+                  : Math.max(18, Math.round((bar.value / metrics.maxBar) * 100));
               return (
                 <div key={bar.label} className="flex flex-col items-center gap-2 h-full justify-end">
                   <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
@@ -188,11 +194,13 @@ export const DashboardView: React.FC = () => {
                   <div className="w-full max-w-[44px] flex-1 flex items-end justify-center">
                     <div
                       className={`w-full rounded-full transition-all duration-300 ${
-                        bar.active
-                          ? 'bg-gradient-to-b from-indigo-400 to-indigo-300/80 shadow-sm'
-                          : 'bg-white/80 dark:bg-white/15 border border-white/90 dark:border-white/10'
+                        bar.value === 0
+                          ? 'bg-slate-200/75 dark:bg-white/10'
+                          : bar.active
+                          ? 'bg-gradient-to-b from-indigo-400 to-indigo-300/85 shadow-sm'
+                          : 'bg-sky-100/85 dark:bg-white/20 border border-sky-200/80 dark:border-white/15'
                       }`}
-                      style={{ height: `${heightPct}%` }}
+                      style={{ height: `${heightPct}%`, minHeight: '6px' }}
                     />
                   </div>
                   <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
