@@ -282,9 +282,9 @@ export const NewAgreementModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="new-agreement-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/45 backdrop-blur-sm"
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-modal space-y-5">
+      <div className="glass-panel-elevated rounded-3xl p-5 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto space-y-5">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>
             <h3 id="new-agreement-modal-title" className="text-base font-semibold text-slate-900 dark:text-white">

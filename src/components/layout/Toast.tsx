@@ -30,7 +30,7 @@ export const ToastContainer: React.FC = () => {
           <div
             key={toast.id}
             role={toast.type === 'error' ? 'alert' : 'status'}
-            className={`pointer-events-auto flex items-start gap-2.5 p-3 rounded-lg bg-white dark:bg-slate-900 border ${borderColor} shadow-card transition-all`}
+            className={`pointer-events-auto flex items-start gap-2.5 p-3.5 rounded-2xl glass-panel-elevated ${borderColor} transition-all`}
           >
             <div className="flex-shrink-0 mt-0.5">{icon}</div>
             <div className="flex-1 min-w-0">

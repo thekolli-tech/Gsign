@@ -23,7 +23,9 @@ import {
   Brain,
   FileScan,
   MessageSquare,
-  GraduationCap
+  GraduationCap,
+  PanelLeftClose,
+  PanelLeftOpen
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import gsignLogo from '../../assets/gsign_logo.png';
@@ -34,6 +36,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => {
+  const [collapsed, setCollapsed] = React.useState(false);
   const { 
     activeView, 
     setActiveView, 
@@ -124,46 +127,57 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-30 bg-slate-950/35 backdrop-blur-xs lg:hidden transition-opacity"
           onClick={onClose}
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 lg:w-60 flex-shrink-0 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 flex flex-col justify-between h-screen lg:sticky lg:top-0 border-r border-slate-200 dark:border-slate-800 select-none transition-transform duration-200 ${
+        className={`fixed inset-y-0 left-0 z-40 flex-shrink-0 glass-panel-elevated lg:glass-panel rounded-none border-y-0 border-l-0 text-slate-700 dark:text-slate-300 flex flex-col justify-between h-screen lg:sticky lg:top-0 select-none transition-all duration-200 ${
+          collapsed ? 'w-64 lg:w-[76px]' : 'w-64 lg:w-64'
+        } ${
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
       <div className="flex flex-col flex-1 overflow-y-auto">
         {/* Brand Header */}
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="px-4 py-4 border-b border-slate-200/60 dark:border-white/10 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => {
               setActiveView(isSuperAdmin ? 'superadmin_tenants' : 'dashboard');
               onClose?.();
             }}
-            className="flex items-center focus:outline-none group text-left"
+            className="flex items-center focus:outline-none group text-left min-w-0"
             title="Go to Dashboard"
           >
-            <div className="rounded-md transition-colors dark:bg-white dark:px-2.5 dark:py-1">
+            <div className="rounded-xl transition-colors dark:bg-white/95 dark:px-2 dark:py-1">
               <img
                 src={branding.logoUrl || gsignLogo}
                 alt="GSign"
-                className="h-8 w-auto max-w-[160px] object-contain transition-opacity group-hover:opacity-90"
+                className={`${collapsed ? 'h-7 w-7 object-left object-cover' : 'h-8 w-auto max-w-[150px] object-contain'} transition-opacity group-hover:opacity-90`}
               />
             </div>
           </button>
-          <div className="flex items-center gap-1.5">
-            {isSuperAdmin && (
-              <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-1">
+            {isSuperAdmin && !collapsed && (
+              <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded-md bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20">
                 Root
               </span>
             )}
             <button
               type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+            </button>
+            <button
+              type="button"
               onClick={onClose}
               aria-label="Close navigation menu"
-              className="lg:hidden p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
             >
               <X size={16} />
             </button>
@@ -171,49 +185,52 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
         </div>
 
         {/* Quick Portal Switch */}
-        <div className="px-3 pt-3">
-          <button
-            onClick={() => {
-              handleLaunchSignatoryDemo();
-              onClose?.();
-            }}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors"
-          >
-            <span>Signatory Portal Demo</span>
-            <ExternalLink size={12} className="text-slate-400 dark:text-slate-500" />
-          </button>
-        </div>
+        {!collapsed && (
+          <div className="px-3 pt-3">
+            <button
+              onClick={() => {
+                handleLaunchSignatoryDemo();
+                onClose?.();
+              }}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium glass-surface-subtle text-slate-700 dark:text-slate-200 hover:bg-white/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+            >
+              <span>Signatory Portal Demo</span>
+              <ExternalLink size={12} className="text-slate-400 dark:text-slate-500" />
+            </button>
+          </div>
+        )}
 
         {/* Navigation Menu */}
-        <nav className="p-3 space-y-0.5 mt-1">
+        <nav className="p-2.5 space-y-1 mt-1">
           {items.map(item => {
             const isActive = activeView === item.id;
             return (
               <button
                 key={item.id}
                 id={item.id}
+                title={collapsed ? item.label : undefined}
                 onClick={() => {
                   item.onClick?.();
                   onClose?.();
                 }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-brand-600 text-white font-semibold shadow-subtle'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
+                    ? 'bg-gradient-to-b from-brand-500 to-brand-600 text-white font-semibold shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-white/5'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
                   <span className={isActive ? 'text-white' : 'text-slate-400 dark:text-slate-500'}>
                     {item.icon}
                   </span>
-                  <span>{item.label}</span>
+                  {!collapsed && <span>{item.label}</span>}
                 </div>
 
-                {item.badge !== undefined && item.badge > 0 && (
+                {!collapsed && item.badge !== undefined && item.badge > 0 && (
                   <span className={`px-1.5 py-0.5 text-[10px] rounded-full font-semibold ${
                     isActive 
                       ? 'bg-white/20 text-white' 
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                      : 'bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20'
                   }`}>
                     {item.badge}
                   </span>
@@ -224,32 +241,35 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
 
           {!isSuperAdmin && (
             <>
-              <div className="pt-3 pb-1 px-3">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  AI &amp; Smart Tools
-                </span>
-              </div>
+              {!collapsed && (
+                <div className="pt-3.5 pb-1 px-3">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    AI &amp; Smart Tools
+                  </span>
+                </div>
+              )}
               {aiNavItems.map(item => {
                 const isActive = activeView === item.id;
                 return (
                   <button
                     key={item.id}
                     id={item.id}
+                    title={collapsed ? item.label : undefined}
                     onClick={() => {
                       item.onClick?.();
                       onClose?.();
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                    className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-brand-600 text-white font-semibold shadow-subtle'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
+                        ? 'bg-gradient-to-b from-brand-500 to-brand-600 text-white font-semibold shadow-sm'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-white/5'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
                       <span className={isActive ? 'text-white' : 'text-brand-600 dark:text-brand-400'}>
                         {item.icon}
                       </span>
-                      <span>{item.label}</span>
+                      {!collapsed && <span>{item.label}</span>}
                     </div>
                   </button>
                 );
@@ -260,38 +280,43 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
       </div>
 
       {/* User Footer */}
-      <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950 transition-colors">
-        <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-subtle">
-          <div className="w-6 h-6 rounded bg-brand-600 flex items-center justify-center text-white font-bold text-[10px] flex-shrink-0">
+      <div className="p-3 border-t border-slate-200/60 dark:border-white/10 transition-colors">
+        <div className={`flex items-center ${collapsed ? 'justify-center' : 'gap-2.5'} px-2.5 py-2 rounded-xl glass-surface-subtle`}>
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-b from-brand-500 to-brand-600 flex items-center justify-center text-white font-bold text-[10px] flex-shrink-0">
             {isPlatformOwner ? 'GM' : (currentUser?.fullName?.slice(0, 2).toUpperCase() || 'GS')}
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-medium text-slate-900 dark:text-white truncate">
-              {isPlatformOwner
-                ? 'Genemax IT Solution'
-                : (currentUser?.fullName || 'Workspace User')}
-            </p>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-              {currentUser?.email || (isPlatformOwner ? 'genemaxitsolution@gmail.com' : '')}
-            </p>
-          </div>
-          <ShieldCheck size={14} className="text-emerald-500 dark:text-emerald-400 flex-shrink-0" />
+          {!collapsed && (
+            <>
+              <div className="flex-1 min-w-0">
+                <p className="text-[11px] font-semibold text-slate-900 dark:text-white truncate">
+                  {isPlatformOwner
+                    ? 'Genemax IT Solution'
+                    : (currentUser?.fullName || 'Workspace User')}
+                </p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                  {currentUser?.email || (isPlatformOwner ? 'genemaxitsolution@gmail.com' : '')}
+                </p>
+              </div>
+              <ShieldCheck size={14} className="text-emerald-500 dark:text-emerald-400 flex-shrink-0" />
+            </>
+          )}
         </div>
 
         <button
           type="button"
+          title={collapsed ? 'Sign out' : undefined}
           onClick={async () => {
             await logout();
             addToast('Signed Out', 'Your session has been ended.', 'info');
           }}
-          className="mt-2 w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 dark:hover:border-rose-900/60 transition-colors cursor-pointer"
+          className="mt-2 w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium glass-btn-secondary hover:!text-rose-600 dark:hover:!text-rose-400"
         >
           <LogOut size={13} />
-          <span>Sign out</span>
+          {!collapsed && <span>Sign out</span>}
         </button>
 
         {/* Powered By Genemax Sign */}
-        {!branding.hidePoweredBy && (
+        {!collapsed && !branding.hidePoweredBy && (
           <div className="mt-2 text-center">
             <span className="text-[10px] text-slate-500 dark:text-slate-500">
               Powered by <strong className="text-slate-700 dark:text-slate-400 font-medium">Genemax Sign</strong>

@@ -156,7 +156,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
               aria-label="From date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200"
+              className="px-2.5 py-1.5 rounded-lg glass-panel text-slate-700 dark:text-slate-200"
             />
             <span className="text-slate-400">to</span>
             <input
@@ -164,7 +164,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
               aria-label="To date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200"
+              className="px-2.5 py-1.5 rounded-lg glass-panel text-slate-700 dark:text-slate-200"
             />
             <button
               type="submit"
@@ -179,7 +179,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
             type="button"
             onClick={() => loadAnalytics({ from: fromDate, to: toDate, days: presetDays })}
             disabled={loading}
-            className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-lg glass-panel text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
             <span>Refresh</span>
@@ -208,7 +208,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
           {Array.from({ length: 5 }).map((_, i) => (
             <div
               key={i}
-              className="h-28 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-pulse"
+              className="h-28 rounded-xl glass-panel animate-pulse"
             />
           ))}
         </div>
@@ -216,7 +216,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
         <>
           {/* Top KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-2">
+            <div className="p-5 rounded-2xl glass-panel space-y-2">
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <span>Registered Tenants</span>
                 <Building2 size={15} className="text-brand-600" />
@@ -229,7 +229,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-2">
+            <div className="p-5 rounded-2xl glass-panel space-y-2">
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <span>Registered Users</span>
                 <Users size={15} className="text-indigo-600" />
@@ -242,7 +242,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-2">
+            <div className="p-5 rounded-2xl glass-panel space-y-2">
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <span>Agreements ({data.range.days}d)</span>
                 <FileSignature size={15} className="text-emerald-600" />
@@ -255,7 +255,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-2">
+            <div className="p-5 rounded-2xl glass-panel space-y-2">
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <span>Collected Revenue</span>
                 <IndianRupee size={15} className="text-emerald-600" />
@@ -275,7 +275,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-2">
+            <div className="p-5 rounded-2xl glass-panel space-y-2">
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <span>Vault Storage</span>
                 <HardDrive size={15} className="text-slate-600 dark:text-slate-300" />
@@ -291,7 +291,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
 
           {/* Agreement Status Breakdown & Active Subscriptions by Plan */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-4">
+            <div className="p-6 rounded-2xl glass-panel space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                   Agreement Status Breakdown
@@ -320,7 +320,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-4">
+            <div className="p-6 rounded-2xl glass-panel space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Layers size={15} className="text-brand-600" />
@@ -356,7 +356,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
 
           {/* Trend Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-4">
+            <div className="p-6 rounded-2xl glass-panel space-y-4">
               <div className="flex items-center gap-2">
                 <TrendingUp size={15} className="text-brand-600" />
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -387,7 +387,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
               )}
             </div>
 
-            <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-4">
+            <div className="p-6 rounded-2xl glass-panel space-y-4">
               <div className="flex items-center gap-2">
                 <Building2 size={15} className="text-emerald-600" />
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">

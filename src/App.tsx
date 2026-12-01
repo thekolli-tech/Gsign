@@ -50,8 +50,11 @@ const AppContent: React.FC = () => {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 text-xs font-medium">
-        Loading GSIGN workspace...
+      <div className="min-h-screen flex items-center justify-center glass-canvas text-slate-600 dark:text-slate-300 text-xs font-medium p-6">
+        <div className="glass-panel-elevated rounded-2xl px-6 py-4 flex items-center gap-3">
+          <span className="h-2.5 w-2.5 rounded-full bg-brand-600 animate-pulse" />
+          <span>Loading GSIGN workspace...</span>
+        </div>
       </div>
     );
   }
@@ -144,9 +147,11 @@ const AppContent: React.FC = () => {
 
   if (isStandaloneView) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
+      <div className="min-h-screen glass-canvas text-slate-900 dark:text-slate-100 transition-colors duration-200">
         <Suspense fallback={<ViewSkeleton />}>
-          {renderActiveView()}
+          <div key={activeView} className="glass-page-enter">
+            {renderActiveView()}
+          </div>
         </Suspense>
         <RecipientPortalModal />
         <ToastContainer />
@@ -155,7 +160,7 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-brand-600 selection:text-white transition-colors duration-200 overflow-x-hidden">
+    <div className="flex min-h-screen glass-canvas text-slate-900 dark:text-slate-100 antialiased selection:bg-brand-600 selection:text-white transition-colors duration-200 overflow-x-hidden">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-brand-600 focus:text-white focus:text-xs focus:font-medium"
@@ -166,11 +171,13 @@ const AppContent: React.FC = () => {
       <Sidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 bg-slate-50 dark:bg-slate-950 transition-colors duration-200">
+      <div className="flex-1 flex flex-col min-w-0 transition-colors duration-200">
         <Header onOpenMenu={() => setMobileMenuOpen(true)} />
         <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto outline-none">
           <Suspense fallback={<ViewSkeleton />}>
-            {renderActiveView()}
+            <div key={activeView} className="glass-page-enter">
+              {renderActiveView()}
+            </div>
           </Suspense>
         </main>
       </div>

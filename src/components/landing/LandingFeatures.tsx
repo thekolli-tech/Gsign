@@ -92,7 +92,7 @@ export const LandingFeatures: React.FC = () => {
             return (
               <div
                 key={feature.title}
-                className="rounded-xl border border-slate-200/80 bg-white p-6 transition-all hover:border-brand-600/25 hover:shadow-md"
+                className="rounded-2xl glass-panel p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-glass"
               >
                 <div className="mb-4 flex items-center justify-between gap-2">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600">

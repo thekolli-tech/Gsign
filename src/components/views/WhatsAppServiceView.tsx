@@ -98,7 +98,7 @@ export const WhatsAppServiceView: React.FC = () => {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Title Bar */}
-      <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="p-6 rounded-2xl glass-panel flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
             <MessageSquare size={22} />
@@ -128,7 +128,7 @@ export const WhatsAppServiceView: React.FC = () => {
           type="button"
           onClick={loadConfig}
           disabled={loading}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 shadow-subtle"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium glass-panel text-slate-700 dark:text-slate-200 hover:bg-slate-50 shadow-subtle"
         >
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
           <span>Refresh</span>
@@ -153,7 +153,7 @@ export const WhatsAppServiceView: React.FC = () => {
         <div className="lg:col-span-7">
           <form
             onSubmit={handleSaveConfig}
-            className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-4 text-xs"
+            className="p-6 rounded-2xl glass-panel space-y-4 text-xs"
           >
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
               WhatsApp Business API Settings
@@ -257,7 +257,7 @@ export const WhatsAppServiceView: React.FC = () => {
 
         {/* Live Test Notification Column */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-4 text-xs">
+          <div className="p-6 rounded-2xl glass-panel space-y-4 text-xs">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
               Dispatch Test WhatsApp Notification
             </h3>

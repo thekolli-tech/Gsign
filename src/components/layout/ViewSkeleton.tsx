@@ -15,19 +15,19 @@ export const ViewSkeleton: React.FC = () => {
         {[1, 2, 3, 4].map((i) => (
           <div
             key={i}
-            className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3"
+            className="p-5 rounded-2xl glass-panel space-y-3"
           >
-            <div className="h-3.5 w-24 bg-slate-100 dark:bg-slate-800 rounded" />
-            <div className="h-7 w-20 bg-slate-200 dark:bg-slate-800 rounded" />
+            <div className="h-3.5 w-24 bg-slate-200/70 dark:bg-slate-800 rounded" />
+            <div className="h-7 w-20 bg-slate-300/70 dark:bg-slate-700 rounded" />
           </div>
         ))}
       </div>
 
-      <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
-        <div className="h-4 w-36 bg-slate-200 dark:bg-slate-800 rounded" />
+      <div className="p-6 rounded-2xl glass-panel space-y-4">
+        <div className="h-4 w-36 bg-slate-200/70 dark:bg-slate-800 rounded" />
         <div className="space-y-2.5">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-10 w-full bg-slate-50 dark:bg-slate-800/40 rounded-lg" />
+            <div key={i} className="h-10 w-full bg-slate-100/80 dark:bg-slate-800/50 rounded-xl" />
           ))}
         </div>
       </div>

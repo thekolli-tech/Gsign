@@ -524,10 +524,10 @@ export const RecipientPortalModal: React.FC = () => {
 
       {/* Main Container: Mobile Frame vs Desktop */}
       <div
-        className={`w-full max-h-[90vh] overflow-y-auto transition-all ${
+        className={`w-full max-h-[90vh] overflow-y-auto transition-all glass-panel-elevated ${
           deviceMode === 'mobile'
-            ? 'max-w-[390px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-modal'
-            : 'max-w-xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-modal p-6 sm:p-8'
+            ? 'max-w-[390px] rounded-3xl'
+            : 'max-w-xl rounded-3xl p-6 sm:p-8'
         }`}
       >
         <div className="p-6 sm:p-7 flex flex-col justify-between min-h-[500px]">

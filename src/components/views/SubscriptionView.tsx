@@ -378,12 +378,12 @@ export const SubscriptionView: React.FC = () => {
           {[1, 2, 3, 4].map((idx) => (
             <div
               key={idx}
-              className="h-52 p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-pulse"
+              className="h-52 p-5 rounded-xl glass-panel animate-pulse"
             />
           ))}
         </div>
       ) : plans.length === 0 ? (
-        <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+        <div className="p-6 rounded-xl glass-panel text-xs text-slate-500 dark:text-slate-400">
           No subscription plans are currently available.
         </div>
       ) : (
@@ -408,7 +408,7 @@ export const SubscriptionView: React.FC = () => {
                   className={`p-5 rounded-xl transition-all flex flex-col justify-between ${
                     isCurrent
                       ? 'bg-white dark:bg-slate-900 border-2 border-brand-600 dark:border-brand-500 shadow-card'
-                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-card'
+                      : 'glass-panel hover:border-slate-300 dark:hover:border-slate-700 shadow-card'
                   }`}
                 >
                   <div>
@@ -509,7 +509,7 @@ export const SubscriptionView: React.FC = () => {
       )}
 
       {/* Usage Progress Metrics Card */}
-      <div className="p-6 sm:p-7 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-5">
+      <div className="p-6 sm:p-7 rounded-2xl glass-panel space-y-5">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
             Active Plan Consumption
@@ -609,7 +609,7 @@ export const SubscriptionView: React.FC = () => {
       {/* Billing & Invoice History */}
       <div
         ref={billingSectionRef}
-        className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden"
+        className="rounded-2xl glass-panel overflow-hidden"
       >
         <div className="p-5 sm:px-6 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">

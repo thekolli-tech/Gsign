@@ -46,7 +46,7 @@ export const ContactSalesView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-4 transition-colors duration-200">
+    <div className="min-h-screen flex flex-col justify-between glass-canvas text-slate-900 dark:text-slate-100 p-4 transition-colors duration-200">
       {/* Top Header */}
       <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-3">
         <div className="flex items-center gap-3">
@@ -87,7 +87,7 @@ export const ContactSalesView: React.FC = () => {
 
       {/* Main Form */}
       <div className="flex-1 flex items-center justify-center p-4">
-        <div className="w-full max-w-lg p-7 sm:p-9 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-modal space-y-6">
+        <div className="w-full max-w-lg p-7 sm:p-9 rounded-2xl glass-panel-elevated space-y-6">
           {!submitted ? (
             <>
               <div className="space-y-1.5 text-center">

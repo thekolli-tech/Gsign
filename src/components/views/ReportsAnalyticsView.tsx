@@ -157,7 +157,7 @@ export const ReportsAnalyticsView: React.FC = () => {
         {metrics.map((m, idx) => (
           <div
             key={idx}
-            className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card"
+            className="p-5 rounded-2xl glass-panel"
           >
             <div className="flex items-center justify-between text-slate-500 text-xs">
               <span className="font-normal">{m.label}</span>
@@ -179,7 +179,7 @@ export const ReportsAnalyticsView: React.FC = () => {
 
       {/* Department Breakdown & Live Signature Funnel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-6 p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-5">
+        <div className="lg:col-span-6 p-6 rounded-2xl glass-panel space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
             <h3 className="text-xs font-semibold text-slate-900 dark:text-white uppercase tracking-wider">
               Agreements by Department
@@ -213,7 +213,7 @@ export const ReportsAnalyticsView: React.FC = () => {
           )}
         </div>
 
-        <div className="lg:col-span-6 p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-5">
+        <div className="lg:col-span-6 p-6 rounded-2xl glass-panel space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
             <h3 className="text-xs font-semibold text-slate-900 dark:text-white uppercase tracking-wider">
               Signature Funnel

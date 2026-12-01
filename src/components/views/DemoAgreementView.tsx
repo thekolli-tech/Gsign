@@ -105,7 +105,7 @@ export const DemoAgreementView: React.FC = () => {
       </div>
 
       {/* Select Demo Agreement Type */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl glass-panel">
         <div className="flex items-center gap-2">
           {(['offer', 'nda', 'lease'] as const).map((type) => (
             <button
@@ -137,7 +137,7 @@ export const DemoAgreementView: React.FC = () => {
       </div>
 
       {/* Simulated Document Canvas */}
-      <div className="p-6 sm:p-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-6 relative overflow-hidden">
+      <div className="p-6 sm:p-8 rounded-2xl glass-panel space-y-6 relative overflow-hidden">
         {/* Practice Watermark */}
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center opacity-5 select-none text-slate-900 dark:text-white font-extrabold text-7xl rotate-[-25deg]">
           DEMO PRACTICE ONLY

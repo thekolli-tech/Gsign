@@ -75,7 +75,7 @@ export const SuperAdminSupportView: React.FC = () => {
       {/* Grant Time-Boxed Support Session */}
       <form
         onSubmit={handleGrant}
-        className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs"
+        className="p-5 rounded-2xl glass-panel grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs"
       >
         <div className="md:col-span-3">
           <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
@@ -137,7 +137,7 @@ export const SuperAdminSupportView: React.FC = () => {
       </form>
 
       {/* Sessions Table */}
-      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden">
+      <div className="rounded-2xl glass-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>

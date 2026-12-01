@@ -214,7 +214,7 @@ export const SuperAdminPricingView: React.FC = () => {
       )}
 
       {/* Pricing Matrix Table */}
-      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden">
+      <div className="rounded-2xl glass-panel overflow-hidden">
         {loading ? (
           <div className="p-8 text-xs text-slate-500 dark:text-slate-400">
             Loading persisted subscription plans...

@@ -138,7 +138,7 @@ export const AgreementDetailView: React.FC = () => {
 
   if (!agreement) {
     return (
-      <div className="p-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
+      <div className="p-8 rounded-xl glass-panel text-center space-y-3">
         <p className="text-sm font-medium text-slate-700 dark:text-slate-300">No agreement selected or created yet.</p>
         <button
           onClick={() => setActiveView('agreements')}
@@ -394,7 +394,7 @@ export const AgreementDetailView: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             onClick={() => setActiveView('agreements')}
-            className="p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
+            className="p-1.5 rounded-lg glass-panel text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
           >
             <ArrowLeft size={16} />
           </button>
@@ -515,7 +515,7 @@ export const AgreementDetailView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Document View (approx 7 cols) */}
         <div className="lg:col-span-7">
-          <div className="p-8 sm:p-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card min-h-[480px] flex flex-col justify-between">
+          <div className="p-8 sm:p-10 rounded-2xl glass-panel min-h-[480px] flex flex-col justify-between">
             {/* Top Watermark & Letterhead */}
             <div className="space-y-6">
               <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
@@ -654,7 +654,7 @@ export const AgreementDetailView: React.FC = () => {
 
             return (
               <>
-                <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-3">
+                <div className="p-5 rounded-2xl glass-panel space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                       Agreement Lifecycle & History
@@ -704,7 +704,7 @@ export const AgreementDetailView: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="p-6 sm:p-7 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-5">
+                <div className="p-6 sm:p-7 rounded-2xl glass-panel space-y-5">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                     <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                       Audit trail
@@ -761,7 +761,7 @@ export const AgreementDetailView: React.FC = () => {
           })()}
 
           {/* Server Documents, Versions & Integrity Card */}
-          <div className="mt-6 p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-4">
+          <div className="mt-6 p-6 rounded-2xl glass-panel space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <FileText size={15} className="text-brand-600" />

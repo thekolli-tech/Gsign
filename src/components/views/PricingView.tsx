@@ -54,7 +54,7 @@ export const PricingView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-4 transition-colors duration-200">
+    <div className="min-h-screen flex flex-col justify-between glass-canvas text-slate-900 dark:text-slate-100 p-4 transition-colors duration-200">
       {/* Top Header */}
       <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-3">
         <div className="flex items-center gap-3">
@@ -143,7 +143,7 @@ export const PricingView: React.FC = () => {
             {[1, 2, 3, 4].map((idx) => (
               <div
                 key={idx}
-                className="rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card animate-pulse space-y-4"
+                className="rounded-2xl p-6 glass-panel animate-pulse space-y-4"
               >
                 <div className="h-5 w-28 bg-slate-200 dark:bg-slate-800 rounded" />
                 <div className="h-8 w-36 bg-slate-200 dark:bg-slate-800 rounded" />
@@ -192,7 +192,7 @@ export const PricingView: React.FC = () => {
 
         {/* Unavailable / Empty State */}
         {viewState === 'empty' && (
-          <div className="max-w-lg mx-auto rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3 shadow-card">
+          <div className="max-w-lg mx-auto rounded-2xl p-6 glass-panel text-center space-y-3 shadow-card">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
               Subscription Plans Currently Unavailable
             </h2>

@@ -360,7 +360,7 @@ export const TemplateBuilderView: React.FC = () => {
             aria-label="Document Type"
             value={category}
             onChange={e => handleDocumentTypeChange(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 outline-none focus:border-brand-600"
+            className="px-2.5 py-1.5 rounded-lg text-xs font-medium glass-panel text-slate-700 dark:text-slate-200 outline-none focus:border-brand-600"
           >
             {DOCUMENT_TYPES.map(docType => (
               <option key={docType} value={docType}>
@@ -380,7 +380,7 @@ export const TemplateBuilderView: React.FC = () => {
               const found = templatesForType.find(t => t.id === e.target.value);
               if (found) loadTemplateIntoEditor(found);
             }}
-            className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 outline-none"
+            className="px-2.5 py-1.5 rounded-lg text-xs glass-panel text-slate-700 dark:text-slate-200 outline-none"
           >
             {templatesForType.length === 0 ? (
               <option value="">Default {category} Preset</option>
@@ -484,7 +484,7 @@ export const TemplateBuilderView: React.FC = () => {
         {/* Left Column: FIELDS (Palette - Super Admin only) */}
         {isSuperAdmin && (
         <div className="xl:col-span-3 order-2 xl:order-1 space-y-4">
-          <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card">
+          <div className="p-4 rounded-2xl glass-panel">
             <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2.5">
               FIELDS
             </h4>
@@ -512,7 +512,7 @@ export const TemplateBuilderView: React.FC = () => {
         {/* Center Column: Professional A4 Document Canvas */}
         <div className={isSuperAdmin ? 'xl:col-span-6 order-1 xl:order-2' : 'xl:col-span-10 xl:col-start-2'}>
           <div className="bg-slate-100/70 dark:bg-slate-950/60 p-3 sm:p-5 rounded-xl border border-slate-200/80 dark:border-slate-800">
-            <div className="w-full max-w-[794px] mx-auto aspect-[210/297] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm shadow-[0_12px_36px_-12px_rgba(15,23,42,0.16)] p-7 sm:p-10 flex flex-col justify-between">
+            <div className="w-full max-w-[794px] mx-auto aspect-[210/297] glass-panel rounded-sm shadow-[0_12px_36px_-12px_rgba(15,23,42,0.16)] p-7 sm:p-10 flex flex-col justify-between">
               <div className="space-y-5">
                 {/* Formal Document Letterhead */}
                 <div className="flex items-start justify-between gap-4 pb-4 border-b-2 border-slate-900/10 dark:border-slate-700">
@@ -681,7 +681,7 @@ export const TemplateBuilderView: React.FC = () => {
         {/* Right Column: FIELD PROPERTIES (Super Admin only) */}
         {isSuperAdmin && (
         <div className="xl:col-span-3 order-3 space-y-4">
-          <div className="p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-4">
+          <div className="p-4 sm:p-5 rounded-2xl glass-panel space-y-4">
             <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
               FIELD PROPERTIES
             </h4>

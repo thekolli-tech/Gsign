@@ -158,7 +158,7 @@ export const ScanAgreementView: React.FC = () => {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Title Bar */}
-      <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex items-center justify-between">
+      <div className="p-6 rounded-2xl glass-panel flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center font-bold">
             <FileScan size={22} />
@@ -177,7 +177,7 @@ export const ScanAgreementView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Upload & Raw Input Column */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-4">
+          <div className="p-5 rounded-2xl glass-panel space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
               1. Document Input
             </h3>
@@ -243,7 +243,7 @@ export const ScanAgreementView: React.FC = () => {
 
         {/* Extraction Review & Mapping Column */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-5">
+          <div className="p-5 sm:p-6 rounded-2xl glass-panel space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 2. Extracted Values &amp; Confidence Review

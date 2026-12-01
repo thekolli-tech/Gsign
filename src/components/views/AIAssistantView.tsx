@@ -626,10 +626,10 @@ export const AIAssistantView: React.FC = () => {
   return (
     <div className="space-y-4 max-w-5xl mx-auto">
       {/* Top Banner & Language Configuration */}
-      <div className="p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center font-bold">
-            <Sparkles size={16} />
+      <div className="p-4 sm:p-5 rounded-2xl glass-panel flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-brand-500/20 to-brand-600/5 border border-brand-500/25 text-brand-600 dark:text-brand-400 flex items-center justify-center font-bold">
+            <Sparkles size={17} />
           </div>
           <div>
             <h1 className="text-base font-bold text-slate-900 dark:text-white">
@@ -648,7 +648,7 @@ export const AIAssistantView: React.FC = () => {
             aria-expanded={menuOpen}
             aria-haspopup="menu"
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-slate-800 dark:text-slate-100 text-xs font-medium transition-colors cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl glass-btn-secondary text-xs font-medium"
           >
             <SlidersHorizontal size={13} className="text-brand-600 dark:text-brand-400" />
             <span>Assistant Menu</span>
@@ -665,7 +665,7 @@ export const AIAssistantView: React.FC = () => {
           {menuOpen && (
             <div
               role="menu"
-              className="absolute right-0 mt-2 w-72 sm:w-80 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg py-1.5 z-40 text-xs"
+              className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl glass-panel-elevated py-1.5 z-40 text-xs"
             >
               {/* New Chat Action */}
               <button
@@ -868,7 +868,7 @@ export const AIAssistantView: React.FC = () => {
       </div>
 
       {/* Chat Messages Box */}
-      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col h-[540px]">
+      <div className="rounded-2xl glass-panel flex flex-col h-[540px]">
         {/* Messages Scroll Area */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {messages.map((msg) => (
@@ -1034,14 +1034,14 @@ export const AIAssistantView: React.FC = () => {
         </div>
 
         {/* Suggested Prompts Pills */}
-        <div className="p-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-1.5 bg-slate-50/50 dark:bg-slate-950/30">
+        <div className="p-2.5 border-t border-slate-200/60 dark:border-white/10 flex flex-wrap gap-1.5 glass-surface-subtle rounded-none border-x-0">
           {dynamicPrompts.map((p, i) => (
             <button
               key={i}
               type="button"
               disabled={loading}
               onClick={() => void handleSendMessage(p)}
-              className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-400 transition-colors shadow-2xs disabled:opacity-50 cursor-pointer"
+              className="px-3 py-1 rounded-full text-[11px] font-medium glass-btn-secondary hover:!border-brand-500/40 hover:!text-brand-600 dark:hover:!text-brand-400 disabled:opacity-50"
             >
               {p}
             </button>
@@ -1049,16 +1049,16 @@ export const AIAssistantView: React.FC = () => {
         </div>
 
         {/* Multiline Composer with Voice Button */}
-        <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="p-3 border-t border-slate-200/60 dark:border-white/10">
           <div className="flex items-end gap-2">
             <button
               type="button"
               onClick={toggleVoiceListening}
               title={isListening ? t('stop_voice', interfaceLang) : t('start_voice', interfaceLang)}
-              className={`p-2.5 rounded-lg border transition-all shrink-0 cursor-pointer ${
+              className={`p-2.5 rounded-xl border transition-all shrink-0 cursor-pointer ${
                 isListening
                   ? 'bg-rose-500 text-white border-rose-600 animate-pulse'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200'
+                  : 'glass-btn-secondary'
               }`}
             >
               {isListening ? <MicOff size={16} /> : <Mic size={16} />}
@@ -1076,14 +1076,14 @@ export const AIAssistantView: React.FC = () => {
                   : `${t('prompt_placeholder', interfaceLang)} (Enter to send, Shift+Enter for new line)`
               }
               disabled={loading}
-              className="flex-1 px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-brand-600 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 resize-none leading-relaxed max-h-40 overflow-y-auto"
+              className="glass-input flex-1 !py-2.5 !text-xs resize-none leading-relaxed max-h-40 overflow-y-auto"
             />
 
             <button
               type="button"
               onClick={() => void handleSendMessage()}
               disabled={loading || !inputPrompt.trim()}
-              className="px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-subtle shrink-0 cursor-pointer"
+              className="glass-btn-primary px-4 py-2.5 rounded-xl text-xs shrink-0"
             >
               <Send size={14} />
               <span className="hidden sm:inline">{t('send', interfaceLang)}</span>

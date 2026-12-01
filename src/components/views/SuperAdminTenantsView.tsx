@@ -176,7 +176,7 @@ export const SuperAdminTenantsView: React.FC = () => {
       </div>
 
       {viewTab === 'archived' ? (
-        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden">
+        <div className="rounded-2xl glass-panel overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
@@ -223,7 +223,7 @@ export const SuperAdminTenantsView: React.FC = () => {
           </div>
         </div>
       ) : (
-      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden">
+      <div className="rounded-2xl glass-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
@@ -279,7 +279,7 @@ export const SuperAdminTenantsView: React.FC = () => {
       {/* Add Tenant Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 w-full max-w-md shadow-modal space-y-4">
+          <div className="glass-panel rounded-xl p-6 w-full max-w-md shadow-modal space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Provision New Tenant
@@ -412,7 +412,7 @@ export const SuperAdminTenantsView: React.FC = () => {
       {/* Archive Tenant Confirmation Modal */}
       {confirmArchiveTenant && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 w-full max-w-md shadow-modal space-y-4">
+          <div className="glass-panel rounded-xl p-6 w-full max-w-md shadow-modal space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 GSIGN — Archive Tenant

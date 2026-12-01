@@ -106,8 +106,8 @@ export const AcceptInviteView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50 dark:bg-slate-950">
-      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card p-6 sm:p-8 space-y-6">
+    <div className="min-h-screen flex items-center justify-center p-4 glass-canvas">
+      <div className="w-full max-w-md rounded-2xl glass-panel p-6 sm:p-8 space-y-6">
         <div className="flex flex-col items-center text-center space-y-2">
           <div className="rounded-md dark:bg-white dark:px-3 dark:py-1">
             <img src={gsignLogo} alt="GSIGN" className="h-9 w-auto object-contain" />

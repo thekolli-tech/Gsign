@@ -48,7 +48,7 @@ export const SuperAdminIntegrationsView: React.FC = () => {
           type="button"
           onClick={loadIntegrations}
           disabled={loading}
-          className="px-3.5 py-2 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5"
+          className="px-3.5 py-2 rounded-lg text-xs font-medium glass-panel text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5"
         >
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
           <span>Refresh Status</span>
@@ -59,7 +59,7 @@ export const SuperAdminIntegrationsView: React.FC = () => {
         {items.map((item) => (
           <div
             key={item.id}
-            className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col justify-between gap-3"
+            className="p-5 rounded-2xl glass-panel flex flex-col justify-between gap-3"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">

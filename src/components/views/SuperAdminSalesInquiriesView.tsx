@@ -126,7 +126,7 @@ export const SuperAdminSalesInquiriesView: React.FC = () => {
               setPage(1);
               setStatusFilter(e.target.value);
             }}
-            className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200"
+            className="px-3 py-1.5 rounded-lg glass-panel text-slate-700 dark:text-slate-200"
           >
             <option value="all">All statuses</option>
             {STATUS_OPTIONS.map((s) => (
@@ -143,7 +143,7 @@ export const SuperAdminSalesInquiriesView: React.FC = () => {
               setPage(1);
               setFromDate(e.target.value);
             }}
-            className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200"
+            className="px-2.5 py-1.5 rounded-lg glass-panel text-slate-700 dark:text-slate-200"
           />
           <input
             type="date"
@@ -153,13 +153,13 @@ export const SuperAdminSalesInquiriesView: React.FC = () => {
               setPage(1);
               setToDate(e.target.value);
             }}
-            className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200"
+            className="px-2.5 py-1.5 rounded-lg glass-panel text-slate-700 dark:text-slate-200"
           />
           <button
             type="button"
             onClick={loadInquiries}
             disabled={loading}
-            className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-lg glass-panel text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
             <span>Refresh</span>
@@ -175,7 +175,7 @@ export const SuperAdminSalesInquiriesView: React.FC = () => {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden">
+        <div className="lg:col-span-7 rounded-2xl glass-panel overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
             <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
               <Inbox size={15} className="text-brand-600" />
@@ -256,13 +256,13 @@ export const SuperAdminSalesInquiriesView: React.FC = () => {
 
         <div className="lg:col-span-5">
           {!selected ? (
-            <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card text-center text-xs text-slate-400">
+            <div className="p-6 rounded-2xl glass-panel text-center text-xs text-slate-400">
               Select an inquiry to inspect details, assign an owner, or update internal notes.
             </div>
           ) : (
             <form
               onSubmit={handleSave}
-              className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-4 text-xs"
+              className="p-6 rounded-2xl glass-panel space-y-4 text-xs"
             >
               <div className="pb-3 border-b border-slate-100 dark:border-slate-800">
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">

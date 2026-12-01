@@ -205,7 +205,7 @@ export const BrandingDomainView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Configuration Form ~ 7 cols */}
         <div className="lg:col-span-7">
-          <form onSubmit={handleSave} className="p-6 sm:p-7 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-5">
+          <form onSubmit={handleSave} className="p-6 sm:p-7 rounded-2xl glass-panel space-y-5">
             {/* Logo Section */}
             <div className="space-y-2">
               <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block">
@@ -415,7 +415,7 @@ export const BrandingDomainView: React.FC = () => {
 
         {/* Right Column: Live preview · recipient email matching screenshots 9 & 23 ~ 5 cols */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="p-6 sm:p-7 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-5">
+          <div className="p-6 sm:p-7 rounded-2xl glass-panel space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Live preview · recipient email

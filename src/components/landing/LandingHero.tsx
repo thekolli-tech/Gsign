@@ -29,33 +29,33 @@ const PREVIEW_AGREEMENTS = [
 
 export const LandingHero: React.FC<LandingHeroProps> = ({ onRegister, onSignIn }) => {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-brand-50/70 via-[#FBFBFC] to-[#FBFBFC] py-16 sm:py-24">
+    <section className="relative overflow-hidden py-16 sm:py-24">
       {/* Ambient radial blur orbs */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-10 h-72 w-72 rounded-full bg-brand-500/10 blur-3xl"
+        className="pointer-events-none absolute -top-24 left-10 h-72 w-72 rounded-full bg-brand-500/12 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-28 right-10 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl"
+        className="pointer-events-none absolute top-28 right-10 h-64 w-64 rounded-full bg-sky-400/12 blur-3xl"
       />
 
       <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
         {/* Left Copy Column */}
         <div className="min-w-0 space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+          <div className="inline-flex items-center gap-2 rounded-full glass-surface-subtle px-3.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200">
             <Zap size={13} className="text-brand-600" />
             <span>Enterprise Agreement &amp; e-Signing Platform</span>
           </div>
 
-          <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl lg:text-6xl lg:leading-[1.05]">
+          <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-5xl lg:text-6xl lg:leading-[1.05]">
             Sign Agreements{' '}
             <span className="bg-gradient-to-r from-brand-600 to-indigo-500 bg-clip-text text-transparent">
               Faster, Smarter
             </span>
           </h1>
 
-          <p className="max-w-xl text-lg leading-7 text-slate-600">
+          <p className="max-w-xl text-lg leading-7 text-slate-600 dark:text-slate-300">
             Create agreements from templates or uploaded PDFs, assign recipients and signing fields, collect verified electronic signatures, and track every document with complete audit trails.
           </p>
 
@@ -63,7 +63,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onRegister, onSignIn }
             <button
               type="button"
               onClick={onRegister}
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-brand-600 px-5 text-sm font-medium text-white shadow-lg shadow-brand-600/20 transition-colors hover:bg-brand-700 sm:w-auto"
+              className="glass-btn-primary h-11 w-full rounded-xl px-6 text-sm sm:w-auto"
             >
               <span>Register Company</span>
               <ArrowRight size={16} />
@@ -71,7 +71,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onRegister, onSignIn }
             <button
               type="button"
               onClick={onSignIn}
-              className="inline-flex h-10 w-full items-center justify-center rounded-md border border-slate-200 bg-white px-5 text-sm font-medium text-slate-900 shadow-sm transition-colors hover:bg-slate-50 sm:w-auto"
+              className="glass-btn-secondary h-11 w-full rounded-xl px-6 text-sm sm:w-auto"
             >
               Sign In
             </button>
@@ -95,8 +95,8 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onRegister, onSignIn }
 
         {/* Right Product Workspace Mockup */}
         <div className="relative min-w-0">
-          <div className="rounded-xl border border-slate-200/90 bg-white p-1.5 shadow-2xl shadow-brand-600/10">
-            <div className="rounded-lg bg-slate-50/70 p-4 sm:p-5">
+          <div className="rounded-3xl glass-panel-elevated p-2">
+            <div className="rounded-2xl glass-surface-subtle p-4 sm:p-5">
               {/* Browser Chrome */}
               <div className="mb-4 flex items-center gap-3">
                 <div className="flex items-center gap-1.5">
@@ -104,38 +104,38 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onRegister, onSignIn }
                   <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
                 </div>
-                <div className="flex-1 rounded-md border border-slate-200/80 bg-white px-3 py-1 text-[11px] font-medium text-slate-400">
+                <div className="flex-1 rounded-xl glass-panel px-3 py-1 text-[11px] font-medium text-slate-500 dark:text-slate-300">
                   gsign.in — Agreement Workspace Preview
                 </div>
               </div>
 
               {/* 4-Column Status Strip */}
               <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="rounded-lg border border-slate-200/80 bg-white p-2.5">
-                  <div className="text-[11px] text-slate-500">Templates</div>
-                  <div className="mt-0.5 text-base font-bold text-slate-950">Reusable</div>
+                <div className="rounded-xl glass-panel p-2.5">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Templates</div>
+                  <div className="mt-0.5 text-base font-bold text-slate-950 dark:text-white">Reusable</div>
                 </div>
-                <div className="rounded-lg border border-slate-200/80 bg-white p-2.5">
-                  <div className="text-[11px] text-slate-500">Completed</div>
-                  <div className="mt-0.5 text-base font-bold text-emerald-600">Signed PDF</div>
+                <div className="rounded-xl glass-panel p-2.5">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Completed</div>
+                  <div className="mt-0.5 text-base font-bold text-emerald-600 dark:text-emerald-400">Signed PDF</div>
                 </div>
-                <div className="rounded-lg border border-slate-200/80 bg-white p-2.5">
-                  <div className="text-[11px] text-slate-500">Fields</div>
-                  <div className="mt-0.5 text-base font-bold text-brand-600">7 Types</div>
+                <div className="rounded-xl glass-panel p-2.5">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Fields</div>
+                  <div className="mt-0.5 text-base font-bold text-brand-600 dark:text-brand-400">7 Types</div>
                 </div>
-                <div className="rounded-lg border border-slate-200/80 bg-white p-2.5">
-                  <div className="text-[11px] text-slate-500">History</div>
-                  <div className="mt-0.5 text-base font-bold text-indigo-600">Audit Log</div>
+                <div className="rounded-xl glass-panel p-2.5">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">History</div>
+                  <div className="mt-0.5 text-base font-bold text-indigo-600 dark:text-indigo-400">Audit Log</div>
                 </div>
               </div>
 
               {/* Agreement Queue Card */}
-              <div className="rounded-lg border border-slate-200/80 bg-white">
-                <div className="flex items-center justify-between border-b border-slate-100 px-3.5 py-2.5 text-xs font-medium text-slate-500">
+              <div className="rounded-2xl glass-panel overflow-hidden">
+                <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-white/10 px-3.5 py-2.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                   <span>Agreement Workflow</span>
                   <span>Status</span>
                 </div>
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-slate-200/50 dark:divide-white/5">
                   {PREVIEW_AGREEMENTS.map((item) => (
                     <div
                       key={item.title}
@@ -143,7 +143,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onRegister, onSignIn }
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <FileText size={14} className="shrink-0 text-slate-400" />
-                        <span className="truncate text-xs font-medium text-slate-800">
+                        <span className="truncate text-xs font-medium text-slate-800 dark:text-slate-200">
                           {item.title}
                         </span>
                       </div>
@@ -161,11 +161,11 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onRegister, onSignIn }
           </div>
 
           {/* Floating Status Pill */}
-          <div className="absolute -bottom-4 right-2 flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-4 py-2 shadow-lg sm:-right-4">
-            <CheckCircle2 size={18} className="text-emerald-600" />
+          <div className="absolute -bottom-4 right-2 flex items-center gap-2.5 rounded-full glass-panel-elevated px-4 py-2 sm:-right-4">
+            <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400" />
             <div className="leading-tight">
-              <div className="text-xs font-semibold text-slate-950">Signed &amp; Verified</div>
-              <div className="text-[11px] text-slate-500">Certificate ready</div>
+              <div className="text-xs font-semibold text-slate-950 dark:text-white">Signed &amp; Verified</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Certificate ready</div>
             </div>
           </div>
         </div>

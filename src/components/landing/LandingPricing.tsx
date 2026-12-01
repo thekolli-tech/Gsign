@@ -146,10 +146,10 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
               return (
                 <div
                   key={plan.id}
-                  className={`flex flex-col justify-between rounded-xl border p-6 transition-all ${
+                  className={`flex flex-col justify-between rounded-2xl p-6 transition-all duration-200 hover:-translate-y-0.5 ${
                     highlighted
-                      ? 'border-brand-600 bg-brand-50/40 ring-1 ring-brand-600/20 shadow-lg shadow-brand-600/10'
-                      : 'border-slate-200/80 bg-white hover:border-slate-300'
+                      ? 'glass-panel-elevated ring-2 ring-brand-500/35'
+                      : 'glass-panel'
                   }`}
                 >
                   <div>

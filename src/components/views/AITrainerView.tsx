@@ -133,7 +133,7 @@ export const AITrainerView: React.FC = () => {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Title & Privacy Guarantee Banner */}
-      <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="p-6 rounded-2xl glass-panel flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center font-bold">
@@ -196,7 +196,7 @@ export const AITrainerView: React.FC = () => {
           <span>Loading knowledge entries...</span>
         </div>
       ) : knowledgeList.length === 0 ? (
-        <div className="p-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
+        <div className="p-8 rounded-xl glass-panel text-center space-y-3">
           <BookOpen size={24} className="mx-auto text-slate-300 dark:text-slate-600" />
           <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             No training knowledge added yet
@@ -210,7 +210,7 @@ export const AITrainerView: React.FC = () => {
           {knowledgeList.map((item) => (
             <div
               key={item.id}
-              className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col justify-between space-y-3.5"
+              className="p-5 rounded-2xl glass-panel flex flex-col justify-between space-y-3.5"
             >
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -295,7 +295,7 @@ export const AITrainerView: React.FC = () => {
       {/* Add Knowledge Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 w-full max-w-2xl shadow-modal space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="glass-panel rounded-xl p-6 w-full max-w-2xl shadow-modal space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Add Approved Company Knowledge

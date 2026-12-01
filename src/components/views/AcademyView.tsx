@@ -211,7 +211,7 @@ export const AcademyView: React.FC = () => {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Title Bar */}
-      <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="p-6 rounded-2xl glass-panel flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center font-bold">
             <GraduationCap size={22} />
@@ -252,7 +252,7 @@ export const AcademyView: React.FC = () => {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search tutorials by title, task, or feature..."
-          className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs outline-none focus:border-brand-600 shadow-card text-slate-800 dark:text-slate-100"
+          className="w-full pl-10 pr-4 py-2.5 glass-panel rounded-xl text-xs outline-none focus:border-brand-600 shadow-card text-slate-800 dark:text-slate-100"
         />
       </div>
 
@@ -260,7 +260,7 @@ export const AcademyView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Active Tutorial Player & Guide */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-5">
+          <div className="p-6 rounded-2xl glass-panel space-y-5">
             {/* Simulated Video Canvas */}
             <div className="aspect-video rounded-xl bg-slate-900 relative overflow-hidden flex flex-col items-center justify-center text-white p-6 shadow-inner border border-slate-800">
               <div className="h-16 w-16 rounded-full bg-brand-600/90 hover:bg-brand-500 flex items-center justify-center transition-transform hover:scale-110 cursor-pointer shadow-lg mb-3">
@@ -327,7 +327,7 @@ export const AcademyView: React.FC = () => {
 
         {/* Tutorial List Navigation */}
         <div className="lg:col-span-5 space-y-2">
-          <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-3">
+          <div className="p-4 rounded-2xl glass-panel space-y-3">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-slate-900 dark:text-white">
                 Course Progress

@@ -360,7 +360,7 @@ export const DocumentsReceiptsView: React.FC = () => {
             </div>
           )}
           {/* Completion Certificates / Signing Receipts */}
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden">
+          <div className="rounded-2xl glass-panel overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Award size={16} className="text-brand-600" />
@@ -414,7 +414,7 @@ export const DocumentsReceiptsView: React.FC = () => {
           </div>
 
           {/* Stored Documents & Immutable Version Vault */}
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden">
+          <div className="rounded-2xl glass-panel overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <FileText size={16} className="text-brand-600" />
@@ -728,7 +728,7 @@ export const DocumentsReceiptsView: React.FC = () => {
           </div>
 
           {selectedDocLogs && (
-            <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card p-5 space-y-3">
+            <div className="rounded-2xl glass-panel p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-semibold text-slate-900 dark:text-white">
                   Access Audit Logs — {selectedDocLogs.title}
@@ -761,7 +761,7 @@ export const DocumentsReceiptsView: React.FC = () => {
             Application audit records reflect recorded GSIGN platform events and document hashes. Ordinary application logs are not independently certified legal evidence.
           </div>
 
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden">
+          <div className="rounded-2xl glass-panel overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <History size={16} className="text-brand-600" />
@@ -873,7 +873,7 @@ export const DocumentsReceiptsView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Receipts Table ~ 7 cols */}
         <div className="lg:col-span-7">
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden">
+          <div className="rounded-2xl glass-panel overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
@@ -936,11 +936,11 @@ export const DocumentsReceiptsView: React.FC = () => {
         {/* Right Column: Receipt Voucher Card matching pages 7 & 21 ~ 5 cols */}
         <div className="lg:col-span-5">
           {!selectedReceipt ? (
-            <div className="p-6 sm:p-7 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card text-center text-xs text-slate-400">
+            <div className="p-6 sm:p-7 rounded-2xl glass-panel text-center text-xs text-slate-400">
               Select a payment receipt to view voucher details.
             </div>
           ) : (
-          <div className="p-6 sm:p-7 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-5">
+          <div className="p-6 sm:p-7 rounded-2xl glass-panel space-y-5">
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
@@ -1022,7 +1022,7 @@ export const DocumentsReceiptsView: React.FC = () => {
       {/* Acknowledge / Record Payment Receipt Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 w-full max-w-md shadow-modal space-y-4">
+          <div className="glass-panel rounded-xl p-6 w-full max-w-md shadow-modal space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 {modalMode === 'acknowledge' ? 'Acknowledge Payment' : 'Record Payment Receipt'}

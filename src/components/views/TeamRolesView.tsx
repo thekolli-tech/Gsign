@@ -226,7 +226,7 @@ export const TeamRolesView: React.FC = () => {
             type="button"
             onClick={refreshTeamData}
             disabled={loadingData}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium glass-panel text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <RefreshCw size={13} className={loadingData ? 'animate-spin' : ''} />
             <span>Refresh</span>
@@ -264,7 +264,7 @@ export const TeamRolesView: React.FC = () => {
       )}
 
       {/* Team Members Table */}
-      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden">
+      <div className="rounded-2xl glass-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
@@ -336,7 +336,7 @@ export const TeamRolesView: React.FC = () => {
       </div>
 
       {/* Pending / Expired Invitations */}
-      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden">
+      <div className="rounded-2xl glass-panel overflow-hidden">
         <div className="px-6 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
             <Mail size={14} className="text-brand-600" />
@@ -410,7 +410,7 @@ export const TeamRolesView: React.FC = () => {
       {/* Invite Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 w-full max-w-md shadow-modal space-y-4">
+          <div className="glass-panel rounded-xl p-6 w-full max-w-md shadow-modal space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Invite Team Member
@@ -504,7 +504,7 @@ export const TeamRolesView: React.FC = () => {
       {/* Edit Role Modal */}
       {editingMember && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 w-full max-w-md shadow-modal space-y-4">
+          <div className="glass-panel rounded-xl p-6 w-full max-w-md shadow-modal space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Edit Member Role — {editingMember.name}
@@ -573,7 +573,7 @@ export const TeamRolesView: React.FC = () => {
       {/* Deactivate / Activate Confirmation Modal */}
       {confirmToggleMember && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 w-full max-w-md shadow-modal space-y-4">
+          <div className="glass-panel rounded-xl p-6 w-full max-w-md shadow-modal space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 GSIGN — {confirmToggleMember.status === 'Deactivated' ? 'Reactivate' : 'Deactivate'} Member

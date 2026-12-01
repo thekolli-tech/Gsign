@@ -101,14 +101,14 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
   const titleInfo = getTitle();
 
   return (
-    <header className="sticky top-0 z-20 w-full h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 transition-colors duration-200">
+    <header className="sticky top-0 z-20 w-full h-16 glass-panel rounded-none border-x-0 border-t-0 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 transition-colors duration-200">
       {/* Mobile Menu + Title & Organization Subhead */}
       <div className="flex items-center gap-2.5 min-w-0">
         <button
           type="button"
           onClick={onOpenMenu}
           aria-label="Open navigation menu"
-          className="lg:hidden p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex-shrink-0"
+          className="lg:hidden p-2 rounded-xl glass-btn-secondary flex-shrink-0"
         >
           <Menu size={17} />
         </button>
@@ -126,7 +126,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
       <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
         {/* Search Input with quick matching popup */}
         <div className="hidden md:block relative w-52 lg:w-72">
-          <div className="flex items-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600 transition-colors">
+          <div className="flex items-center glass-surface-subtle rounded-xl px-3 py-1.5 text-sm focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 transition-all">
             <Search size={15} className="text-slate-400 mr-2 flex-shrink-0" />
             <input
               type="text"
@@ -145,7 +145,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
               }}
               className="bg-transparent border-none outline-none w-full text-xs font-normal placeholder-slate-400 text-slate-900 dark:text-slate-100"
             />
-            <div className="hidden sm:flex items-center text-[10px] text-slate-400 border border-slate-200 dark:border-slate-700 px-1 rounded font-mono">
+            <div className="hidden sm:flex items-center text-[10px] text-slate-400 border border-slate-300/60 dark:border-slate-700/80 px-1.5 py-0.5 rounded-md font-mono">
               <Command size={10} className="mr-0.5" />K
             </div>
           </div>
@@ -153,13 +153,13 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
           {/* Search dropdown results */}
           {showSearchResults && searchQuery.trim().length > 0 && (
             <div 
-              className="absolute left-0 right-0 mt-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-dropdown overflow-hidden z-50"
+              className="absolute left-0 right-0 mt-2 glass-panel-elevated rounded-2xl overflow-hidden z-50"
               onMouseLeave={() => setShowSearchResults(false)}
             >
-              <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-700 text-[11px] font-medium text-slate-400 uppercase tracking-wider">
+              <div className="px-3.5 py-2 border-b border-slate-200/60 dark:border-slate-700/60 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Matching Documents ({filtered.length})
               </div>
-              <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700">
+              <div className="max-h-64 overflow-y-auto divide-y divide-slate-200/50 dark:divide-slate-700/50">
                 {filtered.length === 0 ? (
                   <div className="p-3 text-xs text-center text-slate-500">No matching agreements found.</div>
                 ) : (
@@ -203,7 +203,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
           onClick={toggleTheme}
           aria-label="Toggle Light/Dark Theme"
           title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode (Ctrl+J)`}
-          className="relative z-10 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer select-none text-xs font-medium"
+          className="relative z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass-btn-secondary select-none text-xs font-medium"
         >
           {theme === 'dark' ? (
             <>
@@ -223,10 +223,10 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
           <button
             type="button"
             onClick={() => setNewAgreementModalOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg font-medium text-xs text-white bg-brand-600 hover:bg-brand-700 transition-colors shadow-subtle cursor-pointer"
+            className="glass-btn-primary px-3 sm:px-4 py-1.5 rounded-xl text-xs"
           >
-            <Plus size={15} strokeWidth={2} />
-            <span className="hidden sm:inline">+ New agreement</span>
+            <Plus size={15} strokeWidth={2.2} />
+            <span className="hidden sm:inline">New agreement</span>
           </button>
         )}
 
@@ -239,7 +239,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
           }}
           title="Sign out"
           aria-label="Sign out"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium glass-btn-secondary hover:!text-rose-600 dark:hover:!text-rose-400 hover:!border-rose-300/60 dark:hover:!border-rose-500/40"
         >
           <LogOut size={14} />
           <span className="hidden sm:inline">Sign out</span>

@@ -23,7 +23,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-[#FBFBFC]/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 glass-panel rounded-none border-x-0 border-t-0">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         {/* Brand */}
         <button

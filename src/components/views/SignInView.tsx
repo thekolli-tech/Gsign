@@ -151,9 +151,9 @@ export const SignInView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-4 transition-colors duration-200">
+    <div className="min-h-screen flex flex-col justify-between glass-canvas text-slate-900 dark:text-slate-100 p-4 transition-colors duration-200">
       {/* Top Header Navigation */}
-      <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-3">
+      <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-2.5 px-4 rounded-2xl glass-panel">
         <div className="flex items-center gap-3">
           <img
             src={branding.logoUrl || gsignLogo}
@@ -162,28 +162,28 @@ export const SignInView: React.FC = () => {
             onClick={() => setActiveView('landing')}
           />
         </div>
-        <div className="flex items-center gap-4 text-xs font-medium">
+        <div className="flex items-center gap-3 sm:gap-4 text-xs font-medium">
           <button
             onClick={() => setActiveView('landing')}
-            className="text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+            className="text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer"
           >
             Home
           </button>
           <button
             onClick={() => setActiveView('pricing')}
-            className="text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+            className="text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer"
           >
             Pricing
           </button>
           <button
             onClick={() => setActiveView('contact_sales')}
-            className="text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+            className="hidden sm:inline text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer"
           >
             Contact Sales
           </button>
           <button
             onClick={() => setActiveView('register_company')}
-            className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium transition-colors shadow-subtle"
+            className="glass-btn-primary px-3.5 py-1.5 rounded-xl text-xs"
           >
             Register Company
           </button>
@@ -192,7 +192,7 @@ export const SignInView: React.FC = () => {
 
       {/* Main Login Card */}
       <div className="flex-1 flex items-center justify-center p-4">
-        <div className="w-full max-w-sm p-7 sm:p-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-modal space-y-6">
+        <div className="w-full max-w-sm p-7 sm:p-8 rounded-3xl glass-panel-elevated space-y-6">
           <div className="space-y-1.5 text-center">
             <h1 className="text-lg font-bold text-slate-900 dark:text-white">
               {resetMode === 'none'
