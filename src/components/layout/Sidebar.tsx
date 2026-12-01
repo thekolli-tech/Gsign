@@ -39,11 +39,6 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => {
-  const [collapsed, setCollapsed] = React.useState(false);
-  const [aiToolsOpen, setAiToolsOpen] = React.useState(() =>
-    ['ai_assistant', 'ai_trainer', 'scan_to_agreement', 'whatsapp_service', 'demo_agreement', 'academy'].includes(activeView),
-  );
-  const [profileMenuOpen, setProfileMenuOpen] = React.useState(false);
   const { 
     activeView, 
     setActiveView, 
@@ -56,6 +51,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     setSigningAgreement,
     addToast
   } = useApp();
+  const [collapsed, setCollapsed] = React.useState(false);
+  const [aiToolsOpen, setAiToolsOpen] = React.useState(() =>
+    ['ai_assistant', 'ai_trainer', 'scan_to_agreement', 'whatsapp_service', 'demo_agreement', 'academy'].includes(activeView),
+  );
+  const [profileMenuOpen, setProfileMenuOpen] = React.useState(false);
 
   const isPlatformOwner = currentRole === 'platform_owner';
   const isSuperAdmin = currentRole === 'super_admin' || isPlatformOwner;
