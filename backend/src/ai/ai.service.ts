@@ -29,7 +29,14 @@ export interface ChatMessagePayload {
 export interface StructuredAIResponse {
   conversationId: string;
   reply: string;
-  provider?: 'gemini' | 'fallback';
+  provider?: 'openai' | 'gemini' | 'fallback';
+  model?: string;
+  fallbackFrom?: 'openai' | 'gemini';
+  usage?: {
+    promptTokens?: number;
+    completionTokens?: number;
+    totalTokens?: number;
+  };
   action?: {
     type: 'create_draft' | 'preview_agreement' | 'query_agreements' | 'ask_clarification' | 'general';
     payload?: any;
@@ -133,18 +140,34 @@ export class AiService {
     );
     const knowledgeDocs = knowledgeRes.rows;
 
-    // 3. Process with Gemini API if key is available, or fallback to deterministic NLP engine (unit tests / offline)
-    const geminiApiKey = process.env.GEMINI_API_KEY || process.env.AI_PROVIDER_API_KEY;
+    // 3. Route through unified AI provider pipeline (OpenAI primary -> Gemini fallback)
+    const openaiKey = process.env.OPENAI_API_KEY;
+    const geminiKey = process.env.GEMINI_API_KEY || process.env.AI_PROVIDER_API_KEY;
     let aiResponse: StructuredAIResponse;
 
-    if (geminiApiKey) {
-      aiResponse = await this.callGeminiAPI(convId, rawMessage, language, agreementLanguage, knowledgeDocs, tenantId, user);
+    if (openaiKey || geminiKey) {
+      aiResponse = await this.executeUnifiedAiChat(
+        convId,
+        rawMessage,
+        language,
+        agreementLanguage,
+        knowledgeDocs,
+        openaiKey,
+        geminiKey,
+      );
     } else {
       aiResponse = await this.deterministicNlpEngine(convId, rawMessage, language, agreementLanguage, knowledgeDocs, tenantId, user);
       aiResponse.provider = 'fallback';
     }
 
-    // 4. Save assistant response
+    // 4. Save assistant response (include provider metadata in action_payload for auditability)
+    const storedPayload = {
+      ...(aiResponse.action?.payload || {}),
+      ...(aiResponse.provider ? { _provider: aiResponse.provider } : {}),
+      ...(aiResponse.model ? { _model: aiResponse.model } : {}),
+      ...(aiResponse.fallbackFrom ? { _fallbackFrom: aiResponse.fallbackFrom } : {}),
+    };
+
     await this.db.query(
       `INSERT INTO ai_messages (conversation_id, tenant_id, role, content, action_type, action_payload)
        VALUES ($1::uuid, $2::uuid, 'assistant', $3, $4, $5::jsonb)`,
@@ -153,7 +176,7 @@ export class AiService {
         tenantId,
         aiResponse.reply,
         aiResponse.action?.type || 'general',
-        JSON.stringify(aiResponse.action?.payload || {}),
+        JSON.stringify(storedPayload),
       ],
     );
 
@@ -161,18 +184,17 @@ export class AiService {
   }
 
   /**
-   * Gemini API client integration with fallback handling
+   * Unified AI orchestrator: OpenAI primary + Gemini secondary fallback
    */
-  private async callGeminiAPI(
+  private async executeUnifiedAiChat(
     convId: string,
     message: string,
     language: SupportedAiLanguage,
     agreementLanguage: SupportedAiLanguage,
     knowledge: any[],
-    tenantId: string,
-    user: any,
+    openaiKey?: string,
+    geminiKey?: string,
   ): Promise<StructuredAIResponse> {
-    const apiKey = process.env.GEMINI_API_KEY || process.env.AI_PROVIDER_API_KEY;
     const languageName = LANGUAGE_NAMES[language] || 'English';
     const agreementLanguageName = LANGUAGE_NAMES[agreementLanguage] || 'English';
 
@@ -186,7 +208,7 @@ export class AiService {
       .join('\n\n');
 
     // Fetch the most recent 20 conversation messages for multi-turn context
-    let historyRows: any[] = [];
+    let historyRows: Array<{ role: string; content: string }> = [];
     try {
       const historyRes = await this.db.query(
         `SELECT role, content FROM ai_messages
@@ -201,7 +223,7 @@ export class AiService {
 
     const systemPrompt = `You are GSIGN AI Assistant by GENEMAX IT Solution Private Limited.
 Your tagline is "Sign. Secure. Simplify."
-You are a brilliant, versatile AI assistant powered by Gemini.
+You are a brilliant, versatile AI assistant.
 
 MANDATORY MULTILINGUAL RULE (HIGHEST PRIORITY):
 - Active AI Conversation Language: ${languageName} (code: "${language}").
@@ -229,7 +251,7 @@ COMPREHENSIVE PLATFORM & COMPANY KNOWLEDGE:
      * Enterprise: Custom volume, unlimited users, custom domain & branding, dedicated integrations.
    - Key Modules: AI Assistant, AI Trainer, Scan-to-Agreement OCR, WhatsApp Service, GSIGN Academy.
 
-3. GENERAL CONVERSATION & INTELLIGENCE (JUST LIKE GEMINI & CHATGPT):
+3. GENERAL CONVERSATION & INTELLIGENCE:
    - You can answer ANY question the user asks: coding, math, science, business strategy, legal concepts, translations, writing, or general knowledge.
    - NEVER refuse general questions by claiming you only handle agreements.
 
@@ -239,8 +261,8 @@ COMPREHENSIVE PLATFORM & COMPANY KNOWLEDGE:
      * Check the full conversation history for details already provided by the user.
      * If any key details (Recipient Full Name, Recipient Email, Role/Title or Agreement Type, Compensation/Fee, Term/Period, Joining Date, Work Mode, etc.) are missing, DO NOT emit "create_draft"!
      * Instead, set action.type = "ask_clarification" and ALWAYS return "formFields" inside action.payload so the GSIGN UI renders an interactive form for the user to fill out effortlessly!
-     * Keep "reply" short and friendly in ${languageName} (e.g., "Please fill in the details below so I can prepare your customized Offer Letter:"), WITHOUT repeating a long numbered list in text.
-     * Pre-fill "value" in formFields for any fields the user already supplied in earlier messages (e.g. if they already gave Name and Email, include them pre-filled or only ask for the remaining fields).
+     * Keep "reply" short and friendly in ${languageName}, WITHOUT repeating a long numbered list in text.
+     * Pre-fill "value" in formFields for any fields the user already supplied in earlier messages.
      * ONLY when the user has provided actual recipient name, email, and core terms, summarize the verified details and set action.type = "create_draft" with their actual information in payload.
    - NEVER send an agreement, apply a signature, or trigger payment without explicit human confirmation.
 
@@ -278,7 +300,191 @@ Output your response STRICTLY as a valid JSON object matching this schema:
   "suggestedPrompts": ["short prompt 1 in ${languageName}", "short prompt 2 in ${languageName}"]
 }`;
 
-    // Build strictly alternating conversation contents for Gemini
+    const primary = (process.env.AI_PRIMARY_PROVIDER || 'openai').toLowerCase();
+    const fallback = (process.env.AI_FALLBACK_PROVIDER || 'gemini').toLowerCase();
+    const order = Array.from(new Set([primary, fallback]));
+
+    let failedPrimary: 'openai' | 'gemini' | undefined;
+
+    for (const providerName of order) {
+      if (providerName === 'openai' && openaiKey) {
+        const res = await this.callOpenAIProvider(
+          convId,
+          message,
+          systemPrompt,
+          historyRows,
+          openaiKey,
+        );
+        if (res) {
+          if (failedPrimary) res.fallbackFrom = failedPrimary;
+          return res;
+        }
+        failedPrimary = 'openai';
+        this.logger.warn('Primary AI provider (OpenAI) failed; checking fallback provider.');
+      } else if (providerName === 'gemini' && geminiKey) {
+        const res = await this.callGeminiProvider(
+          convId,
+          message,
+          systemPrompt,
+          historyRows,
+          geminiKey,
+        );
+        if (res) {
+          if (failedPrimary) res.fallbackFrom = failedPrimary;
+          return res;
+        }
+        failedPrimary = 'gemini';
+        this.logger.warn('AI provider (Gemini) failed.');
+      }
+    }
+
+    this.logger.error('All configured AI providers failed.');
+    throw new ServiceUnavailableException(
+      'GSIGN AI Assistant is temporarily unable to reach the AI model. Please retry.',
+    );
+  }
+
+  private parseStructuredModelJson(rawText: string): {
+    reply: string;
+    action?: any;
+    suggestedPrompts?: string[];
+  } | null {
+    if (!rawText || !rawText.trim()) return null;
+    let parsed: any;
+    try {
+      const cleaned = rawText
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .trim();
+      parsed = JSON.parse(cleaned);
+    } catch {
+      parsed = { reply: rawText, action: { type: 'general' } };
+    }
+    const reply = String(parsed.reply || rawText).trim();
+    if (!reply) return null;
+    return {
+      reply,
+      action: parsed.action || { type: 'general' },
+      suggestedPrompts:
+        Array.isArray(parsed.suggestedPrompts) && parsed.suggestedPrompts.length > 0
+          ? parsed.suggestedPrompts
+          : undefined,
+    };
+  }
+
+  private async callOpenAIProvider(
+    convId: string,
+    message: string,
+    systemPrompt: string,
+    historyRows: Array<{ role: string; content: string }>,
+    apiKey: string,
+  ): Promise<StructuredAIResponse | null> {
+    const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+    const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
+      { role: 'system', content: systemPrompt },
+    ];
+
+    for (const h of historyRows) {
+      const role: 'user' | 'assistant' = h.role === 'assistant' ? 'assistant' : 'user';
+      const content = String(h.content || '').trim();
+      if (!content) continue;
+      messages.push({ role, content });
+    }
+
+    if (messages.length === 1 || messages[messages.length - 1].role !== 'user') {
+      messages.push({ role: 'user', content: message });
+    }
+
+    const attemptRequest = async (useJsonFormat: boolean): Promise<{ retryable: boolean; result: StructuredAIResponse | null }> => {
+      try {
+        const body: any = {
+          model,
+          messages,
+          temperature: 0.3,
+          max_tokens: 2048,
+        };
+        if (useJsonFormat) {
+          body.response_format = { type: 'json_object' };
+        }
+
+        const response = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          signal: AbortSignal.timeout(15000),
+          body: JSON.stringify(body),
+        });
+
+        if (!response.ok) {
+          const errText = await response.text().catch(() => '');
+          this.logger.warn(`OpenAI (${model}) returned HTTP ${response.status}: ${errText.slice(0, 200)}`);
+          // Retry once without json_object if model rejects response_format
+          if (response.status === 400 && useJsonFormat && errText.includes('response_format')) {
+            return attemptRequest(false);
+          }
+          const isTransient = response.status === 429 || response.status >= 500;
+          return { retryable: isTransient, result: null };
+        }
+
+        const data = await response.json();
+        const rawText = data?.choices?.[0]?.message?.content;
+        const parsed = this.parseStructuredModelJson(rawText);
+        if (!parsed) {
+          this.logger.warn(`OpenAI (${model}) returned empty content.`);
+          return { retryable: false, result: null };
+        }
+
+        const usage = data?.usage
+          ? {
+              promptTokens: data.usage.prompt_tokens,
+              completionTokens: data.usage.completion_tokens,
+              totalTokens: data.usage.total_tokens,
+            }
+          : undefined;
+
+        return {
+          retryable: false,
+          result: {
+            conversationId: convId,
+            reply: parsed.reply,
+            provider: 'openai',
+            model: data?.model || model,
+            usage,
+            action: parsed.action,
+            suggestedPrompts: parsed.suggestedPrompts,
+          },
+        };
+      } catch (err: any) {
+        this.logger.warn(`OpenAI (${model}) request error: ${err?.message || 'network failure'}`);
+        return { retryable: true, result: null };
+      }
+    };
+
+    const first = await attemptRequest(true);
+    if (first.result) return first.result;
+
+    if (first.retryable) {
+      await new Promise((r) => setTimeout(r, 600));
+      const second = await attemptRequest(true);
+      if (second.result) return second.result;
+    }
+
+    return null;
+  }
+
+  /**
+   * Gemini API client integration (secondary fallback provider)
+   */
+  private async callGeminiProvider(
+    convId: string,
+    message: string,
+    systemPrompt: string,
+    historyRows: Array<{ role: string; content: string }>,
+    apiKey: string,
+  ): Promise<StructuredAIResponse | null> {
     const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
     for (const h of historyRows) {
       const geminiRole: 'user' | 'model' = h.role === 'assistant' ? 'model' : 'user';
@@ -298,7 +504,6 @@ Output your response STRICTLY as a valid JSON object matching this schema:
     }
 
     const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-    let lastFailureReason = 'AI model did not return a valid response.';
 
     const tryModel = async (model: string): Promise<StructuredAIResponse | null> => {
       try {
@@ -321,50 +526,28 @@ Output your response STRICTLY as a valid JSON object matching this schema:
 
         if (!response.ok) {
           const errBody = await response.text().catch(() => '');
-          lastFailureReason = `Gemini model ${model} returned HTTP ${response.status}`;
-          this.logger.warn(`${lastFailureReason}: ${errBody.slice(0, 200)}`);
+          this.logger.warn(`Gemini model ${model} returned HTTP ${response.status}: ${errBody.slice(0, 200)}`);
           return null;
         }
 
         const data = await response.json();
         const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!rawText) {
-          lastFailureReason = `Gemini model ${model} returned empty content`;
-          this.logger.warn(lastFailureReason);
-          return null;
-        }
-
-        let parsed: any;
-        try {
-          const cleaned = rawText
-            .replace(/^```json\s*/i, '')
-            .replace(/^```\s*/i, '')
-            .replace(/```\s*$/i, '')
-            .trim();
-          parsed = JSON.parse(cleaned);
-        } catch {
-          parsed = { reply: rawText, action: { type: 'general' } };
-        }
-
-        const replyText = String(parsed.reply || rawText).trim();
-        if (!replyText) {
-          lastFailureReason = `Gemini model ${model} returned blank reply`;
+        const parsed = this.parseStructuredModelJson(rawText);
+        if (!parsed) {
+          this.logger.warn(`Gemini model ${model} returned empty content`);
           return null;
         }
 
         return {
           conversationId: convId,
-          reply: replyText,
+          reply: parsed.reply,
           provider: 'gemini',
-          action: parsed.action || { type: 'general' },
-          suggestedPrompts:
-            Array.isArray(parsed.suggestedPrompts) && parsed.suggestedPrompts.length > 0
-              ? parsed.suggestedPrompts
-              : undefined,
+          model,
+          action: parsed.action,
+          suggestedPrompts: parsed.suggestedPrompts,
         };
       } catch (err: any) {
-        lastFailureReason = `Gemini request error for ${model}: ${err?.message || 'network failure'}`;
-        this.logger.warn(lastFailureReason);
+        this.logger.warn(`Gemini request error for ${model}: ${err?.message || 'network failure'}`);
         return null;
       }
     };
@@ -372,17 +555,13 @@ Output your response STRICTLY as a valid JSON object matching this schema:
     const primaryResult = await tryModel(primaryModel);
     if (primaryResult) return primaryResult;
 
-    const backupModels = await this.getBackupModels(apiKey!, primaryModel);
+    const backupModels = await this.getBackupModels(apiKey, primaryModel);
     for (const model of backupModels) {
       const backupResult = await tryModel(model);
       if (backupResult) return backupResult;
     }
 
-    // Do NOT silently fabricate AI responses when Gemini is configured and fails
-    this.logger.error(`All Gemini models failed (${lastFailureReason})`);
-    throw new ServiceUnavailableException(
-      'GSIGN AI Assistant is temporarily unable to reach the AI model. Please retry.',
-    );
+    return null;
   }
 
   /**

@@ -132,12 +132,14 @@ describe('AI Ecosystem & Smart Agreement Services', () => {
     });
   });
 
-  describe('AiService - Multilingual Gemini Integration & Language Switching', () => {
-    const originalEnv = process.env.GEMINI_API_KEY;
+  describe('AiService - Multilingual OpenAI Primary + Gemini Fallback', () => {
+    const originalGeminiEnv = process.env.GEMINI_API_KEY;
+    const originalOpenAiEnv = process.env.OPENAI_API_KEY;
     const originalFetch = global.fetch;
 
     afterEach(() => {
-      process.env.GEMINI_API_KEY = originalEnv;
+      process.env.GEMINI_API_KEY = originalGeminiEnv;
+      process.env.OPENAI_API_KEY = originalOpenAiEnv;
       global.fetch = originalFetch;
     });
 
@@ -152,6 +154,7 @@ describe('AI Ecosystem & Smart Agreement Services', () => {
     });
 
     it('sends selected language instructions to Gemini, preserves conversationId on language switch, and returns provider=gemini', async () => {
+      delete process.env.OPENAI_API_KEY;
       process.env.GEMINI_API_KEY = 'test-key-not-real';
       const capturedBodies: any[] = [];
       global.fetch = jest.fn(async (_url: any, init: any) => {
@@ -230,6 +233,104 @@ describe('AI Ecosystem & Smart Agreement Services', () => {
       await expect(
         aiService.processChatMessage(tenantA, user, { message: 'Help', language: 'hi' }),
       ).rejects.toThrow(ServiceUnavailableException);
+    });
+
+    it('uses OpenAI as primary provider when OPENAI_API_KEY is configured and tracks usage', async () => {
+      process.env.OPENAI_API_KEY = 'test-openai-key';
+      process.env.GEMINI_API_KEY = 'test-gemini-key';
+      const calledUrls: string[] = [];
+
+      global.fetch = jest.fn(async (url: any) => {
+        calledUrls.push(String(url));
+        return {
+          ok: true,
+          json: async () => ({
+            model: 'gpt-4o-mini',
+            usage: { prompt_tokens: 120, completion_tokens: 45, total_tokens: 165 },
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    reply: 'నమస్కారం! OpenAI ద్వారా నేను మీకు సహాయం చేయగలను.',
+                    action: { type: 'general' },
+                    suggestedPrompts: ['కొత్త ఒప్పందం'],
+                  }),
+                },
+              },
+            ],
+          }),
+        } as any;
+      });
+
+      const mockDb: any = {
+        query: jest.fn(async (sql: string) => {
+          if (sql.includes('INSERT INTO ai_conversations')) return { rows: [{ id: 'conv-openai' }] };
+          if (sql.includes('FROM tenant_knowledge_base')) return { rows: [] };
+          if (sql.includes('FROM ai_messages')) return { rows: [{ role: 'user', content: 'Hello' }] };
+          return { rows: [] };
+        }),
+      };
+
+      const aiService = new AiService(mockDb, {} as any);
+      const res = await aiService.processChatMessage(tenantA, user, {
+        message: 'Hello',
+        language: 'te',
+      });
+
+      expect(calledUrls[0]).toContain('api.openai.com/v1/chat/completions');
+      expect(calledUrls.length).toBe(1);
+      expect(res.provider).toBe('openai');
+      expect(res.model).toBe('gpt-4o-mini');
+      expect(res.usage?.totalTokens).toBe(165);
+    });
+
+    it('falls back to Gemini when OpenAI fails and marks fallbackFrom=openai', async () => {
+      process.env.OPENAI_API_KEY = 'test-openai-key';
+      process.env.GEMINI_API_KEY = 'test-gemini-key';
+
+      global.fetch = jest.fn(async (url: any) => {
+        const u = String(url);
+        if (u.includes('api.openai.com')) {
+          return { ok: false, status: 503, text: async () => 'OpenAI Overloaded' } as any;
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        reply: 'Gemini fallback response in Hindi.',
+                        action: { type: 'general' },
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+        } as any;
+      });
+
+      const mockDb: any = {
+        query: jest.fn(async (sql: string) => {
+          if (sql.includes('INSERT INTO ai_conversations')) return { rows: [{ id: 'conv-fb' }] };
+          if (sql.includes('FROM tenant_knowledge_base')) return { rows: [] };
+          if (sql.includes('FROM ai_messages')) return { rows: [{ role: 'user', content: 'Help' }] };
+          return { rows: [] };
+        }),
+      };
+
+      const aiService = new AiService(mockDb, {} as any);
+      const res = await aiService.processChatMessage(tenantA, user, {
+        message: 'Help',
+        language: 'hi',
+      });
+
+      expect(res.provider).toBe('gemini');
+      expect(res.fallbackFrom).toBe('openai');
     });
   });
 });
