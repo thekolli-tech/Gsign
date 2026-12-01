@@ -47,9 +47,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    const [showProfileMenu, setShowProfileMenu] = useState(false);
 
-  return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [toggleTheme]);
 
   const filtered = searchQuery.trim()
