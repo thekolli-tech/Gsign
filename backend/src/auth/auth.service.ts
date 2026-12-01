@@ -345,6 +345,17 @@ export class AuthService {
     return this.sessionService.createSession(userId, tenantId, ipAddress, userAgent);
   }
 
+  async createSessionForPasskeyUser(
+    userId: string,
+    ipAddress: string,
+    userAgent: string,
+  ): Promise<ActiveSession> {
+    const userRes = await this.db.query(`SELECT is_super_admin FROM users WHERE id = $1`, [userId]);
+    const isSuperAdmin = userRes.rows[0]?.is_super_admin || false;
+    const tenantId = await this.resolveDefaultTenantId(userId, isSuperAdmin);
+    return this.sessionService.createSession(userId, tenantId, ipAddress, userAgent);
+  }
+
   /**
    * Emergency Login with Single-Use Backup Recovery Code
    */

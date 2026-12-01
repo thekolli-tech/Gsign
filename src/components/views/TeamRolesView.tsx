@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { UserPlus, Edit3, Mail, Clock, RefreshCw, AlertTriangle } from 'lucide-react';
+import { UserPlus, Edit3, Mail, Clock, RefreshCw, AlertTriangle, KeyRound, Trash2 } from 'lucide-react';
+import { startRegistration } from '@simplewebauthn/browser';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { TeamMember } from '../../types';
@@ -26,6 +27,48 @@ export const TeamRolesView: React.FC = () => {
   const { teamMembers, setTeamMembers, addToast, entitlements, setActiveView, currentRole } = useApp();
 
   const isPlatformOwner = currentRole === 'platform_owner' || currentRole === 'super_admin';
+  const [passkeys, setPasskeys] = useState<any[]>([]);
+  const [passkeyLabel, setPasskeyLabel] = useState('');
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const supportsPasskeys =
+    typeof window !== 'undefined' && typeof window.PublicKeyCredential !== 'undefined';
+
+  const loadPasskeys = async () => {
+    try {
+      const list = await api.listPasskeys();
+      setPasskeys(list);
+    } catch {
+      // ignore if unavailable
+    }
+  };
+
+  useEffect(() => {
+    void loadPasskeys();
+  }, []);
+
+  const handleRegisterPasskey = async () => {
+    if (!supportsPasskeys) {
+      addToast('Unsupported Browser', 'WebAuthn passkeys are not supported on this device.', 'warning');
+      return;
+    }
+    setPasskeyBusy(true);
+    try {
+      const init = await api.getPasskeyRegisterOptions();
+      const attestation = await startRegistration(init.options);
+      await api.verifyPasskeyRegistration({
+        challenge_id: init.challenge_id,
+        device_name: passkeyLabel.trim() || 'Workstation Passkey',
+        response: attestation,
+      });
+      setPasskeyLabel('');
+      addToast('Passkey Registered', 'You can now use this passkey to sign in to GSIGN.', 'success');
+      await loadPasskeys();
+    } catch (err: any) {
+      addToast('Passkey Error', err?.message || 'Unable to register passkey.', 'error');
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
   const hasSeatLimit = !isPlatformOwner && !entitlements?.exempt_from_quotas && entitlements?.max_users !== -1 && Boolean(entitlements?.max_users);
   const seatLimit = entitlements?.max_users ?? -1;
   const usedSeats = (entitlements?.active_users ?? teamMembers.length) + (entitlements?.pending_invitations ?? 0);
@@ -615,6 +658,74 @@ export const TeamRolesView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* My Passkeys & Security Keys */}
+      <div className="rounded-2xl glass-panel p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <KeyRound size={15} className="text-sky-600 dark:text-sky-400" />
+              <span>My Passkeys & Security Keys</span>
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Register platform authenticators (Touch ID, Face ID, Windows Hello) or hardware security keys for passwordless sign-in.
+            </p>
+          </div>
+          {supportsPasskeys ? (
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                placeholder="Device label (e.g. MacBook)"
+                value={passkeyLabel}
+                onChange={(e) => setPasskeyLabel(e.target.value)}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+              />
+              <button
+                type="button"
+                disabled={passkeyBusy}
+                onClick={handleRegisterPasskey}
+                className="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold disabled:opacity-60 shrink-0"
+              >
+                {passkeyBusy ? 'Registering...' : 'Register Passkey'}
+              </button>
+            </div>
+          ) : (
+            <span className="text-xs text-slate-400">Passkeys unsupported in this browser</span>
+          )}
+        </div>
+
+        {passkeys.length === 0 ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            No passkeys registered for your account yet. Email & password login remains available.
+          </p>
+        ) : (
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+            {passkeys.map((pk) => (
+              <div key={pk.id} className="py-2.5 flex items-center justify-between gap-3">
+                <div>
+                  <div className="font-semibold text-slate-800 dark:text-slate-200">{pk.device_name}</div>
+                  <div className="text-[11px] text-slate-500">
+                    Added {new Date(pk.created_at).toLocaleDateString()}
+                    {pk.last_used_at ? ` · Last used ${new Date(pk.last_used_at).toLocaleDateString()}` : ''}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await api.revokePasskey(pk.id);
+                    addToast('Passkey Revoked', `${pk.device_name} can no longer be used for sign-in.`, 'info');
+                    await loadPasskeys();
+                  }}
+                  className="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-1"
+                >
+                  <Trash2 size={12} />
+                  <span>Revoke</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

@@ -1818,4 +1818,72 @@ export const api = {
     if (!res.ok) throw new Error(data.message || 'Failed to submit application.');
     return data;
   },
+
+  // 14. WebAuthn / Passkeys
+  async listPasskeys() {
+    const res = await fetch(`${API_BASE}/auth/passkeys`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load passkeys.');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async getPasskeyRegisterOptions() {
+    const res = await fetch(`${API_BASE}/auth/passkeys/register/options`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to start passkey registration.');
+    return data;
+  },
+
+  async verifyPasskeyRegistration(payload: {
+    challenge_id: string;
+    device_name?: string;
+    response: any;
+  }) {
+    const res = await fetch(`${API_BASE}/auth/passkeys/register/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Passkey registration failed.');
+    return data;
+  },
+
+  async revokePasskey(id: string) {
+    const res = await fetch(`${API_BASE}/auth/passkeys/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to revoke passkey.');
+    return data;
+  },
+
+  async getPasskeyLoginOptions(email?: string) {
+    const res = await fetch(`${API_BASE}/auth/passkeys/login/options`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ email: email?.trim() || undefined }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to start passkey sign-in.');
+    return data;
+  },
+
+  async verifyPasskeyLogin(payload: { challenge_id: string; response: any }) {
+    const res = await fetch(`${API_BASE}/auth/passkeys/login/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Passkey sign-in failed.');
+    return data;
+  },
 };

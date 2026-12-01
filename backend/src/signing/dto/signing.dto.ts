@@ -162,8 +162,8 @@ export class SubmitSignatureDto {
   consent_text!: string;
 
   @IsOptional()
-  @IsIn(['basic_drawn', 'otp_verified', 'digital_thumb_impression', 'device_biometric'])
-  signing_method?: 'basic_drawn' | 'otp_verified' | 'digital_thumb_impression' | 'device_biometric';
+  @IsIn(['basic_drawn', 'typed_signature', 'otp_verified', 'digital_thumb_impression', 'device_biometric'])
+  signing_method?: 'basic_drawn' | 'typed_signature' | 'otp_verified' | 'digital_thumb_impression' | 'device_biometric';
 
   @IsOptional()
   @ValidateNested()

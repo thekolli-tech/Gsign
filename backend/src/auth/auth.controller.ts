@@ -1,8 +1,10 @@
 import {
   Controller,
+  Delete,
   Post,
   Get,
   Body,
+  Param,
   Query,
   Req,
   Res,
@@ -14,6 +16,7 @@ import { Request, Response } from 'express';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
+import { PasskeysService } from './passkeys.service';
 import { LoginDto } from './dto/login.dto';
 import { RecoveryCodeDto } from './dto/recovery-code.dto';
 import { DisableMfaDto } from './dto/disable-mfa.dto';
@@ -43,7 +46,8 @@ export class AuthController {
 
   constructor(
     private readonly authService: AuthService,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
+    private readonly passkeysService: PasskeysService,
   ) {
     this.cookieName = this.configService.get<string>('SESSION_COOKIE_NAME', 'gsign_session');
     this.cookieSecure = this.configService.get<string>('NODE_ENV') === 'production';
@@ -351,5 +355,107 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Password updated successfully' })
   async resetPasswordWithOtp(@Body() dto: ResetPasswordWithOtpDto) {
     return this.authService.resetPasswordWithOtp(dto.reset_token, dto.new_password);
+  }
+
+  // =========================================================================
+  // WEBAUTHN / PASSKEYS (REGISTRATION, MANAGEMENT & LOGIN)
+  // =========================================================================
+
+  @UseGuards(AuthGuard)
+  @Get('passkeys')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List active WebAuthn passkeys registered for current user' })
+  async listPasskeys(@CurrentUser() user: { id: string }) {
+    return this.passkeysService.listUserPasskeys(user.id);
+  }
+
+  @UseGuards(AuthGuard)
+  @Post('passkeys/register/options')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Generate WebAuthn passkey registration challenge' })
+  async registerPasskeyOptions(
+    @CurrentUser() user: { id: string; email: string; fullName?: string; tenantId?: string | null },
+    @Req() req: Request,
+  ) {
+    return this.passkeysService.generateRegisterOptions(
+      user,
+      req.headers.origin as string | undefined,
+      req.headers.host as string | undefined,
+    );
+  }
+
+  @UseGuards(AuthGuard)
+  @Post('passkeys/register/verify')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Verify WebAuthn passkey registration and save public key' })
+  async registerPasskeyVerify(
+    @CurrentUser() user: { id: string; email: string; tenantId?: string | null },
+    @Body() body: { challenge_id: string; device_name?: string; response: any },
+    @Req() req: Request,
+  ) {
+    return this.passkeysService.verifyRegisterResponse(
+      user,
+      body,
+      req.headers.origin as string | undefined,
+      req.headers.host as string | undefined,
+    );
+  }
+
+  @UseGuards(AuthGuard)
+  @Delete('passkeys/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Revoke a registered WebAuthn passkey' })
+  async revokePasskey(
+    @CurrentUser() user: { id: string; email: string },
+    @Param('id') id: string,
+  ) {
+    return this.passkeysService.revokePasskey(user.id, user.email, id);
+  }
+
+  @Public()
+  @Post('passkeys/login/options')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Generate WebAuthn passkey login challenge' })
+  async loginPasskeyOptions(
+    @Body() body: { email?: string },
+    @Req() req: Request,
+  ) {
+    return this.passkeysService.generateLoginOptions(
+      body?.email,
+      req.headers.origin as string | undefined,
+      req.headers.host as string | undefined,
+    );
+  }
+
+  @Public()
+  @Post('passkeys/login/verify')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Verify WebAuthn passkey assertion and issue GSIGN session' })
+  async loginPasskeyVerify(
+    @Body() body: { challenge_id: string; response: any },
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const verified = await this.passkeysService.verifyLoginAssertion(
+      body,
+      req.headers.origin as string | undefined,
+      req.headers.host as string | undefined,
+    );
+    const ip = (req.headers['x-forwarded-for'] as string) || req.ip || '127.0.0.1';
+    const userAgent = req.headers['user-agent'] || 'Unknown';
+    const session = await this.authService.createSessionForPasskeyUser(
+      verified.userId,
+      ip,
+      userAgent,
+    );
+    this.setSessionCookie(res, session.sessionId);
+    return {
+      authenticated: true,
+      session,
+      passkey_id: verified.passkeyId,
+    };
   }
 }

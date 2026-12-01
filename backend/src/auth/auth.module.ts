@@ -4,6 +4,7 @@ import { AuthController } from './auth.controller';
 import { CryptoService } from './crypto.service';
 import { MfaService } from './mfa.service';
 import { SessionService } from './session.service';
+import { PasskeysService } from './passkeys.service';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { PermissionsGuard } from '../common/guards/permissions.guard';
@@ -16,6 +17,7 @@ import { SuperAdminGuard } from '../common/guards/super-admin.guard';
     CryptoService,
     MfaService,
     SessionService,
+    PasskeysService,
     AuthGuard,
     RolesGuard,
     PermissionsGuard,
@@ -26,6 +28,7 @@ import { SuperAdminGuard } from '../common/guards/super-admin.guard';
     CryptoService,
     MfaService,
     SessionService,
+    PasskeysService,
     AuthGuard,
     RolesGuard,
     PermissionsGuard,

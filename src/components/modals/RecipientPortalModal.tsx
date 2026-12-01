@@ -63,6 +63,9 @@ export const RecipientPortalModal: React.FC = () => {
 
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(false);
+  const [signatureCaptureMode, setSignatureCaptureMode] = useState<'draw' | 'typed'>('draw');
+  const [typedSignatureText, setTypedSignatureText] = useState('');
+  const [typedSignatureFont, setTypedSignatureFont] = useState<'script' | 'serif' | 'cursive' | 'mono'>('script');
   const [consentChecked, setConsentChecked] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [zoomLevel, setZoomLevel] = useState(100);
@@ -313,6 +316,28 @@ export const RecipientPortalModal: React.FC = () => {
     }
   };
 
+  const TYPED_FONT_STYLES: Record<'script' | 'serif' | 'cursive' | 'mono', { label: string; css: string }> = {
+    script: { label: 'Classic Script', css: 'italic 44px "Brush Script MT", "Segoe Script", cursive' },
+    serif: { label: 'Executive Serif', css: 'italic 38px Georgia, "Times New Roman", serif' },
+    cursive: { label: 'Modern Cursive', css: '38px "Lucida Handwriting", "Apple Chancery", cursive' },
+    mono: { label: 'Precision Print', css: '600 32px "Courier New", monospace' },
+  };
+
+  const renderTypedSignatureDataUrl = (text: string, fontKey: 'script' | 'serif' | 'cursive' | 'mono'): string => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 680;
+    canvas.height = 200;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = TYPED_FONT_STYLES[fontKey].css;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text.trim(), canvas.width / 2, canvas.height / 2);
+    return canvas.toDataURL('image/png');
+  };
+
   const handleSignAndSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!signingToken) return;
@@ -328,6 +353,11 @@ export const RecipientPortalModal: React.FC = () => {
     if (selectedSigningMethod === 'digital_thumb_impression') {
       if (!thumbImpression?.data_url) {
         addToast('Thumb Impression Required', 'Please capture or upload your thumb impression before submitting.', 'warning');
+        return;
+      }
+    } else if (signatureCaptureMode === 'typed') {
+      if (!typedSignatureText.trim()) {
+        addToast('Signature Required', 'Please type your signature before submitting', 'warning');
         return;
       }
     } else if (!hasDrawn) {
@@ -346,13 +376,17 @@ export const RecipientPortalModal: React.FC = () => {
     const sigData =
       selectedSigningMethod === 'digital_thumb_impression' && thumbImpression
         ? thumbImpression.data_url
-        : canvasRef.current
-          ? canvasRef.current.toDataURL('image/png')
-          : '';
+        : signatureCaptureMode === 'typed'
+          ? renderTypedSignatureDataUrl(typedSignatureText, typedSignatureFont)
+          : canvasRef.current
+            ? canvasRef.current.toDataURL('image/png')
+            : '';
     const consentText =
       selectedSigningMethod === 'digital_thumb_impression'
         ? `I have read the full agreement and consent to include my captured ${thumbImpression?.thumb_type || 'right'} digital thumb impression in this agreement.`
-        : 'I have read the full agreement and consent to sign it electronically.';
+        : signatureCaptureMode === 'typed'
+          ? `I have read the full agreement and consent to sign it electronically using my typed signature (${TYPED_FONT_STYLES[typedSignatureFont].label}).`
+          : 'I have read the full agreement and consent to sign it electronically.';
 
     setSubmitting(true);
     try {
@@ -361,12 +395,13 @@ export const RecipientPortalModal: React.FC = () => {
         consent_accepted: true,
         consent_text: consentText,
         signing_method:
-          selectedSigningMethod === 'basic_drawn' ||
-          selectedSigningMethod === 'otp_verified' ||
           selectedSigningMethod === 'digital_thumb_impression' ||
-          selectedSigningMethod === 'device_biometric'
+          selectedSigningMethod === 'device_biometric' ||
+          selectedSigningMethod === 'otp_verified'
             ? selectedSigningMethod
-            : 'basic_drawn',
+            : signatureCaptureMode === 'typed'
+              ? ('typed_signature' as any)
+              : 'basic_drawn',
         thumb_impression:
           selectedSigningMethod === 'digital_thumb_impression' && thumbImpression
             ? thumbImpression
@@ -928,21 +963,94 @@ export const RecipientPortalModal: React.FC = () => {
                 {selectedSigningMethod === 'digital_thumb_impression' ? (
                   <ThumbImpressionCapture value={thumbImpression} onChange={setThumbImpression} />
                 ) : (
-                <div className="space-y-1.5 pt-1">
+                <div className="space-y-2 pt-1">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-semibold text-slate-900 dark:text-white">
-                      Draw your signature
-                    </h4>
-                    <button
-                      type="button"
-                      onClick={clearCanvas}
-                      className="text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-medium flex items-center gap-1"
-                    >
-                      <RotateCcw size={10} />
-                      Clear
-                    </button>
+                    <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setSignatureCaptureMode('draw')}
+                        className={`px-2.5 py-1 rounded-md font-medium ${
+                          signatureCaptureMode === 'draw'
+                            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                            : 'text-slate-500'
+                        }`}
+                      >
+                        Draw
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSignatureCaptureMode('typed');
+                          if (!typedSignatureText && activeRecipient?.name) {
+                            setTypedSignatureText(activeRecipient.name);
+                          }
+                        }}
+                        className={`px-2.5 py-1 rounded-md font-medium ${
+                          signatureCaptureMode === 'typed'
+                            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                            : 'text-slate-500'
+                        }`}
+                      >
+                        Type Signature
+                      </button>
+                    </div>
+                    {signatureCaptureMode === 'draw' && (
+                      <button
+                        type="button"
+                        onClick={clearCanvas}
+                        className="text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-medium flex items-center gap-1"
+                      >
+                        <RotateCcw size={10} />
+                        Clear
+                      </button>
+                    )}
                   </div>
 
+                  {signatureCaptureMode === 'typed' ? (
+                    <div className="space-y-2">
+                      <input
+                        type="text"
+                        placeholder="Type your full signature"
+                        value={typedSignatureText}
+                        onChange={(e) => setTypedSignatureText(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white"
+                      />
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(['script', 'serif', 'cursive', 'mono'] as const).map((fontKey) => (
+                          <button
+                            key={fontKey}
+                            type="button"
+                            onClick={() => setTypedSignatureFont(fontKey)}
+                            className={`p-2 rounded-lg border text-center transition-colors ${
+                              typedSignatureFont === fontKey
+                                ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-950/30'
+                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
+                            }`}
+                          >
+                            <div className="text-[10px] text-slate-400 mb-0.5">
+                              {TYPED_FONT_STYLES[fontKey].label}
+                            </div>
+                            <div
+                              className="text-lg text-slate-900 dark:text-white truncate"
+                              style={{
+                                fontFamily:
+                                  fontKey === 'script'
+                                    ? '"Brush Script MT", "Segoe Script", cursive'
+                                    : fontKey === 'serif'
+                                    ? 'Georgia, serif'
+                                    : fontKey === 'cursive'
+                                    ? '"Lucida Handwriting", cursive'
+                                    : '"Courier New", monospace',
+                                fontStyle: fontKey === 'script' || fontKey === 'serif' ? 'italic' : 'normal',
+                              }}
+                            >
+                              {typedSignatureText || activeRecipient?.name || 'Your Signature'}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
                   <div className="relative border border-dashed border-brand-500 rounded-lg bg-white dark:bg-slate-900 overflow-hidden">
                     <canvas
                       ref={canvasRef}
@@ -964,6 +1072,7 @@ export const RecipientPortalModal: React.FC = () => {
                       </div>
                     )}
                   </div>
+                  )}
                 </div>
                 )}
 
