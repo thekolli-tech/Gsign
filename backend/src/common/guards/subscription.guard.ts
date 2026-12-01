@@ -3,9 +3,11 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { DatabaseService } from '../../database/database.service';
+import { WebhooksService } from '../../webhooks/webhooks.service';
 import {
   IS_PUBLIC_KEY,
   REQUIRE_FEATURE_KEY,
@@ -22,7 +24,8 @@ export { SKIP_SUBSCRIPTION_KEY };
 export class SubscriptionGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly db: DatabaseService
+    private readonly db: DatabaseService,
+    @Optional() private readonly webhooksService?: WebhooksService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -101,6 +104,19 @@ export class SubscriptionGuard implements CanActivate {
               [sub.id],
             );
           });
+          this.webhooksService
+            ?.emitEvent(
+              tenantId,
+              'subscription.expired',
+              {
+                subscription_id: sub.id,
+                plan_name: sub.plan_name,
+                plan_slug: sub.plan_slug,
+                expired_at: sub.current_period_end,
+              },
+              `subscription.expired:${sub.id}:${String(sub.current_period_end)}`,
+            )
+            .catch(() => {});
           throw new ForbiddenException({
             message:
               'Paid workspace access blocked: Your company subscription has expired. Please renew your subscription.',

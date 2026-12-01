@@ -18,6 +18,7 @@ const DocumentsReceiptsView = React.lazy(() => import('./components/views/Docume
 const ReportsAnalyticsView = React.lazy(() => import('./components/views/ReportsAnalyticsView').then(m => ({ default: m.ReportsAnalyticsView })));
 const TeamRolesView = React.lazy(() => import('./components/views/TeamRolesView').then(m => ({ default: m.TeamRolesView })));
 const BrandingDomainView = React.lazy(() => import('./components/views/BrandingDomainView').then(m => ({ default: m.BrandingDomainView })));
+const WebhooksView = React.lazy(() => import('./components/views/WebhooksView').then(m => ({ default: m.WebhooksView })));
 const SubscriptionView = React.lazy(() => import('./components/views/SubscriptionView').then(m => ({ default: m.SubscriptionView })));
 const SuperAdminTenantsView = React.lazy(() => import('./components/views/SuperAdminTenantsView').then(m => ({ default: m.SuperAdminTenantsView })));
 const SuperAdminPricingView = React.lazy(() => import('./components/views/SuperAdminPricingView').then(m => ({ default: m.SuperAdminPricingView })));
@@ -87,6 +88,8 @@ const AppContent: React.FC = () => {
         return <TeamRolesView />;
       case 'branding_domain':
         return <BrandingDomainView />;
+      case 'webhooks':
+        return <WebhooksView />;
       case 'subscription':
         return <SubscriptionView />;
       case 'ai_assistant':

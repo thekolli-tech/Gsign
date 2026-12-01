@@ -1445,4 +1445,116 @@ export const api = {
     if (!res.ok) throw new Error(data.message || 'Failed to dispatch WhatsApp notification.');
     return data;
   },
+
+  async getWebhookEventsAndDocs() {
+    const res = await fetch(`${API_BASE}/webhooks/events`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load webhook event catalog.');
+    return data;
+  },
+
+  async getWebhookEndpoints() {
+    const res = await fetch(`${API_BASE}/webhooks/endpoints`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load webhook endpoints.');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async createWebhookEndpoint(payload: {
+    url: string;
+    description?: string;
+    subscribed_events: string[];
+    is_enabled?: boolean;
+  }) {
+    const res = await fetch(`${API_BASE}/webhooks/endpoints`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to create webhook endpoint.');
+    return data;
+  },
+
+  async updateWebhookEndpoint(
+    id: string,
+    payload: {
+      url?: string;
+      description?: string;
+      subscribed_events?: string[];
+      is_enabled?: boolean;
+    },
+  ) {
+    const res = await fetch(`${API_BASE}/webhooks/endpoints/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update webhook endpoint.');
+    return data;
+  },
+
+  async deleteWebhookEndpoint(id: string) {
+    const res = await fetch(`${API_BASE}/webhooks/endpoints/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to delete webhook endpoint.');
+    return data;
+  },
+
+  async rotateWebhookSecret(id: string) {
+    const res = await fetch(`${API_BASE}/webhooks/endpoints/${encodeURIComponent(id)}/rotate-secret`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to rotate webhook secret.');
+    return data;
+  },
+
+  async testWebhookEndpoint(id: string) {
+    const res = await fetch(`${API_BASE}/webhooks/endpoints/${encodeURIComponent(id)}/test`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to send test webhook.');
+    return data;
+  },
+
+  async getWebhookDeliveries(filters?: { endpoint_id?: string; status?: string; event_type?: string }) {
+    const qs = new URLSearchParams();
+    if (filters?.endpoint_id) qs.set('endpoint_id', filters.endpoint_id);
+    if (filters?.status) qs.set('status', filters.status);
+    if (filters?.event_type) qs.set('event_type', filters.event_type);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${API_BASE}/webhooks/deliveries${suffix}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load webhook deliveries.');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async getWebhookDelivery(id: string) {
+    const res = await fetch(`${API_BASE}/webhooks/deliveries/${encodeURIComponent(id)}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load webhook delivery details.');
+    return data;
+  },
+
+  async retryWebhookDelivery(id: string) {
+    const res = await fetch(`${API_BASE}/webhooks/deliveries/${encodeURIComponent(id)}/retry`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to retry webhook delivery.');
+    return data;
+  },
 };

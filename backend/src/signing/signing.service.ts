@@ -16,6 +16,7 @@ import { DatabaseService } from '../database/database.service';
 import { DocumentsService } from '../documents/documents.service';
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../notifications/email.service';
+import { WebhooksService } from '../webhooks/webhooks.service';
 import {
   CreateSigningRequestDto,
   RejectSigningDto,
@@ -50,6 +51,7 @@ export class SigningService {
     @Optional() private readonly scannerAdapter?: DedicatedFingerprintScannerAdapter,
     @Optional() private readonly approvedBiometricAdapter?: ApprovedBiometricServiceAdapter,
     @Optional() private readonly credentialStore?: InMemoryTrustedCredentialStore,
+    @Optional() private readonly webhooksService?: WebhooksService,
   ) {}
 
   private readonly fallbackCredentialStore = new InMemoryTrustedCredentialStore();
@@ -346,7 +348,37 @@ export class SigningService {
         retryable: delivery.retryable,
         error_code: delivery.errorCode,
       });
+
+      this.webhooksService
+        ?.emitEvent(
+          tenantId,
+          'recipient.added',
+          {
+            agreement_id: result.signing_request?.agreement_id,
+            agreement_number: result.agreement_number,
+            recipient_id: r.id,
+            recipient_name: r.name,
+            recipient_email: r.email,
+            signing_order: r.signing_order,
+          },
+          `recipient.added:${result.signing_request?.id}:${r.id}`,
+        )
+        .catch(() => {});
     }
+
+    this.webhooksService
+      ?.emitEvent(
+        tenantId,
+        'agreement.sent',
+        {
+          agreement_id: result.signing_request?.agreement_id,
+          agreement_number: result.agreement_number,
+          signing_request_id: result.signing_request?.id,
+          recipient_count: result.recipients.length,
+        },
+        `agreement.sent:${result.signing_request?.id}`,
+      )
+      .catch(() => {});
 
     return {
       ...result,
@@ -453,7 +485,7 @@ export class SigningService {
     await this.enforceRateLimit(`rate:signing:portal:tok:${tokenHash}`, 30, 60);
     const ctx = await this.resolveRecipientContextByToken(rawToken);
 
-    return this.db.executeWithTenantContext(ctx.tenantId, async (client) => {
+    const portal = await this.db.executeWithTenantContext(ctx.tenantId, async (client) => {
       const recRes = await client.query(
         `SELECT id, tenant_id, signing_request_id, agreement_id, name, email,
                 signing_order, is_required, sign_method, token_expires_at,
@@ -512,6 +544,22 @@ export class SigningService {
         recipients_progress: allRecipients,
       };
     });
+
+    this.webhooksService
+      ?.emitEvent(
+        ctx.tenantId,
+        'agreement.viewed',
+        {
+          agreement_id: ctx.agreementId,
+          agreement_number: portal.agreement.agreement_number,
+          recipient_id: ctx.recipientId,
+          recipient_email: portal.recipient.email,
+        },
+        `agreement.viewed:${ctx.signingRequestId}:${ctx.recipientId}`,
+      )
+      .catch(() => {});
+
+    return portal;
   }
 
   async requestOtp(rawToken: string, ip?: string) {
@@ -1384,6 +1432,34 @@ export class SigningService {
         .catch(() => {});
     }
 
+    this.webhooksService
+      ?.emitEvent(
+        ctx.tenantId,
+        'recipient.completed',
+        {
+          agreement_id: ctx.agreementId,
+          agreement_number: result.agreement_number,
+          recipient_id: ctx.recipientId,
+          signer_name: result.signer_name,
+        },
+        `recipient.completed:${ctx.signingRequestId}:${ctx.recipientId}`,
+      )
+      .catch(() => {});
+
+    this.webhooksService
+      ?.emitEvent(
+        ctx.tenantId,
+        'agreement.signed',
+        {
+          agreement_id: ctx.agreementId,
+          agreement_number: result.agreement_number,
+          agreement_status: result.agreement_status,
+          signer_name: result.signer_name,
+        },
+        `agreement.signed:${ctx.signingRequestId}:${ctx.recipientId}`,
+      )
+      .catch(() => {});
+
     if (result.agreement_status === 'Finalizing' && this.documentsService) {
       const finalized = await this.documentsService.generateFinalSignedPackage(
         ctx.tenantId,
@@ -1393,15 +1469,45 @@ export class SigningService {
         ip,
         userAgent,
       );
+      const signedDocId =
+        'signed_document' in finalized
+          ? finalized.signed_document?.id
+          : finalized.certificate?.metadata?.signed_document_id;
+
+      this.webhooksService
+        ?.emitEvent(
+          ctx.tenantId,
+          'agreement.completed',
+          {
+            agreement_id: ctx.agreementId,
+            agreement_number: result.agreement_number,
+            certificate_number: finalized.certificate?.certificate_number,
+            signed_document_id: signedDocId,
+          },
+          `agreement.completed:${ctx.agreementId}`,
+        )
+        .catch(() => {});
+
+      this.webhooksService
+        ?.emitEvent(
+          ctx.tenantId,
+          'document.completed',
+          {
+            agreement_id: ctx.agreementId,
+            agreement_number: result.agreement_number,
+            signed_document_id: signedDocId,
+            certificate_number: finalized.certificate?.certificate_number,
+          },
+          `document.completed:${ctx.agreementId}`,
+        )
+        .catch(() => {});
+
       return {
         ...result,
         agreement_completed: true,
         agreement_status: 'Completed',
         certificate_number: finalized.certificate?.certificate_number,
-        signed_document_id:
-          'signed_document' in finalized
-            ? finalized.signed_document?.id
-            : finalized.certificate?.metadata?.signed_document_id,
+        signed_document_id: signedDocId,
       };
     }
 
@@ -1434,7 +1540,7 @@ export class SigningService {
     await this.enforceRateLimit(`rate:signing:reject:tok:${tokenHash}`, 10, 900);
     const ctx = await this.resolveRecipientContextByToken(rawToken);
 
-    return this.db.executeWithTenantContext(ctx.tenantId, async (client) => {
+    const rejected = await this.db.executeWithTenantContext(ctx.tenantId, async (client) => {
       const reqRes = await client.query(
         `SELECT * FROM signing_requests WHERE id = $1::uuid FOR UPDATE`,
         [ctx.signingRequestId],
@@ -1506,6 +1612,34 @@ export class SigningService {
         agreement_status: 'Rejected',
       };
     });
+
+    this.webhooksService
+      ?.emitEvent(
+        ctx.tenantId,
+        'recipient.declined',
+        {
+          agreement_id: ctx.agreementId,
+          recipient_id: ctx.recipientId,
+          signing_request_id: ctx.signingRequestId,
+        },
+        `recipient.declined:${ctx.signingRequestId}:${ctx.recipientId}`,
+      )
+      .catch(() => {});
+
+    this.webhooksService
+      ?.emitEvent(
+        ctx.tenantId,
+        'agreement.rejected',
+        {
+          agreement_id: ctx.agreementId,
+          recipient_id: ctx.recipientId,
+          signing_request_id: ctx.signingRequestId,
+        },
+        `agreement.rejected:${ctx.agreementId}`,
+      )
+      .catch(() => {});
+
+    return rejected;
   }
 
   async downloadRecipientDocument(

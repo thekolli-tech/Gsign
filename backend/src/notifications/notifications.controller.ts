@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Headers,
+  Optional,
   Post,
   Query,
   ServiceUnavailableException,
@@ -13,11 +14,15 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public, SkipSubscription } from '../common/decorators/auth.decorators';
 import { PlatformOwnerGuard } from '../common/guards/platform-owner.guard';
 import { EmailService } from './email.service';
+import { WebhooksService } from '../webhooks/webhooks.service';
 
 @ApiTags('notifications')
 @Controller('notifications')
 export class NotificationsController {
-  constructor(private readonly emailService: EmailService) {}
+  constructor(
+    private readonly emailService: EmailService,
+    @Optional() private readonly webhooksService?: WebhooksService,
+  ) {}
 
   @Public()
   @Get('cron/retry')
@@ -48,9 +53,17 @@ export class NotificationsController {
 
     const parsedLimit = Math.min(100, Math.max(1, Number(limit) || 20));
     const summary = await this.emailService.processRetryableOutbox(parsedLimit);
+    const webhookSummary = this.webhooksService
+      ? await this.webhooksService.processRetryableDeliveries(parsedLimit).catch(() => ({
+          processed: 0,
+          delivered: 0,
+          failed: 0,
+        }))
+      : { processed: 0, delivered: 0, failed: 0 };
     return {
       ok: true,
       ...summary,
+      webhooks: webhookSummary,
       executed_at: new Date().toISOString(),
     };
   }
@@ -62,9 +75,17 @@ export class NotificationsController {
   async triggerManualRetry(@Query('limit') limit?: string) {
     const parsedLimit = Math.min(100, Math.max(1, Number(limit) || 20));
     const summary = await this.emailService.processRetryableOutbox(parsedLimit);
+    const webhookSummary = this.webhooksService
+      ? await this.webhooksService.processRetryableDeliveries(parsedLimit).catch(() => ({
+          processed: 0,
+          delivered: 0,
+          failed: 0,
+        }))
+      : { processed: 0, delivered: 0, failed: 0 };
     return {
       ok: true,
       ...summary,
+      webhooks: webhookSummary,
       executed_at: new Date().toISOString(),
     };
   }

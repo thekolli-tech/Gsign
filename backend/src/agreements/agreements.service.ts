@@ -12,6 +12,7 @@ import * as crypto from 'crypto';
 import { DatabaseService } from '../database/database.service';
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../notifications/email.service';
+import { WebhooksService } from '../webhooks/webhooks.service';
 import {
   AgreementStatusValue,
   CreateAgreementDto,
@@ -37,6 +38,7 @@ export class AgreementsService {
     private readonly db: DatabaseService,
     @Optional() private readonly redis?: RedisService,
     @Optional() private readonly emailService?: EmailService,
+    @Optional() private readonly webhooksService?: WebhooksService,
   ) {}
 
   private computeHash(payload: {
@@ -193,7 +195,7 @@ export class AgreementsService {
       );
     }
 
-    return this.db.executeWithTenantContext(tenantId, async client => {
+    const mapped = await this.db.executeWithTenantContext(tenantId, async client => {
       // Lock tenant row to serialize monthly agreement quota checks & sequence numbering.
       await client.query(`SELECT id FROM tenants WHERE id = $1::uuid FOR UPDATE`, [tenantId]);
 
@@ -400,6 +402,24 @@ export class AgreementsService {
 
       return this.mapRow(created, evRes.rows);
     });
+
+    this.webhooksService
+      ?.emitEvent(
+        tenantId,
+        'agreement.created',
+        {
+          agreement_id: mapped.uuid,
+          agreement_number: mapped.id,
+          template_type: mapped.templateType,
+          department: mapped.department,
+          status: mapped.status,
+          recipient_email: mapped.recipientEmail,
+        },
+        `agreement.created:${mapped.uuid}`,
+      )
+      .catch(() => {});
+
+    return mapped;
   }
 
   async updateAgreement(tenantId: string, user: any, identifier: string, dto: UpdateAgreementDto, ip?: string) {
@@ -490,7 +510,7 @@ export class AgreementsService {
       throw new ForbiddenException('Tenant context is required.');
     }
 
-    return this.db.executeWithTenantContext(tenantId, async client => {
+    const updated = await this.db.executeWithTenantContext(tenantId, async client => {
       const existing = await this.findByIdentifier(client, tenantId, identifier);
       if (!existing) {
         throw new NotFoundException('Agreement not found.');
@@ -562,6 +582,30 @@ export class AgreementsService {
 
       return this.mapRow(updRes.rows[0], evRes.rows);
     });
+
+    if (dto.status === 'Cancelled' || dto.status === 'Expired' || dto.status === 'Awaiting OTP' || dto.status === 'Awaiting signature') {
+      const whEvent =
+        dto.status === 'Cancelled'
+          ? 'agreement.cancelled'
+          : dto.status === 'Expired'
+            ? 'agreement.expired'
+            : 'agreement.sent';
+      this.webhooksService
+        ?.emitEvent(
+          tenantId,
+          whEvent,
+          {
+            agreement_id: updated.uuid,
+            agreement_number: updated.id,
+            status: updated.status,
+            template_type: updated.templateType,
+          },
+          `${whEvent}:${updated.uuid}:${updated.status}`,
+        )
+        .catch(() => {});
+    }
+
+    return updated;
   }
 
   async deleteDraft(tenantId: string, user: any, identifier: string, ip?: string) {

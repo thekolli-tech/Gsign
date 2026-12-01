@@ -78,6 +78,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
         return { main: 'Team & Roles', sub: 'Invite, deactivate and assign roles' };
       case 'branding_domain':
         return { main: 'Branding & Domain', sub: 'Your customers see your brand, not ours' };
+      case 'webhooks':
+        return { main: 'Outbound Webhooks', sub: 'HMAC-SHA256 signed real-time event delivery & logs' };
       case 'subscription':
         return { main: 'Subscription', sub: 'Manage your active plan, usage quota & billing invoices' };
       case 'superadmin_tenants':

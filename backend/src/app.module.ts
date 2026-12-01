@@ -15,6 +15,7 @@ import { TemplatesModule } from './templates/templates.module';
 import { SigningModule } from './signing/signing.module';
 import { DocumentsModule } from './documents/documents.module';
 import { AiModule } from './ai/ai.module';
+import { WebhooksModule } from './webhooks/webhooks.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { AiModule } from './ai/ai.module';
     SigningModule,
     DocumentsModule,
     AiModule,
+    WebhooksModule,
   ],
 })
 export class AppModule {}

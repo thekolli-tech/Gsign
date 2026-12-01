@@ -22,6 +22,7 @@ export type ActiveView =
   | 'reports' 
   | 'team_roles' 
   | 'branding_domain' 
+  | 'webhooks'
   | 'subscription' 
   | 'ai_assistant'
   | 'ai_trainer'
