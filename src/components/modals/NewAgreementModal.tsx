@@ -69,6 +69,18 @@ export const NewAgreementModal: React.FC = () => {
   const [recipientName, setRecipientName] = useState('');
   const [recipientEmail, setRecipientEmail] = useState('');
   const [recipientPhone, setRecipientPhone] = useState('+91 ');
+  const [primaryRecipientRole, setPrimaryRecipientRole] = useState<'SIGNER' | 'APPROVER'>('SIGNER');
+  const [signingSequential, setSigningSequential] = useState(true);
+  const [extraRecipients, setExtraRecipients] = useState<
+    Array<{
+      id: string;
+      name: string;
+      email: string;
+      recipient_role: 'SIGNER' | 'APPROVER' | 'VIEWER' | 'CC';
+      signing_order: number;
+      is_required: boolean;
+    }>
+  >([]);
   const [templateType, setTemplateType] = useState<TemplateType>('Offer Letter');
   const [department, setDepartment] = useState<Department>('HR');
   const [feeAmount, setFeeAmount] = useState('50000');
@@ -261,6 +273,33 @@ export const NewAgreementModal: React.FC = () => {
             doc_kind: 'original',
           });
         }
+        if (!asDraft && agreementUuid && (extraRecipients.length > 0 || !signingSequential || primaryRecipientRole !== 'SIGNER')) {
+          const validExtras = extraRecipients.filter(
+            (r) => r.name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email.trim()),
+          );
+          await api.createSigningRequest({
+            agreement_id: agreementUuid,
+            sequential: signingSequential,
+            recipients: [
+              {
+                name: recipientName.trim(),
+                email: recipientEmail.trim(),
+                signing_order: 1,
+                is_required: true,
+                sign_method: signMethod,
+                recipient_role: primaryRecipientRole,
+              },
+              ...validExtras.map((r, idx) => ({
+                name: r.name.trim(),
+                email: r.email.trim(),
+                signing_order: r.signing_order || idx + 2,
+                is_required: r.recipient_role === 'VIEWER' || r.recipient_role === 'CC' ? false : r.is_required,
+                sign_method: signMethod,
+                recipient_role: r.recipient_role,
+              })),
+            ],
+          }).catch(() => {});
+        }
         if (originalPdfUrl) URL.revokeObjectURL(originalPdfUrl);
         setOriginalPdfFile(null);
         setOriginalPdfUrl(null);
@@ -271,6 +310,9 @@ export const NewAgreementModal: React.FC = () => {
         setRecipientName('');
         setRecipientEmail('');
         setRecipientPhone('+91 ');
+        setExtraRecipients([]);
+        setPrimaryRecipientRole('SIGNER');
+        setSigningSequential(true);
         setValidationErrors([]);
         setNewAgreementModalOpen(false);
         setActiveView('agreement_detail');
@@ -620,6 +662,154 @@ export const NewAgreementModal: React.FC = () => {
                   </select>
                 </div>
               </div>
+
+              {/* Multi-Recipient Workflow & Additional Recipients */}
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-slate-800 dark:text-slate-200">
+                      Multi-Recipient & Signing Order
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      Add Signers, Approvers, Viewers, or CC recipients and choose sequential or parallel routing.
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSigningSequential(true)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border ${
+                        signingSequential
+                          ? 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800'
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      Sequential
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSigningSequential(false)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border ${
+                        !signingSequential
+                          ? 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800'
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      Parallel
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] px-2.5 py-2 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+                  <span className="font-medium text-slate-700 dark:text-slate-300">
+                    #1 Primary Recipient ({recipientName || 'Recipient 1'})
+                  </span>
+                  <select
+                    value={primaryRecipientRole}
+                    onChange={(e) => setPrimaryRecipientRole(e.target.value as 'SIGNER' | 'APPROVER')}
+                    className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px]"
+                  >
+                    <option value="SIGNER">Signer</option>
+                    <option value="APPROVER">Approver</option>
+                  </select>
+                </div>
+
+                {extraRecipients.map((rec, idx) => (
+                  <div
+                    key={rec.id}
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800"
+                  >
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={rec.signing_order}
+                      onChange={(e) => {
+                        const val = Math.max(1, Number(e.target.value) || idx + 2);
+                        setExtraRecipients((prev) =>
+                          prev.map((r) => (r.id === rec.id ? { ...r, signing_order: val } : r)),
+                        );
+                      }}
+                      title="Signing order"
+                      className="sm:col-span-2 px-2 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-mono"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Full name"
+                      value={rec.name}
+                      onChange={(e) =>
+                        setExtraRecipients((prev) =>
+                          prev.map((r) => (r.id === rec.id ? { ...r, name: e.target.value } : r)),
+                        )
+                      }
+                      className="sm:col-span-3 px-2 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px]"
+                    />
+                    <input
+                      type="email"
+                      placeholder="email@company.com"
+                      value={rec.email}
+                      onChange={(e) =>
+                        setExtraRecipients((prev) =>
+                          prev.map((r) => (r.id === rec.id ? { ...r, email: e.target.value } : r)),
+                        )
+                      }
+                      className="sm:col-span-4 px-2 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px]"
+                    />
+                    <select
+                      value={rec.recipient_role}
+                      onChange={(e) => {
+                        const role = e.target.value as 'SIGNER' | 'APPROVER' | 'VIEWER' | 'CC';
+                        setExtraRecipients((prev) =>
+                          prev.map((r) =>
+                            r.id === rec.id
+                              ? {
+                                  ...r,
+                                  recipient_role: role,
+                                  is_required: role === 'SIGNER' || role === 'APPROVER',
+                                }
+                              : r,
+                          ),
+                        );
+                      }}
+                      className="sm:col-span-2 px-1.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px]"
+                    >
+                      <option value="SIGNER">Signer</option>
+                      <option value="APPROVER">Approver</option>
+                      <option value="VIEWER">Viewer</option>
+                      <option value="CC">CC</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setExtraRecipients((prev) => prev.filter((r) => r.id !== rec.id))}
+                      aria-label="Remove recipient"
+                      className="sm:col-span-1 p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded justify-self-end"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExtraRecipients((prev) => [
+                      ...prev,
+                      {
+                        id: `rec-${Date.now()}-${prev.length + 2}`,
+                        name: '',
+                        email: '',
+                        recipient_role: 'SIGNER',
+                        signing_order: prev.length + 2,
+                        is_required: true,
+                      },
+                    ])
+                  }
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50"
+                >
+                  <Plus size={12} />
+                  <span>Add Recipient</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -783,6 +973,40 @@ export const NewAgreementModal: React.FC = () => {
                           <option value="Sender">Sender</option>
                         </select>
                       </div>
+                      {extraRecipients.length > 0 && (
+                        <div>
+                          <label className="text-[11px] text-slate-600 dark:text-slate-400 block mb-0.5">
+                            Assigned Recipient Email
+                          </label>
+                          <select
+                            value={activeField.assignedRecipientEmail || ''}
+                            onChange={(e) =>
+                              setPreparedFields((prev) =>
+                                prev.map((f) =>
+                                  f.id === activeField.id
+                                    ? { ...f, assignedRecipientEmail: e.target.value || undefined }
+                                    : f,
+                                ),
+                              )
+                            }
+                            className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                          >
+                            <option value="">Any Recipient</option>
+                            {recipientEmail.trim() && (
+                              <option value={recipientEmail.trim()}>
+                                #1 {recipientName || recipientEmail} ({primaryRecipientRole})
+                              </option>
+                            )}
+                            {extraRecipients
+                              .filter((r) => r.email.trim())
+                              .map((r) => (
+                                <option key={r.id} value={r.email.trim()}>
+                                  #{r.signing_order} {r.name || r.email} ({r.recipient_role})
+                                </option>
+                              ))}
+                          </select>
+                        </div>
+                      )}
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className="text-[11px] text-slate-600 dark:text-slate-400 block mb-0.5">Width (%)</label>

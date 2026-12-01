@@ -96,6 +96,31 @@ export class SigningController {
     );
   }
 
+  @Post('requests/:requestId/recipients/:recipientId/resend')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('agreement:update')
+  async resendRecipientInvite(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: { id: string; email?: string; role?: string },
+    @Param('requestId') requestId: string,
+    @Param('recipientId') recipientId: string,
+    @Req() req: Request,
+  ) {
+    const originHeader = req.headers.origin as string | undefined;
+    const hostHeader = req.headers.host as string | undefined;
+    const proto = (req.headers['x-forwarded-proto'] as string) || 'https';
+    const originUrl =
+      originHeader || (hostHeader ? `${proto}://${hostHeader}` : 'https://www.gsign.in');
+    return this.signingService.resendRecipientInvite(
+      this.requireTenantId(tenantId),
+      user,
+      requestId,
+      recipientId,
+      originUrl,
+      req.ip,
+    );
+  }
+
   @Post('requests/agreement/:agreementId/retry-finalization')
   @HttpCode(HttpStatus.OK)
   @Permissions('agreement:update')

@@ -565,11 +565,15 @@ export const RecipientPortalModal: React.FC = () => {
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   {portalStatus === 'WAITING_PREDECESSOR'
                     ? 'Waiting for Previous Signer'
+                    : portalStatus === 'VIEW_ONLY'
+                    ? 'View-Only Access'
                     : `Signing ${portalStatus.charAt(0) + portalStatus.slice(1).toLowerCase()}`}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs">
                   {portalStatus === 'WAITING_PREDECESSOR'
                     ? 'This agreement uses sequential signing. You will be able to verify and sign once prior recipients complete their signature.'
+                    : portalStatus === 'VIEW_ONLY'
+                    ? 'You have been added with Viewer / CC access. No signature or approval action is required from you.'
                     : `This signing request is currently ${portalStatus.toLowerCase()} and cannot accept signatures.`}
                 </p>
               </div>

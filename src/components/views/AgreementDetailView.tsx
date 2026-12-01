@@ -687,16 +687,64 @@ export const AgreementDetailView: React.FC = () => {
                     </div>
                   </div>
                   {allRecipients.length > 0 && (
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1">
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
                       <span className="text-[10px] uppercase font-semibold text-slate-400">
                         Signing Order & Recipients
                       </span>
-                      {allRecipients.map((rec: any, rIdx: number) => (
-                        <div key={rec.id || rIdx} className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
-                          <span>#{rec.signing_order ?? rIdx + 1} · {rec.name}</span>
-                          <span className="font-mono uppercase text-[10px]">{rec.status}</span>
-                        </div>
-                      ))}
+                      {allRecipients.map((rec: any, rIdx: number) => {
+                        const roleLabel = String(rec.recipient_role || 'SIGNER').toUpperCase();
+                        const canResend =
+                          rec.signing_request_id &&
+                          ['PENDING', 'VIEWED', 'OTP_VERIFIED', 'EXPIRED'].includes(String(rec.status || '').toUpperCase());
+                        return (
+                          <div
+                            key={rec.id || rIdx}
+                            className="p-2 rounded-lg bg-slate-50/80 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2 text-[11px] text-slate-700 dark:text-slate-200">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="font-medium truncate">
+                                  #{rec.signing_order ?? rIdx + 1} · {rec.name}
+                                </span>
+                                <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800">
+                                  {roleLabel}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className="font-mono uppercase text-[10px]">{rec.status}</span>
+                                {canResend && (
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      try {
+                                        await api.resendSigningRecipientInvite(rec.signing_request_id, rec.id);
+                                        addToast('Invitation Resent', `Fresh signing link sent to ${rec.email}.`, 'success');
+                                        await loadServerDocs();
+                                      } catch (err: any) {
+                                        addToast('Resend Failed', err?.message || 'Unable to resend invitation.', 'error');
+                                      }
+                                    }}
+                                    className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+                                  >
+                                    Resend
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            {(rec.viewed_at || rec.signed_at || rec.decline_reason) && (
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5">
+                                {rec.viewed_at && <span>Viewed: {new Date(rec.viewed_at).toLocaleString()}</span>}
+                                {rec.signed_at && <span>Signed: {new Date(rec.signed_at).toLocaleString()}</span>}
+                                {rec.decline_reason && (
+                                  <span className="text-rose-600 dark:text-rose-400">
+                                    Decline reason: {rec.decline_reason}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                   <p className="text-[10px] text-slate-400 leading-snug pt-1 border-t border-slate-100 dark:border-slate-800">

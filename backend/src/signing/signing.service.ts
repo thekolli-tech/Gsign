@@ -163,10 +163,16 @@ export class SigningService {
       return 'ALREADY_SIGNED';
     }
 
+    const role = String(recipient.recipient_role || 'SIGNER').toUpperCase();
+    if (role === 'VIEWER' || role === 'CC') {
+      return 'VIEW_ONLY';
+    }
+
     if (request.sequential) {
       const blockedByPredecessor = allRecipients.some(
         (r) =>
           r.is_required &&
+          !['VIEWER', 'CC'].includes(String(r.recipient_role || 'SIGNER').toUpperCase()) &&
           r.signing_order < recipient.signing_order &&
           r.status !== 'SIGNED',
       );
@@ -218,10 +224,40 @@ export class SigningService {
          WHERE agreement_id = $1::uuid AND status = 'ACTIVE'`,
         [agreement.id],
       );
+      const normalizedRecipients = dto.recipients.map((input, i) => {
+        const recipientRole = String(input.recipient_role || 'SIGNER').toUpperCase() as
+          | 'SIGNER'
+          | 'APPROVER'
+          | 'VIEWER'
+          | 'CC';
+        const isPassiveRole = recipientRole === 'VIEWER' || recipientRole === 'CC';
+        return {
+          ...input,
+          recipient_role: recipientRole,
+          is_required: isPassiveRole ? false : (input.is_required ?? true),
+          signing_order: input.signing_order ?? i + 1,
+          sign_method: input.sign_method || 'basic_drawn',
+        };
+      });
+
+      const hasActionableSigner = normalizedRecipients.some(
+        (r) => r.recipient_role === 'SIGNER' || r.recipient_role === 'APPROVER',
+      );
+      if (!hasActionableSigner) {
+        throw new BadRequestException(
+          'At least one Signer or Approver recipient is required.',
+        );
+      }
+
+      const actionableOrders = normalizedRecipients
+        .filter((r) => r.recipient_role === 'SIGNER' || r.recipient_role === 'APPROVER')
+        .map((r) => r.signing_order);
+      const firstActiveOrder = Math.min(...actionableOrders);
+
       await client.query(
         `UPDATE signing_recipients
          SET status = 'REVOKED', revoked_at = NOW(), updated_at = NOW()
-         WHERE agreement_id = $1::uuid AND status IN ('PENDING', 'OTP_VERIFIED')`,
+         WHERE agreement_id = $1::uuid AND status IN ('PENDING', 'VIEWED', 'OTP_VERIFIED')`,
         [agreement.id],
       );
 
@@ -234,36 +270,47 @@ export class SigningService {
       );
       const signingRequest = reqRes.rows[0];
 
-      const recipientsWithTokens: Array<{ recipient: any; rawToken: string; signingUrl: string }> = [];
-      for (let i = 0; i < dto.recipients.length; i += 1) {
-        const input = dto.recipients[i];
+      const recipientsWithTokens: Array<{
+        recipient: any;
+        rawToken: string;
+        signingUrl: string;
+        shouldNotifyNow: boolean;
+      }> = [];
+      for (const input of normalizedRecipients) {
         const rawToken = crypto.randomBytes(32).toString('base64url');
         const tokenHash = this.hashValue(rawToken);
-        const order = input.signing_order ?? i + 1;
-        const isRequired = input.is_required ?? true;
-        const signMethod = input.sign_method || 'basic_drawn';
+        const shouldNotifyNow =
+          !sequential ||
+          input.recipient_role === 'VIEWER' ||
+          input.recipient_role === 'CC' ||
+          input.signing_order === firstActiveOrder;
 
         const recRes = await client.query(
           `INSERT INTO signing_recipients (
              tenant_id, signing_request_id, agreement_id, name, email,
-             signing_order, is_required, sign_method, token_hash, token_expires_at, status
+             signing_order, is_required, sign_method, recipient_role,
+             token_hash, token_expires_at, invite_sent_at, status
            ) VALUES (
              $1::uuid, $2::uuid, $3::uuid, $4::varchar, $5::varchar,
-             $6::integer, $7::boolean, $8::varchar, $9::varchar, $10::timestamptz, 'PENDING'
+             $6::integer, $7::boolean, $8::varchar, $9::varchar,
+             $10::varchar, $11::timestamptz, $12::timestamptz, 'PENDING'
            )
            RETURNING id, tenant_id, signing_request_id, agreement_id, name, email,
-                     signing_order, is_required, sign_method, token_expires_at, status, created_at`,
+                     signing_order, is_required, sign_method, recipient_role,
+                     token_expires_at, invite_sent_at, viewed_at, status, created_at`,
           [
             tenantId,
             signingRequest.id,
             agreement.id,
             input.name.trim(),
             input.email.trim().toLowerCase(),
-            order,
-            isRequired,
-            signMethod,
+            input.signing_order,
+            input.is_required,
+            input.sign_method,
+            input.recipient_role,
             tokenHash,
             expiresAt,
+            shouldNotifyNow ? new Date() : null,
           ],
         );
 
@@ -272,6 +319,7 @@ export class SigningService {
           recipient: recRes.rows[0],
           rawToken,
           signingUrl: `${cleanBase}/?token=${rawToken}`,
+          shouldNotifyNow,
         });
       }
 
@@ -320,34 +368,44 @@ export class SigningService {
           ...item.recipient,
           signing_token: item.rawToken,
           signing_url: item.signingUrl,
+          should_notify_now: item.shouldNotifyNow,
         })),
       };
     });
 
     const emailDelivery = [];
     for (const r of result.recipients) {
-      const delivery = await this.getEmailService().sendNotification({
-        template: 'agreement_sent',
-        to: r.email,
-        tenantId,
-        idempotencyKey: `agreement_invite:${result.agreement_number}:${r.id}:${String(r.token_expires_at || '')}`,
-        payload: {
-          recipientName: r.name,
-          agreementTitle: result.agreement_title,
-          agreementNumber: result.agreement_number,
-          signingUrl: r.signing_url,
-          expiresAtText: new Date(r.token_expires_at).toUTCString(),
-        },
-        safeMetadata: { agreement_number: result.agreement_number },
-      });
-      emailDelivery.push({
-        recipient_email: r.email,
-        outbox_id: delivery.outboxId,
-        delivered: delivery.delivered,
-        status: delivery.deliveryStatus,
-        retryable: delivery.retryable,
-        error_code: delivery.errorCode,
-      });
+      if (r.should_notify_now) {
+        const delivery = await this.getEmailService().sendNotification({
+          template: 'agreement_sent',
+          to: r.email,
+          tenantId,
+          idempotencyKey: `agreement_invite:${result.agreement_number}:${r.id}:${String(r.token_expires_at || '')}`,
+          payload: {
+            recipientName: r.name,
+            agreementTitle: result.agreement_title,
+            agreementNumber: result.agreement_number,
+            signingUrl: r.signing_url,
+            expiresAtText: new Date(r.token_expires_at).toUTCString(),
+          },
+          safeMetadata: { agreement_number: result.agreement_number },
+        });
+        emailDelivery.push({
+          recipient_email: r.email,
+          outbox_id: delivery.outboxId,
+          delivered: delivery.delivered,
+          status: delivery.deliveryStatus,
+          retryable: delivery.retryable,
+          error_code: delivery.errorCode,
+        });
+      } else {
+        emailDelivery.push({
+          recipient_email: r.email,
+          status: 'queued_sequential',
+          delivered: false,
+          retryable: false,
+        });
+      }
 
       this.webhooksService
         ?.emitEvent(
@@ -410,8 +468,10 @@ export class SigningService {
 
       const recRes = await client.query(
         `SELECT sr.id, sr.signing_request_id, sr.agreement_id, sr.name, sr.email,
-                sr.signing_order, sr.is_required, sr.sign_method, sr.token_expires_at,
-                sr.revoked_at, sr.otp_verified_at, sr.status, sr.signed_at, sr.created_at,
+                sr.signing_order, sr.is_required, sr.sign_method, sr.recipient_role,
+                sr.token_expires_at, sr.revoked_at, sr.otp_verified_at, sr.viewed_at,
+                sr.invite_sent_at, sr.decline_reason, sr.last_reminded_at,
+                sr.status, sr.signed_at, sr.created_at,
                 sig.document_hash, sig.signed_at AS signature_recorded_at,
                 con.consented_at
          FROM signing_recipients sr
@@ -479,6 +539,131 @@ export class SigningService {
     });
   }
 
+  async resendRecipientInvite(
+    tenantId: string,
+    user: { id: string; email?: string; role?: string },
+    requestId: string,
+    recipientId: string,
+    originUrl: string,
+    ip?: string,
+  ) {
+    const res = await this.db.executeWithTenantContext(tenantId, async (client) => {
+      const recRes = await client.query(
+        `SELECT sr.*, sreq.status AS request_status, sreq.sequential, sreq.expires_at AS request_expires_at,
+                a.agreement_number, a.template_type, a.department, a.status AS agreement_status
+         FROM signing_recipients sr
+         JOIN signing_requests sreq ON sreq.id = sr.signing_request_id
+         JOIN agreements a ON a.id = sr.agreement_id
+         WHERE sr.id = $1::uuid
+           AND sr.signing_request_id = $2::uuid
+           AND sr.tenant_id = $3::uuid
+         FOR UPDATE`,
+        [recipientId, requestId, tenantId],
+      );
+      const rec = recRes.rows[0];
+      if (!rec) {
+        throw new NotFoundException('Signing recipient not found.');
+      }
+      if (
+        rec.request_status !== 'ACTIVE' ||
+        ['Completed', 'Cancelled', 'Rejected', 'Expired'].includes(rec.agreement_status)
+      ) {
+        throw new BadRequestException('Cannot resend invitation for an inactive or completed signing request.');
+      }
+      if (['SIGNED', 'REJECTED', 'REVOKED'].includes(rec.status)) {
+        throw new BadRequestException(`Cannot resend invitation when recipient status is ${rec.status}.`);
+      }
+
+      if (rec.sequential) {
+        const allRecs = await client.query(
+          `SELECT id, signing_order, is_required, recipient_role, status
+           FROM signing_recipients
+           WHERE signing_request_id = $1::uuid`,
+          [requestId],
+        );
+        const blocked = allRecs.rows.some(
+          (r) =>
+            r.is_required &&
+            !['VIEWER', 'CC'].includes(String(r.recipient_role || 'SIGNER').toUpperCase()) &&
+            Number(r.signing_order) < Number(rec.signing_order) &&
+            r.status !== 'SIGNED',
+        );
+        if (blocked) {
+          throw new BadRequestException(
+            'Sequential signing is active and prior required recipients have not completed yet.',
+          );
+        }
+      }
+
+      const rawToken = crypto.randomBytes(32).toString('base64url');
+      const tokenHash = this.hashValue(rawToken);
+      const minExtendedExpiry = new Date(Date.now() + 72 * 3600 * 1000);
+      const currentExpiry = new Date(rec.token_expires_at);
+      const nextExpiry = currentExpiry > minExtendedExpiry ? currentExpiry : minExtendedExpiry;
+
+      await client.query(
+        `UPDATE signing_recipients
+         SET token_hash = $2::varchar,
+             token_expires_at = $3::timestamptz,
+             invite_sent_at = COALESCE(invite_sent_at, NOW()),
+             last_reminded_at = NOW(),
+             status = CASE WHEN status = 'EXPIRED' THEN 'PENDING' ELSE status END,
+             updated_at = NOW()
+         WHERE id = $1::uuid`,
+        [recipientId, tokenHash, nextExpiry],
+      );
+
+      await client.query(
+        `INSERT INTO agreement_events (tenant_id, agreement_id, actor_id, title, description, event_type, ip_address)
+         VALUES ($1::uuid, $2::uuid, $3::uuid, 'Signing Invitation Resent', $4::text, 'sent', $5::varchar)`,
+        [
+          tenantId,
+          rec.agreement_id,
+          user.id,
+          `Signing link resent to ${rec.name} (${rec.email})`,
+          ip || null,
+        ],
+      );
+
+      const cleanBase = originUrl.replace(/\/+$/, '');
+      return {
+        recipient_id: rec.id,
+        recipient_name: rec.name,
+        recipient_email: rec.email,
+        agreement_number: rec.agreement_number,
+        agreement_title: `${rec.template_type} (${rec.department})`,
+        signing_url: `${cleanBase}/?token=${rawToken}`,
+        signing_token: rawToken,
+        token_expires_at: nextExpiry,
+      };
+    });
+
+    const delivery = await this.getEmailService().sendNotification({
+      template: 'agreement_sent',
+      to: res.recipient_email,
+      tenantId,
+      idempotencyKey: `agreement_resend:${res.agreement_number}:${res.recipient_id}:${Date.now()}`,
+      payload: {
+        recipientName: res.recipient_name,
+        agreementTitle: res.agreement_title,
+        agreementNumber: res.agreement_number,
+        signingUrl: res.signing_url,
+        expiresAtText: new Date(res.token_expires_at).toUTCString(),
+      },
+      safeMetadata: { agreement_number: res.agreement_number, resent: true },
+    });
+
+    return {
+      resent: true,
+      ...res,
+      email_delivery: {
+        delivered: delivery.delivered,
+        status: delivery.deliveryStatus,
+        outbox_id: delivery.outboxId,
+      },
+    };
+  }
+
   async getPortalByToken(rawToken: string, ip?: string) {
     const tokenHash = this.hashValue(rawToken || '');
     await this.enforceRateLimit(`rate:signing:portal:ip:${ip || 'unknown'}`, 60, 60);
@@ -487,11 +672,15 @@ export class SigningService {
 
     const portal = await this.db.executeWithTenantContext(ctx.tenantId, async (client) => {
       const recRes = await client.query(
-        `SELECT id, tenant_id, signing_request_id, agreement_id, name, email,
-                signing_order, is_required, sign_method, token_expires_at,
-                revoked_at, otp_verified_at, status, signed_at
-         FROM signing_recipients
-         WHERE id = $1::uuid`,
+        `UPDATE signing_recipients
+         SET viewed_at = COALESCE(viewed_at, NOW()),
+             status = CASE WHEN status = 'PENDING' THEN 'VIEWED' ELSE status END,
+             updated_at = NOW()
+         WHERE id = $1::uuid
+         RETURNING id, tenant_id, signing_request_id, agreement_id, name, email,
+                   signing_order, is_required, sign_method, recipient_role,
+                   token_expires_at, revoked_at, otp_verified_at, viewed_at,
+                   invite_sent_at, decline_reason, status, signed_at`,
         [ctx.recipientId],
       );
       const recipient = recRes.rows[0];
@@ -517,7 +706,7 @@ export class SigningService {
       }
 
       const allRecRes = await client.query(
-        `SELECT id, name, email, signing_order, is_required, status, signed_at
+        `SELECT id, name, email, signing_order, is_required, recipient_role, status, viewed_at, signed_at
          FROM signing_recipients
          WHERE signing_request_id = $1::uuid
          ORDER BY signing_order ASC, created_at ASC`,
@@ -1099,7 +1288,7 @@ export class SigningService {
       }
 
       const allRecRes = await client.query(
-        `SELECT id, signing_order, is_required, status
+        `SELECT id, signing_order, is_required, recipient_role, status
          FROM signing_recipients
          WHERE signing_request_id = $1::uuid
          ORDER BY signing_order ASC
@@ -1114,6 +1303,9 @@ export class SigningService {
         allRecRes.rows,
       );
 
+      if (portalStatus === 'VIEW_ONLY') {
+        throw new ForbiddenException('Viewer and CC recipients cannot sign or approve this agreement.');
+      }
       if (portalStatus === 'WAITING_PREDECESSOR') {
         throw new BadRequestException('Sequential signing order requires previous signers to complete first.');
       }
@@ -1289,6 +1481,7 @@ export class SigningService {
          FROM signing_recipients
          WHERE signing_request_id = $1::uuid
            AND is_required = TRUE
+           AND COALESCE(recipient_role, 'SIGNER') IN ('SIGNER', 'APPROVER')
            AND status <> 'SIGNED'`,
         [request.id],
       );
@@ -1298,16 +1491,70 @@ export class SigningService {
       const nextSignerRes = allCompleted
         ? { rows: [] }
         : await client.query(
-            `SELECT name, email, signing_order
+            `SELECT id, name, email, signing_order, recipient_role, token_expires_at, invite_sent_at
              FROM signing_recipients
              WHERE signing_request_id = $1::uuid
                AND is_required = TRUE
+               AND COALESCE(recipient_role, 'SIGNER') IN ('SIGNER', 'APPROVER')
                AND status <> 'SIGNED'
              ORDER BY signing_order ASC, created_at ASC
              LIMIT 1`,
             [request.id],
           );
       const nextSigner = nextSignerRes.rows[0] || null;
+
+      const nextSignersToNotify: Array<{
+        id: string;
+        name: string;
+        email: string;
+        signing_order: number;
+        signing_url: string;
+        token_expires_at: string;
+      }> = [];
+
+      if (!allCompleted && request.sequential && nextSigner) {
+        const nextOrderRows = await client.query(
+          `SELECT id, name, email, signing_order, token_expires_at, invite_sent_at
+           FROM signing_recipients
+           WHERE signing_request_id = $1::uuid
+             AND signing_order = $2::integer
+             AND COALESCE(recipient_role, 'SIGNER') IN ('SIGNER', 'APPROVER')
+             AND status IN ('PENDING', 'VIEWED', 'OTP_VERIFIED')
+             AND invite_sent_at IS NULL`,
+          [request.id, nextSigner.signing_order],
+        );
+
+        const baseAppUrl = (process.env.FRONTEND_URL || 'https://www.gsign.in').replace(/\/+$/, '');
+        for (const nr of nextOrderRows.rows) {
+          const freshToken = crypto.randomBytes(32).toString('base64url');
+          const freshHash = this.hashValue(freshToken);
+          await client.query(
+            `UPDATE signing_recipients
+             SET token_hash = $2::varchar,
+                 invite_sent_at = NOW(),
+                 updated_at = NOW()
+             WHERE id = $1::uuid`,
+            [nr.id, freshHash],
+          );
+          nextSignersToNotify.push({
+            id: nr.id,
+            name: nr.name,
+            email: nr.email,
+            signing_order: Number(nr.signing_order),
+            signing_url: `${baseAppUrl}/?token=${freshToken}`,
+            token_expires_at: nr.token_expires_at,
+          });
+        }
+      }
+
+      const ownerRes = await client.query(
+        `SELECT u.email, u.full_name
+         FROM users u
+         WHERE u.id = $1::uuid
+         LIMIT 1`,
+        [agreement.created_by],
+      );
+      const ownerRow = ownerRes.rows[0] || null;
 
       if (allCompleted) {
         if (this.documentsService) {
@@ -1397,7 +1644,16 @@ export class SigningService {
             ? 'Finalizing'
             : 'Completed'
           : 'Partially signed',
-        next_signer: nextSigner,
+        next_signer: nextSigner
+          ? {
+              name: nextSigner.name,
+              email: nextSigner.email,
+              signing_order: nextSigner.signing_order,
+            }
+          : null,
+        next_signers_to_notify: nextSignersToNotify,
+        owner_email: ownerRow?.email || null,
+        owner_name: ownerRow?.full_name || null,
         document_hash: documentHash,
         signer_name: recipient.name,
         recipient_email: agreement.recipient_email,
@@ -1430,6 +1686,62 @@ export class SigningService {
           safeMetadata: { agreement_number: result.agreement_number },
         })
         .catch(() => {});
+    }
+
+    if (
+      this.emailService &&
+      result.owner_email &&
+      result.owner_email.toLowerCase() !== String(result.recipient_email || '').toLowerCase()
+    ) {
+      await this.emailService
+        .sendNotification({
+          template: result.agreement_status === 'Partially signed' ? 'agreement_signed' : 'agreement_completed',
+          to: result.owner_email,
+          tenantId: ctx.tenantId,
+          idempotencyKey: `owner_status:${ctx.agreementId}:${result.agreement_status}:${ctx.recipientId}`,
+          payload:
+            result.agreement_status === 'Partially signed'
+              ? {
+                  recipientName: result.owner_name || 'Agreement Owner',
+                  signerName: result.signer_name || 'Signatory',
+                  agreementNumber: result.agreement_number,
+                  agreementTitle: result.agreement_title,
+                }
+              : {
+                  recipientName: result.owner_name || 'Agreement Owner',
+                  agreementNumber: result.agreement_number,
+                  agreementTitle: result.agreement_title,
+                },
+          safeMetadata: { agreement_number: result.agreement_number },
+        })
+        .catch(() => {});
+    }
+
+    if (Array.isArray(result.next_signers_to_notify) && result.next_signers_to_notify.length > 0) {
+      const emailSvc = this.getEmailService();
+      for (const nextRec of result.next_signers_to_notify) {
+        await emailSvc
+          .sendNotification({
+            template: 'agreement_sent',
+            to: nextRec.email,
+            tenantId: ctx.tenantId,
+            idempotencyKey: `agreement_seq_invite:${result.agreement_number}:${nextRec.id}:${ctx.signingRequestId}`,
+            payload: {
+              recipientName: nextRec.name,
+              agreementTitle: result.agreement_title,
+              agreementNumber: result.agreement_number,
+              signingUrl: nextRec.signing_url,
+              expiresAtText: nextRec.token_expires_at
+                ? new Date(nextRec.token_expires_at).toUTCString()
+                : '7 days',
+            },
+            safeMetadata: {
+              agreement_number: result.agreement_number,
+              signing_order: nextRec.signing_order,
+            },
+          })
+          .catch(() => {});
+      }
     }
 
     this.webhooksService
@@ -1561,6 +1873,11 @@ export class SigningService {
         throw new NotFoundException('Signing request not found.');
       }
 
+      const role = String(recipient.recipient_role || 'SIGNER').toUpperCase();
+      if (role === 'VIEWER' || role === 'CC') {
+        throw new ForbiddenException('Viewer and CC recipients cannot decline this agreement.');
+      }
+
       if (
         recipient.status === 'SIGNED' ||
         ['Completed', 'Cancelled', 'Rejected', 'Expired'].includes(agreement.status) ||
@@ -1569,9 +1886,14 @@ export class SigningService {
         throw new BadRequestException('This signing request can no longer be rejected.');
       }
 
+      const cleanReason = dto.reason.trim();
       await client.query(
-        `UPDATE signing_recipients SET status = 'REJECTED', updated_at = NOW() WHERE id = $1::uuid`,
-        [recipient.id],
+        `UPDATE signing_recipients
+         SET status = 'REJECTED',
+             decline_reason = $2::text,
+             updated_at = NOW()
+         WHERE id = $1::uuid`,
+        [recipient.id, cleanReason],
       );
       await client.query(
         `UPDATE signing_requests SET status = 'REJECTED', updated_at = NOW() WHERE id = $1::uuid`,
@@ -1582,13 +1904,18 @@ export class SigningService {
         [agreement.id],
       );
 
+      const ownerRes = await client.query(
+        `SELECT email, full_name FROM users WHERE id = $1::uuid LIMIT 1`,
+        [agreement.created_by],
+      );
+
       await client.query(
         `INSERT INTO agreement_events (tenant_id, agreement_id, title, description, event_type, ip_address, document_hash)
          VALUES ($1::uuid, $2::uuid, 'Agreement Rejected', $3::text, 'signed', $4::varchar, $5::varchar)`,
         [
           ctx.tenantId,
           agreement.id,
-          `${recipient.name} rejected the agreement: ${dto.reason.trim()}`,
+          `${recipient.name} rejected the agreement: ${cleanReason}`,
           ip || null,
           agreement.document_hash || null,
         ],
@@ -1601,8 +1928,8 @@ export class SigningService {
           recipient.email,
           agreement.id,
           ctx.tenantId,
-          dto.reason.trim(),
-          JSON.stringify({ recipient_id: recipient.id }),
+          cleanReason,
+          JSON.stringify({ recipient_id: recipient.id, decline_reason: cleanReason }),
           ip || null,
         ],
       );
@@ -1610,8 +1937,32 @@ export class SigningService {
       return {
         rejected: true,
         agreement_status: 'Rejected',
+        decline_reason: cleanReason,
+        signer_name: recipient.name,
+        agreement_number: agreement.agreement_number,
+        agreement_title: `${agreement.template_type} (${agreement.department})`,
+        owner_email: ownerRes.rows[0]?.email || null,
+        owner_name: ownerRes.rows[0]?.full_name || null,
       };
     });
+
+    if (this.emailService && rejected.owner_email) {
+      await this.emailService
+        .sendNotification({
+          template: 'agreement_signed',
+          to: rejected.owner_email,
+          tenantId: ctx.tenantId,
+          idempotencyKey: `owner_declined:${ctx.agreementId}:${ctx.recipientId}`,
+          payload: {
+            recipientName: rejected.owner_name || 'Agreement Owner',
+            signerName: `${rejected.signer_name} (Declined: ${rejected.decline_reason})`,
+            agreementNumber: rejected.agreement_number,
+            agreementTitle: rejected.agreement_title,
+          },
+          safeMetadata: { agreement_number: rejected.agreement_number, declined: true },
+        })
+        .catch(() => {});
+    }
 
     this.webhooksService
       ?.emitEvent(

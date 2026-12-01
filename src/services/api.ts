@@ -661,6 +661,7 @@ export const api = {
       signing_order?: number;
       is_required?: boolean;
       sign_method?: string;
+      recipient_role?: 'SIGNER' | 'APPROVER' | 'VIEWER' | 'CC';
     }>;
   }) {
     const res = await fetch(`${API_BASE}/signing/requests`, {
@@ -689,6 +690,19 @@ export const api = {
     });
     const data = await parseJsonSafe(res);
     if (!res.ok) throw new Error(data.message || 'Failed to revoke signing request.');
+    return data;
+  },
+
+  async resendSigningRecipientInvite(requestId: string, recipientId: string) {
+    const res = await fetch(
+      `${API_BASE}/signing/requests/${encodeURIComponent(requestId)}/recipients/${encodeURIComponent(recipientId)}/resend`,
+      {
+        method: 'POST',
+        credentials: 'include',
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to resend signing invitation.');
     return data;
   },
 

@@ -40,6 +40,10 @@ export class SigningRecipientInputDto {
   @IsString()
   @MaxLength(64)
   sign_method?: string;
+
+  @IsOptional()
+  @IsIn(['SIGNER', 'APPROVER', 'VIEWER', 'CC'])
+  recipient_role?: 'SIGNER' | 'APPROVER' | 'VIEWER' | 'CC';
 }
 
 export class CreateSigningRequestDto {
