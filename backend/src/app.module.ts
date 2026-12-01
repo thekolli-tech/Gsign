@@ -19,6 +19,7 @@ import { WebhooksModule } from './webhooks/webhooks.module';
 import { PendingWorkModule } from './pending-work/pending-work.module';
 import { CreditsModule } from './credits/credits.module';
 import { InterviewFormsModule } from './interview-forms/interview-forms.module';
+import { ReportsModule } from './reports/reports.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { InterviewFormsModule } from './interview-forms/interview-forms.module';
     PendingWorkModule,
     CreditsModule,
     InterviewFormsModule,
+    ReportsModule,
   ],
 })
 export class AppModule {}

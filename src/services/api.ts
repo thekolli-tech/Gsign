@@ -1886,4 +1886,96 @@ export const api = {
     if (!res.ok) throw new Error(data.message || 'Passkey sign-in failed.');
     return data;
   },
+
+  // 15. Reports & Analytics
+  async getReportsDashboard(filters?: {
+    fromDate?: string;
+    toDate?: string;
+    status?: string;
+    teamMemberId?: string;
+    search?: string;
+    granularity?: 'daily' | 'weekly' | 'monthly';
+  }) {
+    const qs = new URLSearchParams();
+    if (filters?.fromDate) qs.set('fromDate', filters.fromDate);
+    if (filters?.toDate) qs.set('toDate', filters.toDate);
+    if (filters?.status && filters.status !== 'All') qs.set('status', filters.status);
+    if (filters?.teamMemberId) qs.set('teamMemberId', filters.teamMemberId);
+    if (filters?.search) qs.set('search', filters.search);
+    if (filters?.granularity) qs.set('granularity', filters.granularity);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${API_BASE}/reports/dashboard${suffix}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load reports dashboard.');
+    return data;
+  },
+
+  async getAdvancedReport(filters?: {
+    reportType?: 'agreements' | 'recipients' | 'team' | 'usage' | 'payments' | 'audit';
+    fromDate?: string;
+    toDate?: string;
+    status?: string;
+    teamMemberId?: string;
+    search?: string;
+  }) {
+    const qs = new URLSearchParams();
+    if (filters?.reportType) qs.set('reportType', filters.reportType);
+    if (filters?.fromDate) qs.set('fromDate', filters.fromDate);
+    if (filters?.toDate) qs.set('toDate', filters.toDate);
+    if (filters?.status && filters.status !== 'All') qs.set('status', filters.status);
+    if (filters?.teamMemberId) qs.set('teamMemberId', filters.teamMemberId);
+    if (filters?.search) qs.set('search', filters.search);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${API_BASE}/reports/advanced${suffix}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load advanced report.');
+    return data;
+  },
+
+  async downloadReportExport(
+    format: 'csv' | 'xlsx' | 'pdf',
+    filters?: {
+      reportType?: 'agreements' | 'recipients' | 'team' | 'usage' | 'payments' | 'audit';
+      fromDate?: string;
+      toDate?: string;
+      status?: string;
+      teamMemberId?: string;
+      search?: string;
+    },
+  ) {
+    const qs = new URLSearchParams({ format });
+    if (filters?.reportType) qs.set('reportType', filters.reportType);
+    if (filters?.fromDate) qs.set('fromDate', filters.fromDate);
+    if (filters?.toDate) qs.set('toDate', filters.toDate);
+    if (filters?.status && filters.status !== 'All') qs.set('status', filters.status);
+    if (filters?.teamMemberId) qs.set('teamMemberId', filters.teamMemberId);
+    if (filters?.search) qs.set('search', filters.search);
+    const res = await fetch(`${API_BASE}/reports/export?${qs.toString()}`, {
+      credentials: 'include',
+    });
+    if (!res.ok) {
+      const data = await parseJsonSafe(res);
+      throw new Error(data.message || `Failed to export ${format.toUpperCase()} report.`);
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gsign-${filters?.reportType || 'agreements'}-report.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  async getPlatformReports(filters?: { fromDate?: string; toDate?: string }) {
+    const qs = new URLSearchParams();
+    if (filters?.fromDate) qs.set('fromDate', filters.fromDate);
+    if (filters?.toDate) qs.set('toDate', filters.toDate);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${API_BASE}/reports/platform${suffix}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load platform reports.');
+    return data;
+  },
 };
