@@ -72,34 +72,34 @@ const FEATURE_ITEMS = [
 
 export const LandingFeatures: React.FC = () => {
   return (
-    <section id="features" className="border-t border-slate-200/80 bg-[#FBFBFC] py-20">
+    <section id="features" className="py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto mb-12 max-w-2xl text-center">
-          <span className="inline-flex items-center rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
-            Features
+          <span className="inline-flex items-center rounded-full glass-panel px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+            Capabilities
           </span>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950">
+          <h2 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
             Everything You Need to Manage &amp; Sign Agreements
           </h2>
-          <p className="mt-3 text-base text-slate-500">
+          <p className="mt-3 text-base text-slate-600 dark:text-slate-300">
             Built for teams that need structured templates, accurate field placement, verified signing, and reliable audit records.
           </p>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURE_ITEMS.map((feature) => {
             const Icon = feature.icon;
             return (
               <div
                 key={feature.title}
-                className="rounded-2xl glass-panel p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-glass"
+                className="rounded-3xl glass-panel p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-glass-lg"
               >
                 <div className="mb-4 flex items-center justify-between gap-2">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/15 to-sky-400/15 border border-indigo-400/20 text-indigo-600 dark:text-indigo-400">
                     <Icon size={20} />
                   </div>
                   {feature.badge && (
-                    <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-medium text-white">
+                    <span className="glass-ai-pill px-2.5 py-0.5 text-[10px]">
                       {feature.badge}
                     </span>
                   )}

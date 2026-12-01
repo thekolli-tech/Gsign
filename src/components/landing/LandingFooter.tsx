@@ -13,8 +13,8 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
   onNavigate,
 }) => {
   return (
-    <footer className="border-t border-slate-200/80 bg-[#FBFBFC]">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <footer className="pb-8 pt-6 px-3 sm:px-6">
+      <div className="mx-auto max-w-6xl rounded-[28px] glass-panel px-6 py-10 sm:px-10">
         <div className="grid gap-8 sm:grid-cols-4">
           {/* Brand Column */}
           <div className="space-y-3">

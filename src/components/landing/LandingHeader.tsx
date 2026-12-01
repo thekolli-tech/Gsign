@@ -23,8 +23,8 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 glass-panel rounded-none border-x-0 border-t-0">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="sticky top-3 z-50 px-3 sm:px-6 pt-3">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 rounded-full glass-panel-elevated px-4 sm:px-6">
         {/* Brand */}
         <button
           type="button"
@@ -92,7 +92,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           <button
             type="button"
             onClick={onRegister}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-brand-600 px-3 text-xs font-medium text-white shadow-sm transition-colors hover:bg-brand-700"
+            className="glass-btn-primary h-9 rounded-full px-4 text-xs"
           >
             <span>Get Started</span>
             <ArrowRight size={13} />
@@ -111,7 +111,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
 
       {/* Mobile / Tablet Drawer */}
       {mobileMenuOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
+        <div className="mx-auto mt-2 max-w-6xl rounded-3xl glass-panel-elevated px-4 py-3 lg:hidden">
           <nav aria-label="Mobile" className="grid grid-cols-1 gap-1 text-sm font-medium text-slate-700">
             <button
               type="button"

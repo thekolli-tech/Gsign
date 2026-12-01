@@ -48,28 +48,28 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
   }, []);
 
   return (
-    <section id="pricing" className="border-t border-slate-200/80 bg-[#FBFBFC] py-20">
+    <section id="pricing" className="py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto mb-10 max-w-2xl text-center">
-          <span className="inline-flex items-center rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+          <span className="inline-flex items-center rounded-full glass-panel px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
             Pricing
           </span>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950">
+          <h2 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
             Simple, Transparent Plans
           </h2>
-          <p className="mt-3 text-base text-slate-500">
+          <p className="mt-3 text-base text-slate-600 dark:text-slate-300">
             Choose a workspace plan that fits your agreement volume and team size.
           </p>
 
           {/* Monthly / Annual Billing Toggle */}
-          <div className="mt-6 inline-flex items-center rounded-full border border-slate-200 bg-slate-100/80 p-1">
+          <div className="mt-6 inline-flex items-center rounded-full glass-panel p-1">
             <button
               type="button"
               onClick={() => setBillingCycle('monthly')}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
+              className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all cursor-pointer ${
                 billingCycle === 'monthly'
-                  ? 'bg-white text-slate-950 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-950'
+                  ? 'glass-nav-active text-slate-950 dark:text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-950'
               }`}
             >
               Monthly
@@ -77,10 +77,10 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
             <button
               type="button"
               onClick={() => setBillingCycle('annual')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-all cursor-pointer ${
                 billingCycle === 'annual'
-                  ? 'bg-white text-slate-950 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-950'
+                  ? 'glass-nav-active text-slate-950 dark:text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-950'
               }`}
             >
               <span>Annual</span>

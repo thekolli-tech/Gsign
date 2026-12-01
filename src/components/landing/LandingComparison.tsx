@@ -47,21 +47,21 @@ const COMPARISON_ROWS = [
 
 export const LandingComparison: React.FC = () => {
   return (
-    <section id="compare" className="border-t border-slate-200/80 bg-slate-100/60 py-20">
+    <section id="compare" className="py-20">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <div className="mx-auto mb-12 max-w-2xl text-center">
-          <span className="inline-flex items-center rounded-full border border-slate-200/80 bg-white px-3 py-1 text-xs font-medium text-slate-700">
+          <span className="inline-flex items-center rounded-full glass-panel px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
             Comparison
           </span>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950">
+          <h2 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
             How GSIGN Differs from Paper &amp; Legacy Tools
           </h2>
-          <p className="mt-3 text-base text-slate-500">
+          <p className="mt-3 text-base text-slate-600 dark:text-slate-300">
             Replace fragmented manual signing and rigid legacy workflows with one structured agreement lifecycle.
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-2xl glass-panel">
+        <div className="overflow-hidden rounded-3xl glass-panel-elevated">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead>
