@@ -8,7 +8,6 @@ import {
   PenTool,
   ShieldCheck,
   Sparkles,
-  Zap,
 } from 'lucide-react';
 
 interface LandingHeroProps {
@@ -51,13 +50,6 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onRegister, onSignIn }
         <div className="grid items-center gap-12 lg:grid-cols-12">
           {/* Left Editorial Copy (6 cols) */}
           <div className="lg:col-span-6 min-w-0 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full glass-panel px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
-                <Zap size={12} />
-              </span>
-              <span>Liquid Glass Enterprise Agreement Platform</span>
-            </div>
-
             <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-5xl lg:text-[3.35rem] lg:leading-[1.06]">
               Sign Agreements{' '}
               <span className="bg-gradient-to-r from-[#5b6ef5] via-[#7c5dfa] to-[#38bdf8] bg-clip-text text-transparent">
