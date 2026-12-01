@@ -160,26 +160,30 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="flex min-h-screen glass-canvas text-slate-900 dark:text-slate-100 antialiased selection:bg-brand-600 selection:text-white transition-colors duration-200 overflow-x-hidden">
+    <div className="min-h-screen glass-canvas text-slate-900 dark:text-slate-100 antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-200 overflow-x-hidden p-0 sm:p-3 lg:p-5">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-brand-600 focus:text-white focus:text-xs focus:font-medium"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-indigo-600 focus:text-white focus:text-xs focus:font-medium"
       >
         Skip to main content
       </a>
-      {/* Sidebar (drawer on mobile/tablet, fixed rail on lg+) */}
-      <Sidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 transition-colors duration-200">
-        <Header onOpenMenu={() => setMobileMenuOpen(true)} />
-        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto outline-none">
-          <Suspense fallback={<ViewSkeleton />}>
-            <div key={activeView} className="glass-page-enter">
-              {renderActiveView()}
-            </div>
-          </Suspense>
-        </main>
+      {/* Large Rounded Outer Application Shell matching visual reference */}
+      <div className="mx-auto max-w-[1480px] min-h-screen sm:min-h-[calc(100vh-1.5rem)] lg:min-h-[calc(100vh-2.5rem)] sm:rounded-[30px] glass-app-shell flex gap-4 lg:gap-5 p-3 sm:p-4 lg:p-5">
+        {/* Separate Floating Rounded Sidebar */}
+        <Sidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
+
+        {/* Main Workspace Area */}
+        <div className="flex-1 flex flex-col min-w-0">
+          <Header onOpenMenu={() => setMobileMenuOpen(true)} />
+          <main id="main-content" tabIndex={-1} className="flex-1 pt-4 sm:pt-5 pb-4 px-1 sm:px-2 outline-none">
+            <Suspense fallback={<ViewSkeleton />}>
+              <div key={activeView} className="glass-page-enter">
+                {renderActiveView()}
+              </div>
+            </Suspense>
+          </main>
+        </div>
       </div>
 
       {/* Modals & Overlays */}

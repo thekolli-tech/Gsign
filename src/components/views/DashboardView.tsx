@@ -1,24 +1,22 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   ArrowUpRight,
   CheckCircle2,
   Clock,
   Eye,
   FileCheck2,
-  FileEdit,
-  FileScan,
+  FileText,
+  HelpCircle,
+  MoreHorizontal,
   PenTool,
   Plus,
-  Send,
   Sparkles,
-  XCircle,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AgreementStatus } from '../../types';
 import { canSignAgreementStatus } from '../../utils/agreementUi';
 import {
   GlassBadge,
-  GlassBadgeTone,
   GlassCard,
   GlassEmptyState,
   GlassStatCard,
@@ -27,6 +25,7 @@ import {
 export const DashboardView: React.FC = () => {
   const {
     agreements,
+    entitlements,
     setSelectedAgreementId,
     setActiveView,
     setRecipientModalOpen,
@@ -34,30 +33,55 @@ export const DashboardView: React.FC = () => {
     setNewAgreementModalOpen,
   } = useApp();
 
-  const statCards: Array<{
-    label: string;
-    count: number;
-    icon: React.ReactNode;
-    tone: GlassBadgeTone;
-  }> = [
-    { label: 'Draft', count: agreements.filter(a => a.status === 'Draft').length, icon: <FileEdit size={18} />, tone: 'neutral' },
-    { label: 'Sent', count: agreements.filter(a => a.status !== 'Draft').length, icon: <Send size={18} />, tone: 'brand' },
-    {
-      label: 'Pending signature',
-      count: agreements.filter(a =>
-        ['Awaiting OTP', 'Awaiting signature', 'Partially signed', 'Finalizing'].includes(a.status)
-      ).length,
-      icon: <Clock size={18} />,
-      tone: 'warning',
-    },
-    { label: 'Completed', count: agreements.filter(a => a.status === 'Completed').length, icon: <CheckCircle2 size={18} />, tone: 'success' },
-    {
-      label: 'Expired / Rejected',
-      count: agreements.filter(a => ['Expired', 'Rejected', 'Cancelled'].includes(a.status)).length,
-      icon: <XCircle size={18} />,
-      tone: 'danger',
-    },
-  ];
+  const metrics = useMemo(() => {
+    const total = agreements.length;
+    const completed = agreements.filter(a => a.status === 'Completed').length;
+    const pending = agreements.filter(a =>
+      ['Awaiting OTP', 'Awaiting signature', 'Partially signed'].includes(a.status)
+    ).length;
+    const draft = agreements.filter(a => a.status === 'Draft').length;
+    const other = Math.max(0, total - completed - pending - draft);
+    const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+    // Department breakdown from live agreements
+    const deptCounts: Record<string, number> = {};
+    for (const a of agreements) {
+      const dept = a.department || 'General';
+      deptCounts[dept] = (deptCounts[dept] || 0) + 1;
+    }
+    const departments = Object.entries(deptCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([name, count]) => ({
+        name,
+        count,
+        pct: total > 0 ? Math.round((count / total) * 100) : 0,
+      }));
+
+    // Activity bars by category/stage (live counts)
+    const bars = [
+      { label: 'Draft', value: draft, active: false },
+      { label: 'OTP', value: agreements.filter(a => a.status === 'Awaiting OTP').length, active: false },
+      { label: 'Signing', value: agreements.filter(a => a.status === 'Awaiting signature').length, active: false },
+      { label: 'Partial', value: agreements.filter(a => a.status === 'Partially signed').length, active: false },
+      { label: 'Done', value: completed, active: true },
+      { label: 'Expired', value: agreements.filter(a => a.status === 'Expired').length, active: false },
+      { label: 'Declined', value: agreements.filter(a => a.status === 'Rejected' || a.status === 'Cancelled').length, active: false },
+    ];
+    const maxBar = Math.max(1, ...bars.map(b => b.value));
+
+    return {
+      total,
+      completed,
+      pending,
+      draft,
+      other,
+      completionRate,
+      departments,
+      bars,
+      maxBar,
+    };
+  }, [agreements]);
 
   const getStatusBadge = (status: AgreementStatus) => {
     switch (status) {
@@ -74,179 +98,395 @@ export const DashboardView: React.FC = () => {
     }
   };
 
-  const handleRowClick = (agId: string) => {
-    setSelectedAgreementId(agId);
-    setActiveView('agreement_detail');
-  };
+  // Pastel donut ring geometry (r = 56, circumference = 2 * pi * 56 ≈ 351.86)
+  const C = 351.86;
+  const totalForRing = Math.max(1, metrics.total);
+  const completedLen = (metrics.completed / totalForRing) * C;
+  const pendingLen = (metrics.pending / totalForRing) * C;
+  const draftLen = (metrics.draft / totalForRing) * C;
 
-  const handleSignDirect = (e: React.MouseEvent, ag: any) => {
-    e.stopPropagation();
-    setSigningAgreement(ag);
-    setRecipientModalOpen(true);
-  };
+  const usedQuota = entitlements?.agreements_created_this_period ?? metrics.total;
+  const maxQuota = entitlements?.max_agreements_per_month ?? 0;
+  const quotaPct = maxQuota > 0 ? Math.min(100, Math.round((usedQuota / maxQuota) * 100)) : 28;
 
   return (
-    <div className="space-y-6">
-      {/* Quick Actions Strip */}
-      <GlassCard className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-            Workspace Overview
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Create agreements, dispatch signing requests, or draft with GSIGN AI.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setNewAgreementModalOpen(true)}
-            className="glass-btn-primary px-3.5 py-2 rounded-xl text-xs"
-          >
-            <Plus size={14} />
-            <span>New Agreement</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveView('ai_assistant')}
-            className="glass-btn-secondary px-3.5 py-2 rounded-xl text-xs"
-          >
-            <Sparkles size={14} className="text-brand-600 dark:text-brand-400" />
-            <span>AI Assistant</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveView('scan_to_agreement')}
-            className="glass-btn-secondary px-3.5 py-2 rounded-xl text-xs"
-          >
-            <FileScan size={14} className="text-sky-600 dark:text-sky-400" />
-            <span>Scan Document</span>
-          </button>
-        </div>
-      </GlassCard>
-
-      {/* 5 Liquid Glass KPI Stat Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        {statCards.map((card, idx) => (
-          <GlassStatCard
-            key={idx}
-            label={card.label}
-            value={card.count}
-            icon={card.icon}
-            tone={card.tone}
-            onClick={() => setActiveView('agreements')}
-          />
-        ))}
+    <div className="space-y-5">
+      {/* Row 1: 4 Floating Summary Metric Cards with Pastel Accent Bars */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <GlassStatCard
+          label="Total Agreements"
+          value={metrics.total}
+          hint="All workspace documents"
+          icon={<HelpCircle size={14} />}
+          tone="neutral"
+          accentColor="linear-gradient(90deg, #86e3ec 0%, #bae6fd 100%)"
+          onClick={() => setActiveView('agreements')}
+        />
+        <GlassStatCard
+          label="Pending Signatures"
+          value={metrics.pending}
+          hint="Awaiting recipient action"
+          icon={<Clock size={14} />}
+          tone="brand"
+          accentColor="linear-gradient(90deg, #a5b4fc 0%, #c4b5fd 100%)"
+          onClick={() => setActiveView('agreements')}
+        />
+        <GlassStatCard
+          label="Completed"
+          value={metrics.completed}
+          hint="Signed & sealed PDFs"
+          icon={<CheckCircle2 size={14} />}
+          tone="success"
+          accentColor="linear-gradient(90deg, #fde68a 0%, #fcd34d 100%)"
+          onClick={() => setActiveView('documents_receipts')}
+        />
+        <GlassStatCard
+          label="Completion Rate"
+          value={`${metrics.completionRate}%`}
+          hint={`${metrics.draft} in draft`}
+          icon={<FileCheck2 size={14} />}
+          tone="neutral"
+          accentColor="linear-gradient(90deg, #fbcfe8 0%, #f9a8d4 100%)"
+          onClick={() => setActiveView('reports')}
+        />
       </div>
 
-      {/* Recent Agreements Section */}
-      <GlassCard className="overflow-hidden">
-        <div className="px-6 py-4 flex items-center justify-between border-b border-slate-200/60 dark:border-white/10">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-            Recent agreements
-          </h3>
-          <button
-            onClick={() => setActiveView('agreements')}
-            className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 flex items-center gap-1 cursor-pointer"
-          >
-            <span>View all</span>
-            <ArrowUpRight size={13} />
-          </button>
-        </div>
+      {/* Row 2: Agreement Activity Pill Chart (Left 8 cols) + Status Donut Ring (Right 4 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <GlassCard className="lg:col-span-8 p-5 sm:p-6 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 mb-5">
+            <div>
+              <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
+                Agreements by Lifecycle Stage
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Live distribution across drafting, OTP verification, signing, and completion
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveView('reports')}
+              aria-label="Open Reports & Analytics"
+              title="Open Reports & Analytics"
+              className="h-8 w-8 rounded-full glass-btn-secondary"
+            >
+              <ArrowUpRight size={14} />
+            </button>
+          </div>
 
-        {agreements.length === 0 ? (
-          <div className="p-6">
-            <GlassEmptyState
-              icon={<FileCheck2 size={22} />}
-              title="No agreements created yet"
-              description="Start from a reusable template, upload a PDF for signature overlay, or draft one with GSIGN AI."
-              action={
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setNewAgreementModalOpen(true)}
-                    className="glass-btn-primary px-4 py-2 rounded-xl text-xs"
-                  >
-                    <Plus size={14} />
-                    <span>Create First Agreement</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('templates')}
-                    className="glass-btn-secondary px-4 py-2 rounded-xl text-xs"
-                  >
-                    Browse Templates
-                  </button>
+          <div className="grid grid-cols-7 gap-2.5 sm:gap-4 items-end h-48 pt-4 px-1">
+            {metrics.bars.map((bar) => {
+              const heightPct = metrics.total === 0
+                ? 22
+                : Math.max(18, Math.round((bar.value / metrics.maxBar) * 100));
+              return (
+                <div key={bar.label} className="flex flex-col items-center gap-2 h-full justify-end">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                    {bar.value}
+                  </span>
+                  <div className="w-full max-w-[44px] flex-1 flex items-end justify-center">
+                    <div
+                      className={`w-full rounded-full transition-all duration-300 ${
+                        bar.active
+                          ? 'bg-gradient-to-b from-indigo-400 to-indigo-300/80 shadow-sm'
+                          : 'bg-white/80 dark:bg-white/15 border border-white/90 dark:border-white/10'
+                      }`}
+                      style={{ height: `${heightPct}%` }}
+                    />
+                  </div>
+                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                    {bar.label}
+                  </span>
                 </div>
+              );
+            })}
+          </div>
+        </GlassCard>
+
+        <GlassCard className="lg:col-span-4 p-5 sm:p-6 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
+              Status Breakdown
+            </h3>
+            <button
+              type="button"
+              onClick={() => setActiveView('agreements')}
+              aria-label="View all agreements"
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+            >
+              <MoreHorizontal size={16} />
+            </button>
+          </div>
+
+          <div className="relative flex items-center justify-center my-2">
+            <svg width="150" height="150" viewBox="0 0 150 150" className="-rotate-90">
+              <circle
+                cx="75"
+                cy="75"
+                r="56"
+                fill="none"
+                stroke="rgba(226, 232, 240, 0.5)"
+                strokeWidth="18"
+              />
+              {metrics.total > 0 && (
+                <>
+                  <circle
+                    cx="75"
+                    cy="75"
+                    r="56"
+                    fill="none"
+                    stroke="#98a8f8"
+                    strokeWidth="18"
+                    strokeLinecap="round"
+                    strokeDasharray={`${completedLen} ${C}`}
+                    strokeDashoffset={0}
+                  />
+                  <circle
+                    cx="75"
+                    cy="75"
+                    r="56"
+                    fill="none"
+                    stroke="#8ce0e8"
+                    strokeWidth="18"
+                    strokeLinecap="round"
+                    strokeDasharray={`${pendingLen} ${C}`}
+                    strokeDashoffset={-completedLen}
+                  />
+                  <circle
+                    cx="75"
+                    cy="75"
+                    r="56"
+                    fill="none"
+                    stroke="#fde68a"
+                    strokeWidth="18"
+                    strokeLinecap="round"
+                    strokeDasharray={`${draftLen} ${C}`}
+                    strokeDashoffset={-(completedLen + pendingLen)}
+                  />
+                </>
+              )}
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+                {metrics.completionRate}%
+              </span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Completed
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 pt-2 text-center">
+            <div>
+              <div className="flex items-center justify-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="h-2 w-2 rounded-full bg-[#98a8f8]" />
+                <span>Done</span>
+              </div>
+              <div className="text-xs font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+                {metrics.completed}
+              </div>
+            </div>
+            <div>
+              <div className="flex items-center justify-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="h-2 w-2 rounded-full bg-[#8ce0e8]" />
+                <span>Pending</span>
+              </div>
+              <div className="text-xs font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+                {metrics.pending}
+              </div>
+            </div>
+            <div>
+              <div className="flex items-center justify-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="h-2 w-2 rounded-full bg-[#fde68a]" />
+                <span>Draft</span>
+              </div>
+              <div className="text-xs font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+                {metrics.draft}
+              </div>
+            </div>
+          </div>
+        </GlassCard>
+      </div>
+
+      {/* Row 3: Recent Agreements + By Department + Plan Quota & Quick Actions */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <GlassCard className="lg:col-span-5 p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              Recent Agreements
+            </h3>
+            <button
+              type="button"
+              onClick={() => setActiveView('agreements')}
+              className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+            >
+              View All
+            </button>
+          </div>
+
+          {agreements.length === 0 ? (
+            <GlassEmptyState
+              icon={<FileText size={20} />}
+              title="No agreements yet"
+              description="Create your first agreement or draft one with AI."
+              action={
+                <button
+                  type="button"
+                  onClick={() => setNewAgreementModalOpen(true)}
+                  className="glass-btn-primary px-3.5 py-1.5 rounded-xl text-xs"
+                >
+                  <Plus size={13} />
+                  <span>New Agreement</span>
+                </button>
               }
             />
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200/60 dark:border-white/10 text-slate-500 dark:text-slate-400 text-[11px] font-semibold bg-slate-50/50 dark:bg-white/[0.02]">
-                  <th className="py-3 px-6">Agreement</th>
-                  <th className="py-3 px-6">Recipient</th>
-                  <th className="py-3 px-6">Template</th>
-                  <th className="py-3 px-6">Status</th>
-                  <th className="py-3 px-6">Updated</th>
-                  <th className="py-3 px-6 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200/50 dark:divide-white/5 font-normal">
-                {agreements.slice(0, 5).map(ag => (
-                  <tr
-                    key={ag.id}
-                    onClick={() => handleRowClick(ag.id)}
-                    className="hover:bg-white/60 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group"
-                  >
-                    <td className="py-3.5 px-6 font-semibold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400">
-                      {ag.id}
-                    </td>
-                    <td className="py-3.5 px-6 text-slate-700 dark:text-slate-200">
+          ) : (
+            <div className="divide-y divide-slate-200/50 dark:divide-white/5">
+              {agreements.slice(0, 4).map((ag) => (
+                <div
+                  key={ag.id}
+                  onClick={() => {
+                    setSelectedAgreementId(ag.id);
+                    setActiveView('agreement_detail');
+                  }}
+                  className="py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-white/40 dark:hover:bg-white/[0.03] rounded-xl px-2 -mx-2 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
                       {ag.recipientName}
-                    </td>
-                    <td className="py-3.5 px-6 text-slate-600 dark:text-slate-300">
-                      {ag.templateType}
-                    </td>
-                    <td className="py-3.5 px-6">
-                      {getStatusBadge(ag.status)}
-                    </td>
-                    <td className="py-3.5 px-6 text-slate-500 dark:text-slate-400 tabular-nums">
-                      {ag.updatedAt}
-                    </td>
-                    <td className="py-3.5 px-6 text-right">
-                      <div className="flex items-center justify-end gap-1.5" onClick={e => e.stopPropagation()}>
-                        {canSignAgreementStatus(ag.status) && (
-                          <button
-                            type="button"
-                            onClick={e => handleSignDirect(e, ag)}
-                            title="Open Signing Portal"
-                            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-500/10 text-brand-700 dark:text-brand-300 hover:bg-brand-500/20 border border-brand-500/20 flex items-center gap-1 transition-colors cursor-pointer"
-                          >
-                            <PenTool size={11} />
-                            Sign
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => handleRowClick(ag.id)}
-                          aria-label={`View ${ag.id}`}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-white/10 transition-colors cursor-pointer"
-                          title="View Audit & Document"
-                        >
-                          <Eye size={15} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      {ag.id} · {ag.templateType}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                    {getStatusBadge(ag.status)}
+                    {canSignAgreementStatus(ag.status) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSigningAgreement(ag);
+                          setRecipientModalOpen(true);
+                        }}
+                        title="Open Signing Portal"
+                        className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 cursor-pointer"
+                      >
+                        <PenTool size={12} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAgreementId(ag.id);
+                        setActiveView('agreement_detail');
+                      }}
+                      aria-label={`View ${ag.id}`}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                    >
+                      <Eye size={13} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </GlassCard>
+
+        <GlassCard className="lg:col-span-4 p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              By Department
+            </h3>
+            <button
+              type="button"
+              onClick={() => setActiveView('reports')}
+              aria-label="Department analytics"
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+            >
+              <MoreHorizontal size={16} />
+            </button>
           </div>
-        )}
-      </GlassCard>
+
+          {metrics.departments.length === 0 ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">
+              Department distribution will appear once agreements are created.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {metrics.departments.map((dept) => (
+                <div key={dept.name} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
+                      {dept.name}
+                    </span>
+                    <span className="font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                      {dept.pct}%
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-slate-200/60 dark:bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.max(8, dept.pct)}%`,
+                        background: 'linear-gradient(90deg, #a5b4fc 0%, #c4b5fd 100%)',
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </GlassCard>
+
+        <GlassCard className="lg:col-span-3 p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Plan Quota
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveView('subscription')}
+                className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+              >
+                Manage
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {entitlements?.plan_name || 'Active Workspace Plan'}
+            </p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+              {usedQuota}
+              {maxQuota > 0 && (
+                <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
+                  {' '}
+                  / {maxQuota} docs
+                </span>
+              )}
+            </p>
+            <div className="mt-3 h-2.5 w-full rounded-full bg-slate-200/60 dark:bg-white/10 overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${quotaPct}%`,
+                  background: 'linear-gradient(90deg, #86e3ec 0%, #a5b4fc 100%)',
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setActiveView('ai_assistant')}
+              className="glass-ai-pill justify-center py-2 px-3 text-xs"
+            >
+              <Sparkles size={13} />
+              <span>Draft with GSIGN AI</span>
+            </button>
+          </div>
+        </GlassCard>
+      </div>
     </div>
   );
 };

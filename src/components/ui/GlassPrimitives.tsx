@@ -114,29 +114,41 @@ export const GlassStatCard: React.FC<{
   hint?: string;
   icon?: React.ReactNode;
   tone?: GlassBadgeTone;
+  accentColor?: string;
   onClick?: () => void;
-}> = ({ label, value, hint, icon, tone = 'brand', onClick }) => (
+}> = ({ label, value, hint, icon, tone = 'brand', accentColor, onClick }) => (
   <GlassCard
     interactive={Boolean(onClick)}
     onClick={onClick}
-    className="p-5 flex items-start justify-between gap-3"
+    className="p-5 flex flex-col justify-between gap-3"
   >
-    <div className="min-w-0">
-      <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">{label}</p>
-      <p className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-1.5 tabular-nums">
-        {value}
-      </p>
-      {hint && (
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 truncate">{hint}</p>
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">{label}</p>
+        <p className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-1.5 tabular-nums">
+          {value}
+        </p>
+        {hint && (
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">{hint}</p>
+        )}
+      </div>
+      {icon && (
+        <div
+          className={`h-8 w-8 rounded-full border flex items-center justify-center shrink-0 ${BADGE_TONES[tone]}`}
+        >
+          {icon}
+        </div>
       )}
     </div>
-    {icon && (
+    <div className="h-1.5 w-full rounded-full bg-slate-200/60 dark:bg-white/10 overflow-hidden">
       <div
-        className={`h-10 w-10 rounded-xl border flex items-center justify-center shrink-0 ${BADGE_TONES[tone]}`}
-      >
-        {icon}
-      </div>
-    )}
+        className="h-full rounded-full transition-all duration-300"
+        style={{
+          width: '48%',
+          background: accentColor || 'linear-gradient(90deg, #8ee3ea 0%, #98a8f8 100%)',
+        }}
+      />
+    </div>
   </GlassCard>
 );
 

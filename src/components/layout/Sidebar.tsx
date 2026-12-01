@@ -132,15 +132,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex-shrink-0 glass-panel-elevated lg:glass-panel rounded-none border-y-0 border-l-0 text-slate-700 dark:text-slate-300 flex flex-col justify-between h-screen lg:sticky lg:top-0 select-none transition-all duration-200 ${
-          collapsed ? 'w-64 lg:w-[76px]' : 'w-64 lg:w-64'
+        className={`fixed inset-y-3 left-3 z-40 flex-shrink-0 glass-panel-elevated lg:glass-panel rounded-[24px] text-slate-600 dark:text-slate-300 flex flex-col justify-between h-[calc(100vh-1.5rem)] lg:h-[calc(100vh-5rem)] lg:sticky lg:top-5 select-none transition-all duration-200 ${
+          collapsed ? 'w-64 lg:w-[78px]' : 'w-64 lg:w-60'
         } ${
-          isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          isOpen ? 'translate-x-0' : '-translate-x-[115%] lg:translate-x-0'
         }`}
       >
       <div className="flex flex-col flex-1 overflow-y-auto">
         {/* Brand Header */}
-        <div className="px-4 py-4 border-b border-slate-200/60 dark:border-white/10 flex items-center justify-between gap-2">
+        <div className="px-5 py-5 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => {
@@ -213,14 +213,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                   item.onClick?.();
                   onClose?.();
                 }}
-                className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3.5'} py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-gradient-to-b from-brand-500 to-brand-600 text-white font-semibold shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-white/5'
+                    ? 'glass-nav-active'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/55 dark:hover:bg-white/5'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <span className={isActive ? 'text-white' : 'text-slate-400 dark:text-slate-500'}>
+                  <span className={isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'}>
                     {item.icon}
                   </span>
                   {!collapsed && <span>{item.label}</span>}
@@ -229,8 +229,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                 {!collapsed && item.badge !== undefined && item.badge > 0 && (
                   <span className={`px-1.5 py-0.5 text-[10px] rounded-full font-semibold ${
                     isActive 
-                      ? 'bg-white/20 text-white' 
-                      : 'bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20'
+                      ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300' 
+                      : 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
                   }`}>
                     {item.badge}
                   </span>
@@ -259,14 +259,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                       item.onClick?.();
                       onClose?.();
                     }}
-                    className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                    className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3.5'} py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-gradient-to-b from-brand-500 to-brand-600 text-white font-semibold shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-white/5'
+                        ? 'glass-nav-active'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/55 dark:hover:bg-white/5'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className={isActive ? 'text-white' : 'text-brand-600 dark:text-brand-400'}>
+                      <span className={isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-indigo-500 dark:text-indigo-400'}>
                         {item.icon}
                       </span>
                       {!collapsed && <span>{item.label}</span>}
