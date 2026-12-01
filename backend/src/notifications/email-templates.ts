@@ -9,7 +9,8 @@ export type NotificationTemplateKey =
   | 'payment_failure'
   | 'company_registration_ack'
   | 'contact_sales_ack'
-  | 'signing_otp';
+  | 'signing_otp'
+  | 'pending_work_reminder';
 
 export type NotificationPayloadMap = {
   email_verification: {
@@ -35,6 +36,17 @@ export type NotificationPayloadMap = {
   company_registration_ack: { recipientName: string; companyName: string };
   contact_sales_ack: { recipientName: string; companyName: string; requestedPlan: string };
   signing_otp: { recipientName: string; agreementNumber: string; agreementTitle: string; otp: string };
+  pending_work_reminder: {
+    subjectLine: string;
+    companyName: string;
+    recipientName: string;
+    taskDescription: string;
+    taskReference: string;
+    pendingDuration: string;
+    nextAction: string;
+    actionUrl: string;
+    preferenceNote?: string;
+  };
 };
 
 export interface RenderedEmail {
@@ -250,6 +262,31 @@ export function renderEmailTemplate<K extends NotificationTemplateKey>(
            <p style="font-size:12px;color:#64748b;">This code expires in 10 minutes. Do not share it with anyone.</p>`,
         ),
         text: `Hello ${p.recipientName}, your GSIGN signing verification code for ${p.agreementNumber} is ${p.otp}.`,
+      };
+    }
+
+    case 'pending_work_reminder': {
+      const p = data as NotificationPayloadMap['pending_work_reminder'];
+      const subject = p.subjectLine;
+      const prefNote =
+        p.preferenceNote ||
+        'You can manage your reminder frequency and category preferences inside GSIGN Dashboard -> Notification Preferences.';
+      return {
+        subject,
+        html: wrapLayout(
+          p.subjectLine,
+          `<p>Hello ${escapeHtml(p.recipientName)},</p>
+           <p>There is an actionable pending item for <strong>${escapeHtml(p.companyName)}</strong> in GSIGN:</p>
+           <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;">
+             <tr><td style="padding:8px 0;color:#64748b;width:140px;">Reference</td><td style="padding:8px 0;font-weight:600;">${escapeHtml(p.taskReference)}</td></tr>
+             <tr><td style="padding:8px 0;color:#64748b;">Task</td><td style="padding:8px 0;">${escapeHtml(p.taskDescription)}</td></tr>
+             <tr><td style="padding:8px 0;color:#64748b;">Pending Duration</td><td style="padding:8px 0;">${escapeHtml(p.pendingDuration)}</td></tr>
+             <tr><td style="padding:8px 0;color:#64748b;">Required Action</td><td style="padding:8px 0;font-weight:600;color:#4f46e5;">${escapeHtml(p.nextAction)}</td></tr>
+           </table>
+           <p style="margin:20px 0;"><a href="${escapeHtml(p.actionUrl)}" style="display:inline-block;padding:10px 20px;background:#5b13ec;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">Open in GSIGN</a></p>
+           <p style="font-size:12px;color:#64748b;">${escapeHtml(prefNote)}</p>`,
+        ),
+        text: `${p.subjectLine}\nCompany: ${p.companyName}\nReference: ${p.taskReference}\nTask: ${p.taskDescription}\nPending: ${p.pendingDuration}\nNext Action: ${p.nextAction}\nOpen: ${p.actionUrl}\n\n${prefNote}`,
       };
     }
   }

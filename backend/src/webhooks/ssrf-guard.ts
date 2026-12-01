@@ -97,18 +97,25 @@ export function validateWebhookUrlSyntax(rawUrl: string): URL {
   return parsed;
 }
 
+export interface ValidatedWebhookDestination {
+  url: URL;
+  address: string;
+  family: number;
+}
+
 export async function assertWebhookDestinationSafe(
   rawUrl: string,
   lookupFn: typeof dns.promises.lookup = dns.promises.lookup,
-): Promise<URL> {
+): Promise<ValidatedWebhookDestination> {
   const parsed = validateWebhookUrlSyntax(rawUrl);
   const host = parsed.hostname.replace(/^\[|\]$/g, '');
 
-  if (net.isIP(host)) {
+  const ipFamily = net.isIP(host);
+  if (ipFamily) {
     if (isPrivateOrReservedIp(host)) {
       throw new BadRequestException('Blocked private or reserved IP destination.');
     }
-    return parsed;
+    return { url: parsed, address: host, family: ipFamily };
   }
 
   let addresses: Array<{ address: string; family: number }>;
@@ -130,5 +137,9 @@ export async function assertWebhookDestinationSafe(
     }
   }
 
-  return parsed;
+  return {
+    url: parsed,
+    address: addresses[0].address,
+    family: addresses[0].family || (net.isIPv6(addresses[0].address) ? 6 : 4),
+  };
 }

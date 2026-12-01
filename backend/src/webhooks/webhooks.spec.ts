@@ -23,6 +23,15 @@ describe('Outbound Webhooks Module (Module 1)', () => {
     delete process.env.WEBHOOK_ENCRYPTION_KEY;
   });
 
+  it('exposes subscription.activated and subscription.renewed and excludes document.deleted', () => {
+    const controller = new WebhooksController(new WebhooksService());
+    const catalog = controller.getEventsAndDocs();
+    const names = catalog.events.map((e: any) => e.event);
+    expect(names).toContain('subscription.activated');
+    expect(names).toContain('subscription.renewed');
+    expect(names).not.toContain('document.deleted');
+  });
+
   it('enforces SubscriptionGuard and tenant context on WebhooksController', async () => {
     const guards = Reflect.getMetadata(GUARDS_METADATA, WebhooksController) || [];
     expect(guards).toContain(SubscriptionGuard);
@@ -53,7 +62,8 @@ describe('Outbound Webhooks Module (Module 1)', () => {
 
     const publicLookup = jest.fn(async () => [{ address: '93.184.216.34', family: 4 }]) as any;
     const parsed = await assertWebhookDestinationSafe('https://hooks.example.com/gsign', publicLookup);
-    expect(parsed.hostname).toBe('hooks.example.com');
+    expect(parsed.url.hostname).toBe('hooks.example.com');
+    expect(parsed.address).toBe('93.184.216.34');
   });
 
   it('creates endpoint with encrypted secret, lists without secret, and rotates secret', async () => {

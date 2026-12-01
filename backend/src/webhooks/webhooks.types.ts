@@ -11,7 +11,6 @@ export const WEBHOOK_EVENT_CATALOG = [
   { event: 'recipient.completed', category: 'Recipients', description: 'Triggered when an individual recipient completes their required signing steps.' },
   { event: 'recipient.declined', category: 'Recipients', description: 'Triggered when an individual recipient declines to sign.' },
   { event: 'document.completed', category: 'Documents', description: 'Triggered when the final signed PDF package is generated.' },
-  { event: 'document.deleted', category: 'Documents', description: 'Triggered when a document record is removed.' },
   { event: 'subscription.activated', category: 'Subscriptions', description: 'Triggered when a workspace subscription is activated.' },
   { event: 'subscription.renewed', category: 'Subscriptions', description: 'Triggered when a workspace subscription is renewed.' },
   { event: 'subscription.expired', category: 'Subscriptions', description: 'Triggered when a workspace subscription expires.' },

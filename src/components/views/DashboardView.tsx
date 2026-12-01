@@ -21,6 +21,7 @@ import {
   GlassEmptyState,
   GlassStatCard,
 } from '../ui/GlassPrimitives';
+import { PendingWorkPanel } from '../dashboard/PendingWorkPanel';
 
 export const DashboardView: React.FC = () => {
   const {
@@ -487,6 +488,9 @@ export const DashboardView: React.FC = () => {
           </div>
         </GlassCard>
       </div>
+
+      {/* Pending Work & Automated Reminders */}
+      <PendingWorkPanel />
     </div>
   );
 };

@@ -15,6 +15,7 @@ import { Public, SkipSubscription } from '../common/decorators/auth.decorators';
 import { PlatformOwnerGuard } from '../common/guards/platform-owner.guard';
 import { EmailService } from './email.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
+import { PendingWorkService } from '../pending-work/pending-work.service';
 
 @ApiTags('notifications')
 @Controller('notifications')
@@ -22,6 +23,7 @@ export class NotificationsController {
   constructor(
     private readonly emailService: EmailService,
     @Optional() private readonly webhooksService?: WebhooksService,
+    @Optional() private readonly pendingWorkService?: PendingWorkService,
   ) {}
 
   @Public()
@@ -60,10 +62,19 @@ export class NotificationsController {
           failed: 0,
         }))
       : { processed: 0, delivered: 0, failed: 0 };
+    const pendingWorkSummary = this.pendingWorkService
+      ? await this.pendingWorkService.processDueReminders(25).catch(() => ({
+          tenants_scanned: 0,
+          reminders_sent: 0,
+          reminders_completed: 0,
+          reminders_failed: 0,
+        }))
+      : { tenants_scanned: 0, reminders_sent: 0, reminders_completed: 0, reminders_failed: 0 };
     return {
       ok: true,
       ...summary,
       webhooks: webhookSummary,
+      pending_work: pendingWorkSummary,
       executed_at: new Date().toISOString(),
     };
   }
@@ -82,10 +93,19 @@ export class NotificationsController {
           failed: 0,
         }))
       : { processed: 0, delivered: 0, failed: 0 };
+    const pendingWorkSummary = this.pendingWorkService
+      ? await this.pendingWorkService.processDueReminders(25).catch(() => ({
+          tenants_scanned: 0,
+          reminders_sent: 0,
+          reminders_completed: 0,
+          reminders_failed: 0,
+        }))
+      : { tenants_scanned: 0, reminders_sent: 0, reminders_completed: 0, reminders_failed: 0 };
     return {
       ok: true,
       ...summary,
       webhooks: webhookSummary,
+      pending_work: pendingWorkSummary,
       executed_at: new Date().toISOString(),
     };
   }

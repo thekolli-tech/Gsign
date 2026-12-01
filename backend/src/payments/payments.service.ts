@@ -14,6 +14,7 @@ import {
 import { DatabaseService } from '../database/database.service';
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../notifications/email.service';
+import { WebhooksService } from '../webhooks/webhooks.service';
 import { SimulateCheckoutDto } from './dto/simulate-checkout.dto';
 import { AcknowledgeReceiptDto, CreateReceiptDto } from './dto/receipt.dto';
 import {
@@ -72,6 +73,7 @@ export class PaymentsService {
     private readonly db: DatabaseService,
     @Optional() private readonly redis?: RedisService,
     @Optional() private readonly emailService?: EmailService,
+    @Optional() private readonly webhooksService?: WebhooksService,
   ) {}
 
   /**
@@ -1024,6 +1026,24 @@ export class PaymentsService {
         .catch(() => {});
     }
 
+    if (this.webhooksService && payment.tenant_id) {
+      const subEvent = payment.registration_id ? 'subscription.activated' : 'subscription.renewed';
+      this.webhooksService
+        .emitEvent(
+          payment.tenant_id,
+          subEvent,
+          {
+            subscription_id: payment.subscription_id || null,
+            plan_name: planName,
+            billing_cycle: billingCycle,
+            checkout_reference: params.checkoutReference,
+            invoice_number: invoiceNum,
+          },
+          `${subEvent}:${payment.tenant_id}:${params.checkoutReference}`,
+        )
+        .catch(() => {});
+    }
+
     return {
       success: true,
       already_completed: false,
@@ -1850,6 +1870,23 @@ export class PaymentsService {
             },
             safeMetadata: { checkout_reference: dto.checkout_reference, invoice_number: invoiceNum },
           })
+          .catch(() => {});
+      }
+
+      if (this.webhooksService && payment.tenant_id) {
+        const subEvent = payment.registration_id ? 'subscription.activated' : 'subscription.renewed';
+        this.webhooksService
+          .emitEvent(
+            payment.tenant_id,
+            subEvent,
+            {
+              subscription_id: payment.subscription_id || null,
+              plan_name: planName,
+              checkout_reference: dto.checkout_reference,
+              invoice_number: invoiceNum,
+            },
+            `${subEvent}:${payment.tenant_id}:${dto.checkout_reference}`,
+          )
           .catch(() => {});
       }
 

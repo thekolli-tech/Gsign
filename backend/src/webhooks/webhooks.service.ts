@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import * as crypto from 'crypto';
 import * as dns from 'dns';
+import * as https from 'https';
 import { DatabaseService } from '../database/database.service';
 import { assertWebhookDestinationSafe } from './ssrf-guard';
 import {
@@ -58,7 +59,7 @@ export function computeWebhookSignature(secret: string, timestamp: number, rawBo
 export class WebhooksService {
   private readonly logger = new Logger(WebhooksService.name);
   private readonly lookupFn: typeof dns.promises.lookup;
-  private readonly fetchFn: typeof fetch;
+  private readonly fetchOverride?: typeof fetch;
 
   constructor(
     @Optional() private readonly db?: DatabaseService,
@@ -66,7 +67,7 @@ export class WebhooksService {
     @Optional() fetchOverride?: typeof fetch,
   ) {
     this.lookupFn = lookupOverride ?? dns.promises.lookup;
-    this.fetchFn = fetchOverride ?? fetch;
+    this.fetchOverride = fetchOverride;
   }
 
   private getEncryptionKey(): Buffer {
@@ -615,42 +616,47 @@ export class WebhooksService {
     let succeeded = false;
 
     try {
-      // Revalidate destination at delivery time (prevents DNS rebinding SSRF)
-      await assertWebhookDestinationSafe(item.url, this.lookupFn);
+      // Revalidate destination at delivery time and pin resolved public IP to prevent DNS rebinding
+      const destination = await assertWebhookDestinationSafe(item.url, this.lookupFn);
 
       const secret = this.decryptSecret(item.secret_ciphertext);
       const rawBody = JSON.stringify(item.payload_json || {});
       const timestamp = Math.floor(Date.now() / 1000);
       const signature = computeWebhookSignature(secret, timestamp, rawBody);
+      const headers = {
+        'Content-Type': 'application/json',
+        'User-Agent': 'GSIGN-Webhooks/1.0',
+        'X-GSIGN-Event': String(item.event_type),
+        'X-GSIGN-Delivery': String(item.event_id),
+        'X-GSIGN-Timestamp': String(timestamp),
+        'X-GSIGN-Signature': signature,
+      };
 
-      const response = await this.fetchFn(item.url, {
-        method: 'POST',
-        redirect: 'manual',
-        headers: {
-          'Content-Type': 'application/json',
-          'User-Agent': 'GSIGN-Webhooks/1.0',
-          'X-GSIGN-Event': String(item.event_type),
-          'X-GSIGN-Delivery': String(item.event_id),
-          'X-GSIGN-Timestamp': String(timestamp),
-          'X-GSIGN-Signature': signature,
-        },
-        body: rawBody,
-        signal:
-          typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-            ? AbortSignal.timeout(10_000)
-            : undefined,
-      });
+      const deliveryResp = this.fetchOverride
+        ? await (async () => {
+            const r = await this.fetchOverride!(item.url, {
+              method: 'POST',
+              redirect: 'manual',
+              headers,
+              body: rawBody,
+              signal:
+                typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+                  ? AbortSignal.timeout(10_000)
+                  : undefined,
+            });
+            return { status: r.status, text: await r.text().catch(() => '') };
+          })()
+        : await this.postWithPinnedIp(destination.url, destination.address, destination.family, headers, rawBody);
 
-      httpStatus = response.status;
-      const text = await response.text().catch(() => '');
-      responseExcerpt = text ? text.slice(0, 400) : null;
+      httpStatus = deliveryResp.status;
+      responseExcerpt = deliveryResp.text ? deliveryResp.text.slice(0, 400) : null;
 
-      if (response.status >= 200 && response.status < 300) {
+      if (httpStatus >= 200 && httpStatus < 300) {
         succeeded = true;
-      } else if (response.status >= 300 && response.status < 400) {
-        failureReason = `HTTP ${response.status} redirect rejected for security.`;
+      } else if (httpStatus >= 300 && httpStatus < 400) {
+        failureReason = `HTTP ${httpStatus} redirect rejected for security.`;
       } else {
-        failureReason = `Endpoint responded with HTTP ${response.status}.`;
+        failureReason = `Endpoint responded with HTTP ${httpStatus}.`;
       }
     } catch (err: any) {
       failureReason = err?.message
@@ -713,5 +719,56 @@ export class WebhooksService {
     }
 
     return succeeded;
+  }
+
+  private postWithPinnedIp(
+    parsedUrl: URL,
+    pinnedAddress: string,
+    pinnedFamily: number,
+    headers: Record<string, string>,
+    rawBody: string,
+  ): Promise<{ status: number; text: string }> {
+    return new Promise((resolve, reject) => {
+      const req = https.request(
+        {
+          protocol: 'https:',
+          hostname: parsedUrl.hostname,
+          port: parsedUrl.port ? Number(parsedUrl.port) : 443,
+          path: `${parsedUrl.pathname}${parsedUrl.search}`,
+          method: 'POST',
+          servername: parsedUrl.hostname,
+          headers: {
+            ...headers,
+            'Content-Length': String(Buffer.byteLength(rawBody, 'utf8')),
+          },
+          timeout: 10_000,
+          lookup: (_host, _opts, cb) => {
+            cb(null, pinnedAddress, pinnedFamily);
+          },
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          let totalBytes = 0;
+          res.on('data', (chunk: Buffer) => {
+            if (totalBytes < 4096) {
+              chunks.push(chunk);
+              totalBytes += chunk.length;
+            }
+          });
+          res.on('end', () => {
+            resolve({
+              status: res.statusCode || 0,
+              text: Buffer.concat(chunks).toString('utf8').slice(0, 1000),
+            });
+          });
+        },
+      );
+      req.on('timeout', () => {
+        req.destroy(new Error('Webhook request timed out after 10000ms.'));
+      });
+      req.on('error', reject);
+      req.write(rawBody);
+      req.end();
+    });
   }
 }

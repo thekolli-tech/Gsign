@@ -1557,4 +1557,42 @@ export const api = {
     if (!res.ok) throw new Error(data.message || 'Failed to retry webhook delivery.');
     return data;
   },
+
+  async getPendingWorkSummary() {
+    const res = await fetch(`${API_BASE}/pending-work/summary`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load pending work summary.');
+    return data;
+  },
+
+  async getNotificationPreferences() {
+    const res = await fetch(`${API_BASE}/pending-work/preferences`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load notification preferences.');
+    return data;
+  },
+
+  async updateCompanyNotificationPreferences(payload: Record<string, any>) {
+    const res = await fetch(`${API_BASE}/pending-work/preferences/company`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to save company preferences.');
+    return data;
+  },
+
+  async updateUserNotificationPreferences(payload: Record<string, any>) {
+    const res = await fetch(`${API_BASE}/pending-work/preferences/user`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to save user preferences.');
+    return data;
+  },
 };
