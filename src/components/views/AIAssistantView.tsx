@@ -12,11 +12,15 @@ import {
   Trash2,
   Plus,
   RefreshCw,
-  ExternalLink,
+  Square,
+  History,
+  RotateCcw,
+  X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { SupportedLanguage, SUPPORTED_LANGUAGES, t } from '../../utils/i18n';
+import { normalizeAiLanguage, shouldSendOnKeyDown } from '../../utils/aiChatHelpers';
 
 interface Message {
   id: string;
@@ -24,8 +28,77 @@ interface Message {
   content: string;
   action_type?: string;
   action_payload?: any;
+  provider?: 'gemini' | 'fallback';
+  isError?: boolean;
+  retryPrompt?: string;
   created_at: string;
 }
+
+/**
+ * Lightweight, safe Markdown & Code renderer for AI responses
+ */
+const FormattedMessageContent: React.FC<{ content: string; isUser?: boolean }> = ({
+  content,
+  isUser,
+}) => {
+  if (!content) return null;
+
+  // Split by fenced code blocks ```...```
+  const segments = content.split(/(```[\s\S]*?```)/g);
+
+  const renderInline = (text: string, keyPrefix: string) => {
+    // Handle inline code `...` and bold **...**
+    const tokens = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+    return tokens.map((tok, idx) => {
+      if (tok.startsWith('`') && tok.endsWith('`') && tok.length >= 2) {
+        return (
+          <code
+            key={`${keyPrefix}-${idx}`}
+            className={`px-1 py-0.5 rounded font-mono text-[11px] ${
+              isUser
+                ? 'bg-white/20 text-white'
+                : 'bg-slate-200/80 dark:bg-slate-700/80 text-slate-900 dark:text-slate-100'
+            }`}
+          >
+            {tok.slice(1, -1)}
+          </code>
+        );
+      }
+      if (tok.startsWith('**') && tok.endsWith('**') && tok.length >= 4) {
+        return (
+          <strong key={`${keyPrefix}-${idx}`} className="font-semibold">
+            {tok.slice(2, -2)}
+          </strong>
+        );
+      }
+      return <React.Fragment key={`${keyPrefix}-${idx}`}>{tok}</React.Fragment>;
+    });
+  };
+
+  return (
+    <div className="space-y-2 break-words">
+      {segments.map((seg, sIdx) => {
+        if (seg.startsWith('```') && seg.endsWith('```')) {
+          const inner = seg.slice(3, -3).replace(/^\w*\n/, '');
+          return (
+            <pre
+              key={`code-${sIdx}`}
+              className="p-3 rounded-lg bg-slate-900 text-slate-100 font-mono text-[11px] overflow-x-auto border border-slate-700"
+            >
+              <code>{inner}</code>
+            </pre>
+          );
+        }
+
+        return (
+          <div key={`txt-${sIdx}`} className="whitespace-pre-wrap">
+            {renderInline(seg, `seg-${sIdx}`)}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 export const AIAssistantView: React.FC = () => {
   const { addToast, createAgreement, setActiveView } = useApp();
@@ -35,7 +108,7 @@ export const AIAssistantView: React.FC = () => {
       id: 'welcome',
       role: 'assistant',
       content:
-        'Hello! I am your GSIGN AI Assistant by GENEMAX. I can help you draft agreements, analyze clauses, query pending documents, and manage signing workflows. How can I help you today?',
+        'Hello! I am your GSIGN AI Assistant by GENEMAX. I can help you draft agreements, analyze clauses, query pending documents, and answer any questions in English, తెలుగు, हिन्दी, தமிழ், or ಕನ್ನಡ. How can I help you today?',
       created_at: new Date().toISOString(),
     },
   ]);
@@ -43,24 +116,60 @@ export const AIAssistantView: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState<string | undefined>();
   const [conversations, setConversations] = useState<any[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
+  const [confirmClearId, setConfirmClearId] = useState<string | null>(null);
+  const [dynamicPrompts, setDynamicPrompts] = useState<string[]>([
+    'Create an employee agreement',
+    'Prepare an NDA',
+    'Show my pending agreements',
+    'Tell me about Genemax & GSIGN',
+  ]);
 
   // 3 Independent Language Settings
   const [interfaceLang, setInterfaceLang] = useState<SupportedLanguage>('en');
   const [aiLang, setAiLang] = useState<SupportedLanguage>('en');
   const [agreementLang, setAgreementLang] = useState<SupportedLanguage>('en');
 
+  // Refs for synchronous race-free state & focus
+  const aiLangRef = useRef<SupportedLanguage>(aiLang);
+  const agreementLangRef = useRef<SupportedLanguage>(agreementLang);
+  const conversationIdRef = useRef<string | undefined>(conversationId);
+  const inFlightRef = useRef<boolean>(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const chatBottomRef = useRef<HTMLDivElement | null>(null);
+
   // Speech Recognition (AI Voice Assistant)
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
-  const chatBottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    aiLangRef.current = aiLang;
+  }, [aiLang]);
+
+  useEffect(() => {
+    agreementLangRef.current = agreementLang;
+  }, [agreementLang]);
+
+  useEffect(() => {
+    conversationIdRef.current = conversationId;
+  }, [conversationId]);
 
   useEffect(() => {
     chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [messages, loading]);
 
   useEffect(() => {
     void loadConversations();
   }, []);
+
+  // Auto-resize textarea height cleanly
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [inputPrompt]);
 
   const loadConversations = async () => {
     try {
@@ -68,6 +177,46 @@ export const AIAssistantView: React.FC = () => {
       setConversations(Array.isArray(list) ? list : []);
     } catch {
       // ignore
+    }
+  };
+
+  const handleSelectConversation = async (id: string) => {
+    try {
+      setLoading(true);
+      const msgs = await api.getAiConversationMessages(id);
+      setConversationId(id);
+      conversationIdRef.current = id;
+      if (Array.isArray(msgs) && msgs.length > 0) {
+        setMessages(
+          msgs.map((m: any) => ({
+            id: m.id,
+            role: m.role,
+            content: m.content,
+            action_type: m.action_type,
+            action_payload: m.action_payload,
+            created_at: m.created_at,
+          })),
+        );
+      }
+      setShowHistory(false);
+    } catch (err: any) {
+      addToast('History Error', err.message || 'Failed to load conversation.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteConversation = async (id: string) => {
+    try {
+      await api.deleteAiConversation(id);
+      setConversations((prev) => prev.filter((c) => c.id !== id));
+      if (conversationId === id) {
+        startNewConversation();
+      }
+      setConfirmClearId(null);
+      addToast('Deleted', 'Conversation deleted.', 'info');
+    } catch (err: any) {
+      addToast('Error', err.message || 'Failed to delete conversation.', 'error');
     }
   };
 
@@ -120,37 +269,76 @@ export const AIAssistantView: React.FC = () => {
         recognitionRef.current.lang = langObj?.speechCode || 'en-IN';
         recognitionRef.current.start();
         setIsListening(true);
-      } catch (err) {
+      } catch {
         setIsListening(false);
       }
     }
   };
 
-  const handleSendMessage = async (textToSend?: string) => {
-    const query = (textToSend || inputPrompt).trim();
-    if (!query || loading) return;
+  const handleStopGeneration = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    inFlightRef.current = false;
+    setLoading(false);
+  };
 
-    setInputPrompt('');
-    const userMsg: Message = {
-      id: `user-${Date.now()}`,
-      role: 'user',
-      content: query,
-      created_at: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, userMsg]);
+  const handleSendMessage = async (textToSend?: string, isRetry = false) => {
+    if (inFlightRef.current) return;
+
+    const rawText = textToSend !== undefined ? textToSend : inputPrompt;
+    const query = rawText.trim();
+    if (!query) return;
+
+    inFlightRef.current = true;
+    const currentAiLang = normalizeAiLanguage(aiLangRef.current);
+    const currentAgreementLang = normalizeAiLanguage(agreementLangRef.current);
+
+    if (textToSend === undefined) {
+      setInputPrompt('');
+    }
+
+    if (!isRetry) {
+      const userMsg: Message = {
+        id: `user-${Date.now()}`,
+        role: 'user',
+        content: rawText.replace(/\r\n/g, '\n').trimEnd(),
+        created_at: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, userMsg]);
+    } else {
+      // Remove previous error bubble before retrying
+      setMessages((prev) => prev.filter((m) => !m.isError));
+    }
+
     setLoading(true);
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     try {
-      const res = await api.sendAiChatMessage({
-        conversationId,
-        message: query,
-        language: aiLang,
-        agreementLanguage: agreementLang,
-      });
+      const res = await api.sendAiChatMessage(
+        {
+          conversationId: conversationIdRef.current,
+          message: query,
+          language: currentAiLang,
+          agreementLanguage: currentAgreementLang,
+        },
+        { signal: controller.signal },
+      );
 
-      if (res.conversationId && !conversationId) {
+      if (res.conversationId && !conversationIdRef.current) {
         setConversationId(res.conversationId);
+        conversationIdRef.current = res.conversationId;
         void loadConversations();
+      }
+
+      if (!res.reply || !String(res.reply).trim()) {
+        throw new Error('AI Assistant returned an empty response. Please retry.');
+      }
+
+      if (Array.isArray(res.suggestedPrompts) && res.suggestedPrompts.length > 0) {
+        setDynamicPrompts(res.suggestedPrompts);
       }
 
       const assistantMsg: Message = {
@@ -159,13 +347,66 @@ export const AIAssistantView: React.FC = () => {
         content: res.reply,
         action_type: res.action?.type,
         action_payload: res.action?.payload,
+        provider: res.provider || 'gemini',
         created_at: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err: any) {
-      addToast('AI Assistant', err.message || 'Error processing request.', 'error');
+      if (err?.name === 'AbortError') {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `aborted-${Date.now()}`,
+            role: 'assistant',
+            content: 'Generation stopped by user.',
+            isError: true,
+            retryPrompt: query,
+            created_at: new Date().toISOString(),
+          },
+        ]);
+      } else {
+        const errorMsg = err?.message || 'Unable to reach GSIGN AI Assistant. Please retry.';
+        addToast('AI Assistant Error', errorMsg, 'error');
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `error-${Date.now()}`,
+            role: 'assistant',
+            content: errorMsg,
+            isError: true,
+            retryPrompt: query,
+            created_at: new Date().toISOString(),
+          },
+        ]);
+      }
     } finally {
+      abortControllerRef.current = null;
+      inFlightRef.current = false;
       setLoading(false);
+      setTimeout(() => {
+        textareaRef.current?.focus();
+      }, 0);
+    }
+  };
+
+  const handleComposerKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (
+      shouldSendOnKeyDown(
+        {
+          key: e.key,
+          shiftKey: e.shiftKey,
+          ctrlKey: e.ctrlKey,
+          metaKey: e.metaKey,
+          altKey: e.altKey,
+          isComposing: (e.nativeEvent as any)?.isComposing,
+          keyCode: e.keyCode,
+        },
+        inputPrompt,
+        loading || inFlightRef.current,
+      )
+    ) {
+      e.preventDefault();
+      void handleSendMessage();
     }
   };
 
@@ -174,13 +415,13 @@ export const AIAssistantView: React.FC = () => {
       const created = await createAgreement({
         recipientName: payload.recipientName || 'Signatory',
         recipientEmail: payload.recipientEmail || 'recipient@example.com',
-        recipientPhone: '+91 9876543210',
+        recipientPhone: '+91 0000000000',
         templateType: payload.templateType || 'Offer Letter',
-        department: 'HR',
+        department: payload.department || 'HR',
         feeAmount: payload.feeAmount || 0,
         period: payload.period || '12 months',
         initialStatus: 'Draft',
-        content: `GSIGN AI Prepared Agreement (${payload.templateType})\nLanguage: ${payload.agreementLanguage || 'English'}\n\nKey Terms:\n${(payload.clauses || []).map((c: string) => `• ${c}`).join('\n')}`,
+        content: `GSIGN AI Prepared Agreement (${payload.templateType})\nLanguage: ${payload.agreementLanguage || agreementLang}\n\nKey Terms:\n${(payload.clauses || []).map((c: string) => `• ${c}`).join('\n')}`,
       });
 
       if (created) {
@@ -197,55 +438,79 @@ export const AIAssistantView: React.FC = () => {
   };
 
   const startNewConversation = () => {
+    handleStopGeneration();
     setConversationId(undefined);
+    conversationIdRef.current = undefined;
     setMessages([
       {
         id: 'welcome',
         role: 'assistant',
         content:
-          'New conversation started. Ask me to draft agreements, analyze clauses, or query pending documents.',
+          'New conversation started. Ask me anything about agreements, GSIGN, Genemax, or any general topic.',
         created_at: new Date().toISOString(),
       },
     ]);
+    setTimeout(() => textareaRef.current?.focus(), 0);
   };
 
-  const suggestedPrompts = [
-    'Create an employee agreement',
-    'Prepare an NDA',
-    'Show my pending agreements',
-    'Summarize this agreement',
-  ];
+  const currentAiLangObj = SUPPORTED_LANGUAGES.find((l) => l.code === aiLang);
 
   return (
-    <div className="space-y-5 max-w-5xl mx-auto">
+    <div className="space-y-4 max-w-5xl mx-auto">
       {/* Top Banner & Language Configuration */}
-      <div className="p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center font-bold">
-              <Sparkles size={16} />
-            </div>
-            <div>
-              <h1 className="text-base font-bold text-slate-900 dark:text-white">
-                {t('ai_assistant', interfaceLang)}
-              </h1>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {t('tagline', interfaceLang)}
-              </p>
-            </div>
+      <div className="p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center font-bold">
+            <Sparkles size={16} />
+          </div>
+          <div>
+            <h1 className="text-base font-bold text-slate-900 dark:text-white">
+              {t('ai_assistant', interfaceLang)}
+            </h1>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {t('tagline', interfaceLang)}
+            </p>
           </div>
         </div>
 
-        {/* 3 Independent Language Selectors */}
+        {/* 3 Independent Language Selectors + History + New Chat */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          {/* AI Language */}
-          <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
-            <Globe size={13} className="text-brand-600 dark:text-brand-400" />
-            <span className="text-slate-500 text-[11px]">AI:</span>
+          {/* UI Language */}
+          <div
+            title={t('interface_lang', interfaceLang)}
+            className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700"
+          >
+            <span className="text-slate-500 text-[11px]">UI:</span>
             <select
-              value={aiLang}
-              onChange={(e) => setAiLang(e.target.value as SupportedLanguage)}
+              aria-label="Interface Language"
+              value={interfaceLang}
+              onChange={(e) => setInterfaceLang(normalizeAiLanguage(e.target.value))}
               className="bg-transparent text-slate-800 dark:text-slate-100 font-medium outline-none cursor-pointer text-xs"
+            >
+              {SUPPORTED_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code} className="dark:bg-slate-800">
+                  {l.nativeName}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* AI Conversation Language */}
+          <div
+            title={t('ai_lang', interfaceLang)}
+            className="flex items-center gap-1.5 bg-brand-50/60 dark:bg-brand-950/40 px-2.5 py-1.5 rounded-lg border border-brand-200 dark:border-brand-800"
+          >
+            <Globe size={13} className="text-brand-600 dark:text-brand-400" />
+            <span className="text-brand-700 dark:text-brand-300 text-[11px] font-medium">AI:</span>
+            <select
+              aria-label="AI Conversation Language"
+              value={aiLang}
+              onChange={(e) => {
+                const next = normalizeAiLanguage(e.target.value);
+                setAiLang(next);
+                aiLangRef.current = next;
+              }}
+              className="bg-transparent text-slate-900 dark:text-slate-100 font-semibold outline-none cursor-pointer text-xs"
             >
               {SUPPORTED_LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code} className="dark:bg-slate-800">
@@ -255,13 +520,21 @@ export const AIAssistantView: React.FC = () => {
             </select>
           </div>
 
-          {/* Agreement Language */}
-          <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+          {/* Agreement Document Language */}
+          <div
+            title={t('agreement_lang', interfaceLang)}
+            className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700"
+          >
             <FileText size={13} className="text-purple-600 dark:text-purple-400" />
             <span className="text-slate-500 text-[11px]">Document:</span>
             <select
+              aria-label="Agreement Document Language"
               value={agreementLang}
-              onChange={(e) => setAgreementLang(e.target.value as SupportedLanguage)}
+              onChange={(e) => {
+                const next = normalizeAiLanguage(e.target.value);
+                setAgreementLang(next);
+                agreementLangRef.current = next;
+              }}
               className="bg-transparent text-slate-800 dark:text-slate-100 font-medium outline-none cursor-pointer text-xs"
             >
               {SUPPORTED_LANGUAGES.map((l) => (
@@ -274,8 +547,21 @@ export const AIAssistantView: React.FC = () => {
 
           <button
             type="button"
+            onClick={() => setShowHistory((v) => !v)}
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border font-medium transition-colors cursor-pointer ${
+              showHistory
+                ? 'bg-brand-50 dark:bg-brand-950/50 border-brand-300 text-brand-700 dark:text-brand-300'
+                : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            <History size={13} />
+            <span>History ({conversations.length})</span>
+          </button>
+
+          <button
+            type="button"
             onClick={startNewConversation}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium transition-colors cursor-pointer"
           >
             <Plus size={13} />
             <span>New Chat</span>
@@ -283,14 +569,89 @@ export const AIAssistantView: React.FC = () => {
         </div>
       </div>
 
+      {/* Collapsible Conversation History Panel */}
+      {showHistory && (
+        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+              <Clock size={13} className="text-brand-600" />
+              Recent Conversations
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowHistory(false)}
+              className="text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X size={14} />
+            </button>
+          </div>
+          {conversations.length === 0 ? (
+            <p className="text-xs text-slate-400">No saved conversations yet.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-44 overflow-y-auto">
+              {conversations.map((c) => (
+                <div
+                  key={c.id}
+                  className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border text-xs ${
+                    conversationId === c.id
+                      ? 'bg-brand-50/70 dark:bg-brand-950/30 border-brand-300 dark:border-brand-700'
+                      : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => void handleSelectConversation(c.id)}
+                    className="flex-1 text-left truncate font-medium text-slate-800 dark:text-slate-200 hover:text-brand-600 cursor-pointer"
+                  >
+                    {c.title || 'Untitled Chat'}
+                  </button>
+                  {confirmClearId === c.id ? (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteConversation(c.id)}
+                        className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-semibold cursor-pointer"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearId(null)}
+                        className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClearId(c.id)}
+                      title="Delete conversation"
+                      className="text-slate-400 hover:text-rose-600 shrink-0 cursor-pointer"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Human Approval Developer Rule Notice */}
-      <div className="px-4 py-2.5 rounded-lg bg-brand-50/70 dark:bg-brand-950/30 border border-brand-100 dark:border-brand-900/60 flex items-center gap-2 text-xs text-brand-800 dark:text-brand-300">
-        <AlertTriangle size={14} className="shrink-0 text-brand-600 dark:text-brand-400" />
-        <span>{t('human_approval_note', interfaceLang)}</span>
+      <div className="px-4 py-2.5 rounded-lg bg-brand-50/70 dark:bg-brand-950/30 border border-brand-100 dark:border-brand-900/60 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-800 dark:text-brand-300">
+        <div className="flex items-center gap-2">
+          <AlertTriangle size={14} className="shrink-0 text-brand-600 dark:text-brand-400" />
+          <span>{t('human_approval_note', interfaceLang)}</span>
+        </div>
+        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/80 border border-brand-200 dark:border-brand-800">
+          Active AI Language: {currentAiLangObj?.nativeName} ({currentAiLangObj?.name})
+        </span>
       </div>
 
       {/* Chat Messages Box */}
-      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col h-[520px]">
+      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col h-[540px]">
         {/* Messages Scroll Area */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {messages.map((msg) => (
@@ -302,10 +663,32 @@ export const AIAssistantView: React.FC = () => {
                 className={`max-w-[85%] sm:max-w-[75%] rounded-2xl p-4 text-xs leading-relaxed space-y-3 ${
                   msg.role === 'user'
                     ? 'bg-brand-600 text-white rounded-br-none shadow-subtle'
-                    : 'bg-slate-100 dark:bg-slate-800/90 text-slate-800 dark:text-slate-100 rounded-bl-none border border-slate-200/60 dark:border-slate-700/60'
+                    : msg.isError
+                      ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 rounded-bl-none border border-rose-200 dark:border-rose-800'
+                      : 'bg-slate-100 dark:bg-slate-800/90 text-slate-800 dark:text-slate-100 rounded-bl-none border border-slate-200/60 dark:border-slate-700/60'
                 }`}
               >
-                <div className="whitespace-pre-wrap">{msg.content}</div>
+                <FormattedMessageContent content={msg.content} isUser={msg.role === 'user'} />
+
+                {msg.provider === 'fallback' && !msg.isError && (
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70 text-[10px] text-amber-700 dark:text-amber-300">
+                    <span>Fallback Mode (Gemini temporarily unavailable)</span>
+                  </div>
+                )}
+
+                {msg.isError && msg.retryPrompt && (
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => void handleSendMessage(msg.retryPrompt, true)}
+                      disabled={loading}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
+                    >
+                      <RotateCcw size={11} />
+                      <span>Retry</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Structured Draft Action Card */}
                 {msg.action_type === 'create_draft' && msg.action_payload && (
@@ -321,10 +704,16 @@ export const AIAssistantView: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600 dark:text-slate-400">
-                      <div>Recipient: <strong>{msg.action_payload.recipientName}</strong></div>
-                      <div>Term: <strong>{msg.action_payload.period}</strong></div>
+                      <div>
+                        Recipient: <strong>{msg.action_payload.recipientName}</strong>
+                      </div>
+                      <div>
+                        Term: <strong>{msg.action_payload.period}</strong>
+                      </div>
                       {msg.action_payload.feeAmount > 0 && (
-                        <div>Value: <strong>₹{msg.action_payload.feeAmount.toLocaleString('en-IN')}</strong></div>
+                        <div>
+                          Value: <strong>₹{msg.action_payload.feeAmount.toLocaleString('en-IN')}</strong>
+                        </div>
                       )}
                     </div>
 
@@ -386,9 +775,21 @@ export const AIAssistantView: React.FC = () => {
           ))}
 
           {loading && (
-            <div className="flex items-center gap-2 text-xs text-slate-400 p-2">
-              <RefreshCw size={13} className="animate-spin text-brand-600" />
-              <span>GSIGN Assistant is thinking...</span>
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-400 p-2">
+              <div className="flex items-center gap-2">
+                <RefreshCw size={13} className="animate-spin text-brand-600" />
+                <span>
+                  GSIGN Assistant is thinking in {currentAiLangObj?.nativeName}...
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleStopGeneration}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-medium cursor-pointer"
+              >
+                <Square size={10} />
+                <span>Stop</span>
+              </button>
             </div>
           )}
           <div ref={chatBottomRef} />
@@ -396,32 +797,27 @@ export const AIAssistantView: React.FC = () => {
 
         {/* Suggested Prompts Pills */}
         <div className="p-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-1.5 bg-slate-50/50 dark:bg-slate-950/30">
-          {suggestedPrompts.map((p, i) => (
+          {dynamicPrompts.map((p, i) => (
             <button
               key={i}
               type="button"
-              onClick={() => handleSendMessage(p)}
-              className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-400 transition-colors shadow-2xs"
+              disabled={loading}
+              onClick={() => void handleSendMessage(p)}
+              className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-400 transition-colors shadow-2xs disabled:opacity-50 cursor-pointer"
             >
               {p}
             </button>
           ))}
         </div>
 
-        {/* Input Bar with Voice Button */}
+        {/* Multiline Composer with Voice Button */}
         <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void handleSendMessage();
-            }}
-            className="flex items-center gap-2"
-          >
+          <div className="flex items-end gap-2">
             <button
               type="button"
               onClick={toggleVoiceListening}
               title={isListening ? t('stop_voice', interfaceLang) : t('start_voice', interfaceLang)}
-              className={`p-2.5 rounded-lg border transition-all ${
+              className={`p-2.5 rounded-lg border transition-all shrink-0 cursor-pointer ${
                 isListening
                   ? 'bg-rose-500 text-white border-rose-600 animate-pulse'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200'
@@ -430,24 +826,31 @@ export const AIAssistantView: React.FC = () => {
               {isListening ? <MicOff size={16} /> : <Mic size={16} />}
             </button>
 
-            <input
-              type="text"
+            <textarea
+              ref={textareaRef}
+              rows={1}
               value={inputPrompt}
               onChange={(e) => setInputPrompt(e.target.value)}
-              placeholder={isListening ? t('listening', interfaceLang) : t('prompt_placeholder', interfaceLang)}
+              onKeyDown={handleComposerKeyDown}
+              placeholder={
+                isListening
+                  ? t('listening', interfaceLang)
+                  : `${t('prompt_placeholder', interfaceLang)} (Enter to send, Shift+Enter for new line)`
+              }
               disabled={loading}
-              className="flex-1 px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-brand-600 text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
+              className="flex-1 px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-brand-600 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 resize-none leading-relaxed max-h-40 overflow-y-auto"
             />
 
             <button
-              type="submit"
+              type="button"
+              onClick={() => void handleSendMessage()}
               disabled={loading || !inputPrompt.trim()}
-              className="px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-subtle cursor-pointer"
+              className="px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-subtle shrink-0 cursor-pointer"
             >
               <Send size={14} />
               <span className="hidden sm:inline">{t('send', interfaceLang)}</span>
             </button>
-          </form>
+          </div>
         </div>
       </div>
     </div>

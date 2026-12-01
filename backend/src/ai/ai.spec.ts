@@ -1,4 +1,5 @@
-import { AiService } from './ai.service';
+import { ServiceUnavailableException } from '@nestjs/common';
+import { AiService, normalizeLanguageCode } from './ai.service';
 import { AiTrainerService } from './ai-trainer.service';
 import { ScanAgreementService } from './scan-agreement.service';
 import { WhatsAppService } from './whatsapp.service';
@@ -128,6 +129,107 @@ describe('AI Ecosystem & Smart Agreement Services', () => {
       const testNotif = await waService.sendTestNotification(tenantA, '+919876543210');
       expect(testNotif.success).toBe(true);
       expect(testNotif.message_preview).toContain('https://www.gsign.in/?sample_sign_token=');
+    });
+  });
+
+  describe('AiService - Multilingual Gemini Integration & Language Switching', () => {
+    const originalEnv = process.env.GEMINI_API_KEY;
+    const originalFetch = global.fetch;
+
+    afterEach(() => {
+      process.env.GEMINI_API_KEY = originalEnv;
+      global.fetch = originalFetch;
+    });
+
+    it('normalizes unsupported language codes safely to English', () => {
+      expect(normalizeLanguageCode('te')).toBe('te');
+      expect(normalizeLanguageCode('hi')).toBe('hi');
+      expect(normalizeLanguageCode('ta')).toBe('ta');
+      expect(normalizeLanguageCode('kn')).toBe('kn');
+      expect(normalizeLanguageCode('en')).toBe('en');
+      expect(normalizeLanguageCode('xx')).toBe('en');
+      expect(normalizeLanguageCode(undefined)).toBe('en');
+    });
+
+    it('sends selected language instructions to Gemini, preserves conversationId on language switch, and returns provider=gemini', async () => {
+      process.env.GEMINI_API_KEY = 'test-key-not-real';
+      const capturedBodies: any[] = [];
+      global.fetch = jest.fn(async (_url: any, init: any) => {
+        const body = JSON.parse(init.body);
+        capturedBodies.push(body);
+        return {
+          ok: true,
+          json: async () => ({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        reply: 'నమస్కారం! నేను మీకు తెలుగులో సహాయం చేయగలను.',
+                        action: { type: 'general' },
+                        suggestedPrompts: ['కొత్త ఒప్పಂದం తయారు చేయి'],
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+        } as any;
+      });
+
+      const mockDb: any = {
+        query: jest.fn(async (sql: string) => {
+          if (sql.includes('FROM tenant_knowledge_base')) return { rows: [] };
+          if (sql.includes('FROM ai_messages')) {
+            return {
+              rows: [
+                { role: 'user', content: 'Hello' },
+                { role: 'assistant', content: 'Hi there!' },
+                { role: 'user', content: 'Explain NDA' },
+              ],
+            };
+          }
+          return { rows: [] };
+        }),
+      };
+
+      const aiService = new AiService(mockDb, {} as any);
+      const res = await aiService.processChatMessage(tenantA, user, {
+        conversationId: 'conv-existing-1',
+        message: 'Explain NDA',
+        language: 'te',
+        agreementLanguage: 'en',
+      });
+
+      expect(res.conversationId).toBe('conv-existing-1');
+      expect(res.provider).toBe('gemini');
+      expect(res.reply).toContain('తెలుగు');
+      expect(capturedBodies[0].systemInstruction.parts[0].text).toContain('Telugu (తెలుగు)');
+    });
+
+    it('throws ServiceUnavailableException instead of silently fabricating a response when Gemini fails', async () => {
+      process.env.GEMINI_API_KEY = 'test-key-not-real';
+      global.fetch = jest.fn(async () => ({
+        ok: false,
+        status: 503,
+        text: async () => 'Service Unavailable',
+      })) as any;
+
+      const mockDb: any = {
+        query: jest.fn(async (sql: string) => {
+          if (sql.includes('INSERT INTO ai_conversations')) return { rows: [{ id: 'conv-fail' }] };
+          if (sql.includes('FROM tenant_knowledge_base')) return { rows: [] };
+          if (sql.includes('FROM ai_messages')) return { rows: [{ role: 'user', content: 'Help' }] };
+          return { rows: [] };
+        }),
+      };
+
+      const aiService = new AiService(mockDb, {} as any);
+      await expect(
+        aiService.processChatMessage(tenantA, user, { message: 'Help', language: 'hi' }),
+      ).rejects.toThrow(ServiceUnavailableException);
     });
   });
 });

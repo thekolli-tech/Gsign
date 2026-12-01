@@ -92,8 +92,9 @@ Output strictly valid JSON with this schema:
           });
         }
 
+        const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
         const resp = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

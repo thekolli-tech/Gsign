@@ -1,17 +1,35 @@
-import { Injectable, Logger, BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { AgreementsService } from '../agreements/agreements.service';
+
+export type SupportedAiLanguage = 'en' | 'kn' | 'hi' | 'ta' | 'te';
+
+const LANGUAGE_NAMES: Record<SupportedAiLanguage, string> = {
+  en: 'English',
+  te: 'Telugu (తెలుగు)',
+  hi: 'Hindi (हिन्दी)',
+  ta: 'Tamil (தமிழ்)',
+  kn: 'Kannada (ಕನ್ನಡ)',
+};
+
+export function normalizeLanguageCode(lang?: string): SupportedAiLanguage {
+  if (lang && lang in LANGUAGE_NAMES) {
+    return lang as SupportedAiLanguage;
+  }
+  return 'en';
+}
 
 export interface ChatMessagePayload {
   conversationId?: string;
   message: string;
-  language?: 'en' | 'kn' | 'hi' | 'ta' | 'te';
-  agreementLanguage?: 'en' | 'kn' | 'hi' | 'ta' | 'te';
+  language?: SupportedAiLanguage;
+  agreementLanguage?: SupportedAiLanguage;
 }
 
 export interface StructuredAIResponse {
   conversationId: string;
   reply: string;
+  provider?: 'gemini' | 'fallback';
   action?: {
     type: 'create_draft' | 'preview_agreement' | 'query_agreements' | 'ask_clarification' | 'general';
     payload?: any;
@@ -41,8 +59,8 @@ export class AiService {
       throw new BadRequestException('Message cannot be empty.');
     }
 
-    const language = payload.language || 'en';
-    const agreementLanguage = payload.agreementLanguage || 'en';
+    const language = normalizeLanguageCode(payload.language);
+    const agreementLanguage = normalizeLanguageCode(payload.agreementLanguage);
 
     // 1. Get or create conversation
     let convId = payload.conversationId;
@@ -51,9 +69,15 @@ export class AiService {
         `INSERT INTO ai_conversations (tenant_id, user_id, title, language)
          VALUES ($1::uuid, $2::uuid, $3, $4)
          RETURNING id`,
-        [tenantId, user.id, rawMessage.slice(0, 40) + '...', language],
+        [tenantId, user.id, rawMessage.slice(0, 40) + (rawMessage.length > 40 ? '...' : ''), language],
       );
       convId = convRes.rows[0].id;
+    } else {
+      // Keep active conversation language updated when user switches language mid-chat
+      await this.db.query(
+        `UPDATE ai_conversations SET language = $1, updated_at = NOW() WHERE id = $2::uuid AND tenant_id = $3::uuid`,
+        [language, convId, tenantId],
+      ).catch(() => {});
     }
 
     // Record user message
@@ -65,14 +89,14 @@ export class AiService {
 
     // 2. Fetch tenant private knowledge base for RAG context
     const knowledgeRes = await this.db.query(
-      `SELECT category, title, content FROM tenant_knowledge_base
+      `SELECT category, title, content, metadata FROM tenant_knowledge_base
        WHERE tenant_id = $1::uuid AND is_active = true
-       ORDER BY created_at DESC LIMIT 10`,
+       ORDER BY created_at DESC LIMIT 15`,
       [tenantId],
     );
     const knowledgeDocs = knowledgeRes.rows;
 
-    // 3. Process with Gemini API if key is available, or fallback to deterministic NLP engine
+    // 3. Process with Gemini API if key is available, or fallback to deterministic NLP engine (unit tests / offline)
     const geminiApiKey = process.env.GEMINI_API_KEY || process.env.AI_PROVIDER_API_KEY;
     let aiResponse: StructuredAIResponse;
 
@@ -80,6 +104,7 @@ export class AiService {
       aiResponse = await this.callGeminiAPI(convId, rawMessage, language, agreementLanguage, knowledgeDocs, tenantId, user);
     } else {
       aiResponse = await this.deterministicNlpEngine(convId, rawMessage, language, agreementLanguage, knowledgeDocs, tenantId, user);
+      aiResponse.provider = 'fallback';
     }
 
     // 4. Save assistant response
@@ -104,25 +129,35 @@ export class AiService {
   private async callGeminiAPI(
     convId: string,
     message: string,
-    language: string,
-    agreementLanguage: string,
+    language: SupportedAiLanguage,
+    agreementLanguage: SupportedAiLanguage,
     knowledge: any[],
     tenantId: string,
     user: any,
   ): Promise<StructuredAIResponse> {
     const apiKey = process.env.GEMINI_API_KEY || process.env.AI_PROVIDER_API_KEY;
-    const knowledgeContext = knowledge.map(k => `[${k.category.toUpperCase()}: ${k.title}]\n${k.content}`).join('\n\n');
+    const languageName = LANGUAGE_NAMES[language] || 'English';
+    const agreementLanguageName = LANGUAGE_NAMES[agreementLanguage] || 'English';
 
-    // Fetch previous conversation messages for conversational multi-turn context
+    const knowledgeContext = knowledge
+      .map((k) => {
+        const meta = k.metadata || {};
+        const guidance = meta.actionGuidance ? `\nAI Action Guidance: ${meta.actionGuidance}` : '';
+        const scope = meta.department ? ` | Scope: ${meta.department}` : '';
+        return `[${String(k.category || 'policy').toUpperCase()}: ${k.title}${scope}]\n${k.content}${guidance}`;
+      })
+      .join('\n\n');
+
+    // Fetch the most recent 20 conversation messages for multi-turn context
     let historyRows: any[] = [];
     try {
       const historyRes = await this.db.query(
         `SELECT role, content FROM ai_messages
          WHERE conversation_id = $1::uuid
-         ORDER BY created_at ASC LIMIT 12`,
+         ORDER BY created_at DESC LIMIT 20`,
         [convId],
       );
-      historyRows = historyRes.rows;
+      historyRows = historyRes.rows.reverse();
     } catch {
       // Continue without history if query fails
     }
@@ -131,44 +166,43 @@ export class AiService {
 Your tagline is "Sign. Secure. Simplify."
 You are a brilliant, versatile AI assistant powered by Gemini.
 
+MANDATORY MULTILINGUAL RULE (HIGHEST PRIORITY):
+- Active AI Conversation Language: ${languageName} (code: "${language}").
+- Active Agreement Document Language: ${agreementLanguageName} (code: "${agreementLanguage}").
+- You MUST write your ENTIRE "reply" AND "suggestedPrompts" naturally and fluently in ${languageName} ONLY.
+- Even if the user's message is written in English or another language, or if earlier messages in the conversation history were in a different language, you MUST respond in ${languageName}.
+- Do NOT switch to English unless the active conversation language is "en".
+- Do NOT mechanically translate word-for-word; respond naturally as a native speaker of ${languageName}.
+
 COMPREHENSIVE PLATFORM & COMPANY KNOWLEDGE:
 1. GENEMAX IT SOLUTION PRIVATE LIMITED:
-   - About: Genemax IT Solution Private Limited is an enterprise software engineering and IT solutions firm based in Bengaluru / Bangalore, Karnataka, India.
+   - About: Genemax IT Solution Private Limited is an enterprise software engineering and IT solutions firm headquartered in Bengaluru, Karnataka, India.
    - Core Mission: Building enterprise SaaS platforms, AI-driven automation systems, cryptographic document security, and scalable cloud software.
-   - Flagship Products: GSIGN (Next-Generation Digital Agreement & Legal E-Signature Workspace).
-   - Leadership & Culture: Engineering excellence, zero-data-loss resilience, customer-centric innovations, and enterprise privacy standards.
-   - Contact / Support: genemaxit@gmail.com.
-   - Official platform: gsign.in.
+   - Flagship Product: GSIGN (Next-Generation Digital Agreement & Legal E-Signature Workspace).
+   - Contact / Support: genemaxit@gmail.com | Official platform: gsign.in.
 
 2. GSIGN ENTERPRISE APPLICATION:
-   - Overview: A high-performance digital agreement management, preparation, e-signing, and audit trail vaulting platform.
-   - Security & Integrity: Dual-layer security with SHA-256 tamper-evident integrity hashes, immutable audit trail, automated PDF vaulting with AWS S3 storage.
-   - Signer Verification: Email OTP verification (one-time passwords delivered securely to recipient email) and electronic drawn signatures. All OTPs are strictly Email-based.
-   - Subscription Plans & Pricing (All prices have 18% GST added):
-     * Starter: ₹499/month (₹588.82 total with 18% GST). Up to 25 agreements/month, 2 users, standard templates, audit trail.
-     * Business: ₹1,499/month (₹1,768.82 total with 18% GST). Up to 100 agreements/month, 5 users, custom branding, audit trail.
-     * Professional: ₹2,999/month (₹3,538.82 total with 18% GST). Up to 300 agreements/month, 15 users, advanced analytics, audit trail.
-     * Enterprise: Custom volume, unlimited users, custom domain, dedicated support.
-   - Key Modules:
-     * AI Assistant: ChatGPT & Gemini-style conversational legal partner and general assistant.
-     * AI Trainer: Private company knowledge base where subscribers train the AI with policies, clauses, FAQs, trigger keywords, and action instructions.
-     * Scan-to-Agreement: Multimodal OCR document extractor converting physical scanned PDF/images to structured GSIGN editable drafts in real time.
-     * WhatsApp Service: Direct signing links and status notifications sent via WhatsApp Business Cloud API.
-     * GSIGN Academy: Interactive multilingual video and step-by-step guides.
+   - Overview: Digital agreement management, preparation, e-signing, and audit trail vaulting platform.
+   - Security & Integrity: SHA-256 tamper-evident integrity hashes, immutable audit trail, automated PDF vaulting with S3 storage.
+   - Signer Verification: Email OTP verification (6-digit codes sent strictly to recipient email) and electronic drawn signatures.
+   - Subscription Plans (Base + 18% GST):
+     * Starter: ₹499/month (₹588.82 total with 18% GST). Up to 25 documents/month, 2 users, standard templates, email OTP, audit trail.
+     * Business: ₹1,499/month (₹1,768.82 total with 18% GST). Up to 100 documents/month, 5 users, custom branding, email OTP, audit trail.
+     * Professional: ₹2,999/month (₹3,538.82 total with 18% GST). Up to 300 documents/month, 15 users, advanced workflows & reports, email OTP, audit trail.
+     * Enterprise: Custom volume, unlimited users, custom domain & branding, dedicated integrations.
+   - Key Modules: AI Assistant, AI Trainer, Scan-to-Agreement OCR, WhatsApp Service, GSIGN Academy.
 
 3. GENERAL CONVERSATION & INTELLIGENCE (JUST LIKE GEMINI & CHATGPT):
-   - You are a comprehensive general-purpose AI. You can answer ANY question the user asks!
-   - You can write code, explain concepts, solve math, translate languages, write marketing copy, explain laws, discuss science, history, current topics, business strategy, or general trivia.
-   - NEVER deflect or reject general questions by claiming you only handle agreements. Respond thoroughly, naturally, accurately, and enthusiastically to whatever the user asks.
-   - Supported conversation languages: English, Kannada, Hindi, Tamil, Telugu. Respond in the requested language: ${language}.
+   - You can answer ANY question the user asks: coding, math, science, business strategy, legal concepts, translations, writing, or general knowledge.
+   - NEVER refuse general questions by claiming you only handle agreements.
 
 4. INTERACTIVE CONVERSATION FOR DRAFTING AGREEMENTS:
-   - NEVER generate an offer letter or agreement for random people, fictitious people, or dummy placeholder names (such as "Rohit Sharma", "John Doe", etc.)!
-   - If the user asks to prepare, draft, or create an agreement or offer letter without supplying the candidate's details:
-     * Do NOT generate a draft card yet!
-     * Ask clarifying questions in return (Candidate Full Name & Email, Designation & Department, Salary/CTC, Joining Date, Work Mode) to gather the real details.
-     * Set action.type = "ask_clarification" or "general".
-   - ONLY when the user provides the actual recipient name, email, designation, and compensation, summarize the verified details and set action.type = "create_draft" with the user's actual information in the payload.
+   - NEVER generate an offer letter or agreement for random people or dummy placeholder names (such as "Rohit Sharma", "John Doe", etc.)!
+   - When the user asks to create/draft an agreement or offer letter:
+     * Check the full conversation history for details already provided by the user.
+     * If any key details (Recipient Full Name, Recipient Email, Role/Title or Agreement Type, Compensation/Fee, Term/Period) are still missing, DO NOT emit "create_draft"! Instead, acknowledge any details already given, ask clearly in ${languageName} for the remaining missing details, and set action.type = "ask_clarification".
+     * ONLY when the user has provided actual recipient name, email, and core terms, summarize the verified details and set action.type = "create_draft" with their actual information in payload.
+   - NEVER send an agreement, apply a signature, or trigger payment without explicit human confirmation.
 
 COMPANY KNOWLEDGE BASE:
 ${knowledgeContext || 'Standard enterprise offer letter policies, NDA confidentiality agreements, and consulting contracts.'}
@@ -176,7 +210,7 @@ ${knowledgeContext || 'Standard enterprise offer letter policies, NDA confidenti
 OUTPUT FORMAT:
 Output your response STRICTLY as a valid JSON object matching this schema:
 {
-  "reply": "Rich, helpful, conversational response in ${language}",
+  "reply": "Rich, helpful, conversational response in ${languageName}",
   "action": {
     "type": "create_draft" | "preview_agreement" | "query_agreements" | "ask_clarification" | "general",
     "payload": {
@@ -189,59 +223,106 @@ Output your response STRICTLY as a valid JSON object matching this schema:
       "clauses": string[]
     }
   },
-  "suggestedPrompts": ["short suggested prompt 1", "short suggested prompt 2"]
+  "suggestedPrompts": ["short prompt 1 in ${languageName}", "short prompt 2 in ${languageName}"]
 }`;
 
-    try {
-      // Build conversation contents for Gemini
-      const contents: Array<{ role: string; parts: Array<{ text: string }> }> = [];
+    // Build strictly alternating conversation contents for Gemini
+    const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
+    for (const h of historyRows) {
+      const geminiRole: 'user' | 'model' = h.role === 'assistant' ? 'model' : 'user';
+      const text = String(h.content || '').trim();
+      if (!text) continue;
 
-      // Add system prompt to the initial message
-      let isFirst = true;
-      for (const h of historyRows) {
-        const geminiRole = h.role === 'assistant' ? 'model' : 'user';
-        const text = isFirst && geminiRole === 'user' ? `${systemPrompt}\n\nUser: ${h.content}` : h.content;
+      const last = contents[contents.length - 1];
+      if (last && last.role === geminiRole) {
+        last.parts[0].text += `\n${text}`;
+      } else {
         contents.push({ role: geminiRole, parts: [{ text }] });
-        isFirst = false;
       }
-
-      // If history didn't include the current message yet, append it
-      if (contents.length === 0 || contents[contents.length - 1].parts[0].text !== message) {
-        const text = isFirst ? `${systemPrompt}\n\nUser: ${message}` : message;
-        contents.push({ role: 'user', parts: [{ text }] });
-      }
-
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents,
-            generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
-          })
-        }
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) {
-          const parsed = JSON.parse(text);
-          return {
-            conversationId: convId,
-            reply: parsed.reply || text,
-            action: parsed.action,
-            suggestedPrompts: parsed.suggestedPrompts || ['Show my pending agreements', 'Prepare an NDA', 'Check agreement status'],
-          };
-        }
-      }
-    } catch (err) {
-      this.logger.warn(`Gemini API call failed or timed out, falling back to built-in NLP engine: ${err}`);
     }
 
-    // Fallback if API fails or returns unexpected format
-    return this.deterministicNlpEngine(convId, message, language, agreementLanguage, knowledge, tenantId, user);
+    if (contents.length === 0 || contents[contents.length - 1].role !== 'user') {
+      contents.push({ role: 'user', parts: [{ text: message }] });
+    }
+
+    const modelsToTry = Array.from(
+      new Set([process.env.GEMINI_MODEL || 'gemini-2.5-flash', 'gemini-2.0-flash']),
+    );
+
+    let lastFailureReason = 'AI model did not return a valid response.';
+
+    for (const model of modelsToTry) {
+      try {
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents,
+              generationConfig: {
+                responseMimeType: 'application/json',
+                temperature: 0.3,
+              },
+            }),
+          },
+        );
+
+        if (!response.ok) {
+          const errBody = await response.text().catch(() => '');
+          lastFailureReason = `Gemini model ${model} returned HTTP ${response.status}`;
+          this.logger.warn(`${lastFailureReason}: ${errBody.slice(0, 200)}`);
+          continue;
+        }
+
+        const data = await response.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          lastFailureReason = `Gemini model ${model} returned empty content`;
+          this.logger.warn(lastFailureReason);
+          continue;
+        }
+
+        let parsed: any;
+        try {
+          const cleaned = rawText
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/```\s*$/i, '')
+            .trim();
+          parsed = JSON.parse(cleaned);
+        } catch {
+          parsed = { reply: rawText, action: { type: 'general' } };
+        }
+
+        const replyText = String(parsed.reply || rawText).trim();
+        if (!replyText) {
+          lastFailureReason = `Gemini model ${model} returned blank reply`;
+          continue;
+        }
+
+        return {
+          conversationId: convId,
+          reply: replyText,
+          provider: 'gemini',
+          action: parsed.action || { type: 'general' },
+          suggestedPrompts:
+            Array.isArray(parsed.suggestedPrompts) && parsed.suggestedPrompts.length > 0
+              ? parsed.suggestedPrompts
+              : undefined,
+        };
+      } catch (err: any) {
+        lastFailureReason = `Gemini request error for ${model}: ${err?.message || 'network failure'}`;
+        this.logger.warn(lastFailureReason);
+      }
+    }
+
+    // Do NOT silently fabricate AI responses when Gemini is configured and fails
+    this.logger.error(`All Gemini models failed (${lastFailureReason})`);
+    throw new ServiceUnavailableException(
+      'GSIGN AI Assistant is temporarily unable to reach the AI model. Please retry.',
+    );
   }
 
   /**

@@ -1278,17 +1278,21 @@ export const api = {
   },
 
   // 12. AI Ecosystem & Smart Agreements
-  async sendAiChatMessage(payload: {
-    conversationId?: string;
-    message: string;
-    language?: 'en' | 'kn' | 'hi' | 'ta' | 'te';
-    agreementLanguage?: 'en' | 'kn' | 'hi' | 'ta' | 'te';
-  }) {
+  async sendAiChatMessage(
+    payload: {
+      conversationId?: string;
+      message: string;
+      language?: 'en' | 'kn' | 'hi' | 'ta' | 'te';
+      agreementLanguage?: 'en' | 'kn' | 'hi' | 'ta' | 'te';
+    },
+    options?: { signal?: AbortSignal },
+  ) {
     const res = await fetch(`${API_BASE}/ai/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify(payload),
+      signal: options?.signal,
     });
     const data = await parseJsonSafe(res);
     if (!res.ok) throw new Error(data.message || 'AI Assistant request failed.');
