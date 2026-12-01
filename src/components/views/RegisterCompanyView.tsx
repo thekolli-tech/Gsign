@@ -222,8 +222,10 @@ export const RegisterCompanyView: React.FC = () => {
     await razorpayControllerRef.current?.open({
       ...params,
       billingCycle,
-      adminFullName,
+      adminFullName: companyName || adminFullName,
+      companyName: companyName || adminFullName,
       adminEmail,
+      adminPhone: businessPhone || '+919900000001',
       verifyPayment: (payload) => api.verifyRazorpayCheckout(payload),
       onBusyChange: setLoading,
       onStatusUpdate: setCheckoutStatus,

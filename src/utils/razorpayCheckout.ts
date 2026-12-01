@@ -8,6 +8,8 @@ export interface RazorpayCheckoutLaunchParams {
   accessToken: string;
   adminFullName: string;
   adminEmail: string;
+  adminPhone?: string;
+  companyName?: string;
   loadScript?: () => Promise<boolean>;
   getRazorpayConstructor?: () => any;
   verifyPayment: (payload: {
@@ -80,6 +82,13 @@ export class RazorpayCheckoutController {
         return false;
       }
 
+      const normalizedContact = (params.adminPhone || '').replace(/[^\d+]/g, '');
+      const prefillContact =
+        normalizedContact.replace(/\D/g, '').length >= 10
+          ? normalizedContact
+          : '+919900000001';
+      const prefillName = (params.companyName || params.adminFullName || 'GSIGN Subscriber').trim();
+
       const rzp = new RazorpayCtor({
         key: params.keyId,
         amount: Math.round(params.amountInr * 100),
@@ -88,11 +97,19 @@ export class RazorpayCheckoutController {
         description: `${params.planName || 'Subscription'} (${params.billingCycle})`,
         order_id: params.orderId,
         prefill: {
-          name: params.adminFullName,
+          name: prefillName,
           email: params.adminEmail,
+          contact: prefillContact,
+        },
+        readonly: {
+          email: Boolean(params.adminEmail),
+          contact: true,
+          name: Boolean(prefillName),
         },
         notes: {
           checkout_reference: params.checkoutReference,
+          company_name: prefillName,
+          email: params.adminEmail,
         },
         theme: {
           color: '#5b13ec',

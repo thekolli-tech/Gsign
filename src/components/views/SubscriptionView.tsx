@@ -203,8 +203,10 @@ export const SubscriptionView: React.FC = () => {
         billingCycle: 'monthly',
         checkoutReference: initRes.checkout_reference,
         accessToken: '',
-        adminFullName: currentUser?.fullName || 'Company Administrator',
-        adminEmail: currentUser?.email || '',
+        adminFullName: initRes.prefill?.name || currentUser?.tenantName || currentUser?.fullName || 'GSIGN Subscriber',
+        companyName: initRes.prefill?.name || currentUser?.tenantName || currentUser?.fullName || 'GSIGN Subscriber',
+        adminEmail: initRes.prefill?.email || currentUser?.email || '',
+        adminPhone: initRes.prefill?.contact || '+919900000001',
         verifyPayment: (payload) =>
           api.verifyTenantRazorpayCheckout({
             checkout_reference: payload.checkout_reference,

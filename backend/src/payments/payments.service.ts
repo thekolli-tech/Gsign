@@ -765,6 +765,11 @@ export class PaymentsService {
         key_id: sessionInit.gatewayKeyId,
         gateway_mode: sessionInit.gatewayMode,
         subscription_status: 'PAYMENT_PENDING',
+        prefill: {
+          name: reg.company_name || reg.admin_full_name || 'GSIGN Subscriber',
+          email: reg.admin_email || reg.business_email || '',
+          contact: reg.business_phone || '+919900000001',
+        },
       };
     });
   }
@@ -1912,10 +1917,15 @@ export class PaymentsService {
       const pricing = calculatePlanPricing(basePlanAmount);
 
       const subRes = await client.query(
-        `SELECT id, status FROM tenant_subscriptions WHERE tenant_id = $1::uuid LIMIT 1`,
+        `SELECT ts.id, ts.status, t.name AS tenant_name, t.contact_email, t.contact_phone
+         FROM tenant_subscriptions ts
+         JOIN tenants t ON t.id = ts.tenant_id
+         WHERE ts.tenant_id = $1::uuid
+         LIMIT 1`,
         [tenantId],
       );
       const subscriptionId = subRes.rows[0]?.id || null;
+      const tenantInfo = subRes.rows[0];
       if (!subscriptionId) {
         throw new NotFoundException('No subscription record found for this workspace.');
       }
@@ -1999,6 +2009,11 @@ export class PaymentsService {
         gateway_key_id: sessionInit.gatewayKeyId,
         key_id: sessionInit.gatewayKeyId,
         gateway_mode: sessionInit.gatewayMode,
+        prefill: {
+          name: tenantInfo?.tenant_name || 'GSIGN Subscriber',
+          email: user.email || tenantInfo?.contact_email || '',
+          contact: tenantInfo?.contact_phone || '+919900000001',
+        },
       };
     });
   }
