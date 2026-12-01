@@ -13,6 +13,7 @@ import { DatabaseService } from '../database/database.service';
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../notifications/email.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
+import { CreditsService } from '../credits/credits.service';
 import {
   AgreementStatusValue,
   CreateAgreementDto,
@@ -39,6 +40,7 @@ export class AgreementsService {
     @Optional() private readonly redis?: RedisService,
     @Optional() private readonly emailService?: EmailService,
     @Optional() private readonly webhooksService?: WebhooksService,
+    @Optional() private readonly creditsService?: CreditsService,
   ) {}
 
   private computeHash(payload: {
@@ -199,6 +201,10 @@ export class AgreementsService {
       // Lock tenant row to serialize monthly agreement quota checks & sequence numbering.
       await client.query(`SELECT id FROM tenants WHERE id = $1::uuid FOR UPDATE`, [tenantId]);
 
+      let shouldConsumeCredit = false;
+      let maxAgreements = 0;
+      let usedAgreements = 0;
+
       if (!user?.isPlatformOwner) {
         const subRes = await client.query(
           `SELECT ts.id, sp.name AS plan_name, sp.max_agreements_per_month, ts.status, ts.current_period_end
@@ -262,18 +268,29 @@ export class AgreementsService {
            FOR UPDATE`,
           [tenantId],
         );
-        const usedAgreements = Math.max(
+        usedAgreements = Math.max(
           Number(usageRes.rows[0]?.recorded_created ?? 0),
           Number(usageRes.rows[0]?.actual_created ?? 0),
         );
-        const maxAgreements = Number(activeSub.max_agreements_per_month);
+        maxAgreements = Number(activeSub.max_agreements_per_month);
         if (maxAgreements !== -1 && usedAgreements >= maxAgreements) {
-          throw new ConflictException({
-            message: `Monthly agreement limit (${maxAgreements}) reached for the ${activeSub.plan_name} plan. Please upgrade your subscription to create more agreements.`,
-            error_code: 'DOCUMENT_QUOTA_EXCEEDED',
-            limit: maxAgreements,
-            used: usedAgreements,
-          });
+          const creditWalletRes = await client.query(
+            `SELECT credits_remaining FROM document_credit_wallets WHERE tenant_id = $1::uuid FOR UPDATE`,
+            [tenantId],
+          );
+          const creditsRemaining = Number(creditWalletRes.rows[0]?.credits_remaining ?? 0);
+          if (creditsRemaining > 0) {
+            shouldConsumeCredit = true;
+          } else {
+            throw new ConflictException({
+              message:
+                "You've used all documents included in your current plan. Continue creating documents by purchasing additional document credits. Your existing subscription remains unchanged.",
+              error_code: 'DOCUMENT_QUOTA_EXCEEDED',
+              limit: maxAgreements,
+              used: usedAgreements,
+              credits_remaining: 0,
+            });
+          }
         }
       }
 
@@ -336,6 +353,63 @@ export class AgreementsService {
       );
 
       const created = insRes.rows[0];
+
+      if (shouldConsumeCredit) {
+        if (this.creditsService) {
+          const consumed = await this.creditsService.consumeCreditInTx(client, {
+            tenantId,
+            agreementId: created.id,
+            agreementNumber,
+            userId: user.id || null,
+          });
+          if (!consumed.consumed) {
+            throw new ConflictException({
+              message:
+                "You've used all documents included in your current plan. Continue creating documents by purchasing additional document credits. Your existing subscription remains unchanged.",
+              error_code: 'DOCUMENT_QUOTA_EXCEEDED',
+              limit: maxAgreements,
+              used: usedAgreements,
+              credits_remaining: 0,
+            });
+          }
+        } else {
+          const walletUpd = await client.query(
+            `UPDATE document_credit_wallets
+             SET credits_consumed = credits_consumed + 1,
+                 credits_remaining = credits_remaining - 1,
+                 updated_at = NOW()
+             WHERE tenant_id = $1::uuid AND credits_remaining > 0
+             RETURNING credits_remaining`,
+            [tenantId],
+          );
+          if (walletUpd.rows.length === 0) {
+            throw new ConflictException({
+              message:
+                "You've used all documents included in your current plan. Continue creating documents by purchasing additional document credits. Your existing subscription remains unchanged.",
+              error_code: 'DOCUMENT_QUOTA_EXCEEDED',
+              limit: maxAgreements,
+              used: usedAgreements,
+              credits_remaining: 0,
+            });
+          }
+          await client.query(
+            `INSERT INTO document_credit_ledger (
+               tenant_id, entry_type, credits_delta, balance_after, agreement_id,
+               reference_id, idempotency_key, reason, created_by
+             )
+             VALUES ($1::uuid, 'CONSUME', -1, $2, $3::uuid, $4, $5, $6, $7::uuid)`,
+            [
+              tenantId,
+              Number(walletUpd.rows[0].credits_remaining),
+              created.id,
+              agreementNumber,
+              `consume:${created.id}`,
+              `Used 1 document credit for ${agreementNumber}`,
+              user.id || null,
+            ],
+          );
+        }
+      }
 
       await client.query(
         `INSERT INTO usage_records (tenant_id, period_start, period_end, agreements_created)

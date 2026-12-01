@@ -474,6 +474,22 @@ export const DashboardView: React.FC = () => {
                 }}
               />
             </div>
+            <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
+              <span>
+                Extra Credits:{' '}
+                <strong className="font-semibold text-slate-900 dark:text-white">
+                  {entitlements?.credits_remaining ?? 0}
+                </strong>{' '}
+                remaining
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveView('subscription')}
+                className="text-sky-600 dark:text-sky-400 hover:underline font-medium"
+              >
+                Buy Credits
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-col gap-2 pt-1">

@@ -15,6 +15,7 @@ import { DatabaseService } from '../database/database.service';
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../notifications/email.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
+import { CreditsService } from '../credits/credits.service';
 import { SimulateCheckoutDto } from './dto/simulate-checkout.dto';
 import { AcknowledgeReceiptDto, CreateReceiptDto } from './dto/receipt.dto';
 import {
@@ -74,6 +75,7 @@ export class PaymentsService {
     @Optional() private readonly redis?: RedisService,
     @Optional() private readonly emailService?: EmailService,
     @Optional() private readonly webhooksService?: WebhooksService,
+    @Optional() private readonly creditsService?: CreditsService,
   ) {}
 
   /**
@@ -1426,6 +1428,27 @@ export class PaymentsService {
         }
 
         this.assertValidPaymentTransition(payment.status, 'PAYMENT_COMPLETED');
+        if (meta?.purchase_type === 'document_credits' && this.creditsService) {
+          const creditResult = await this.creditsService.allocateCreditsForVerifiedPaymentInTx(client, {
+            tenantId: payment.tenant_id,
+            paymentId: payment.id,
+            razorpayOrderId: orderId || meta.razorpay_order_id || null,
+            razorpayPaymentId: String(razorpayPaymentId || orderId || payment.provider_transaction_id),
+          });
+          await recordSeenEvent({
+            razorpay_order_id: orderId || meta.razorpay_order_id || null,
+            razorpay_payment_id: razorpayPaymentId || meta.razorpay_payment_id || null,
+          });
+          return {
+            success: true,
+            event: eventName,
+            purchase_type: 'document_credits',
+            checkout_reference: payment.checkout_reference,
+            status: 'PAYMENT_COMPLETED',
+            ...(creditResult || {}),
+          };
+        }
+
         return this.completeVerifiedPaymentInTx(client, payment, {
           checkoutReference: payment.checkout_reference,
           providerTransactionId: String(razorpayPaymentId || orderId || payment.provider_transaction_id),
@@ -1475,6 +1498,13 @@ export class PaymentsService {
            VALUES ('razorpay-webhook@gsign.in', 'SYSTEM', 'PAYMENT_WEBHOOK_FAILED', 'PAYMENT', $1, $2::uuid, 'Razorpay webhook reported payment failure', $3::jsonb)`,
           [payment.id, payment.tenant_id, JSON.stringify({ event: eventName, razorpay_payment_id: razorpayPaymentId, order_id: orderId })],
         );
+        if (meta?.purchase_type === 'document_credits' && this.creditsService) {
+          await this.creditsService.markCreditPurchaseFailedInTx(client, {
+            tenantId: payment.tenant_id,
+            paymentId: payment.id,
+            razorpayOrderId: orderId || meta.razorpay_order_id || null,
+          });
+        }
         return { success: true, event: eventName, checkout_reference: payment.checkout_reference, status: 'PAYMENT_FAILED' };
       }
 
@@ -1572,6 +1602,15 @@ export class PaymentsService {
             `UPDATE invoices SET status = 'REFUNDED' WHERE payment_id = $1::uuid`,
             [payment.id],
           );
+
+          if (meta?.purchase_type === 'document_credits' && this.creditsService) {
+            await this.creditsService.reverseCreditsForRefundInTx(client, {
+              tenantId: payment.tenant_id,
+              paymentId: payment.id,
+              razorpayPaymentId: meta.razorpay_payment_id || payment.provider_transaction_id,
+              reason: `Razorpay full refund processed (${refundId})`,
+            });
+          }
 
           // Only deactivate subscription if no newer, independently paid subscription payment exists
           if (payment.subscription_id) {

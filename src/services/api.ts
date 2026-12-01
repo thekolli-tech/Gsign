@@ -1595,4 +1595,54 @@ export const api = {
     if (!res.ok) throw new Error(data.message || 'Failed to save user preferences.');
     return data;
   },
+
+  async getDocumentCreditPackages() {
+    const res = await fetch(`${API_BASE}/credits/packages`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load document credit packages.');
+    return data;
+  },
+
+  async getDocumentCreditWallet() {
+    const res = await fetch(`${API_BASE}/credits/wallet`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load document credit wallet.');
+    return data;
+  },
+
+  async initiateDocumentCreditCheckout(packageCode: 'single' | 'starter_pack' | 'value_pack') {
+    const res = await fetch(`${API_BASE}/credits/checkout/initiate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ package_code: packageCode }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to initiate document credit checkout.');
+    return data;
+  },
+
+  async verifyDocumentCreditCheckout(payload: {
+    checkout_reference?: string;
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }) {
+    const res = await fetch(`${API_BASE}/credits/checkout/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to verify document credit payment.');
+    return data;
+  },
+
+  async getAdminDocumentCreditSummary() {
+    const res = await fetch(`${API_BASE}/credits/admin/summary`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load document credit analytics.');
+    return data;
+  },
 };

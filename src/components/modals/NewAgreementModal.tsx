@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Send, ArrowRight, ArrowLeft, CheckCircle2, Plus, Trash2, AlertCircle, AlertTriangle } from 'lucide-react';
+import { X, Send, ArrowRight, ArrowLeft, CheckCircle2, Plus, Trash2, AlertCircle, AlertTriangle, Coins } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { Department, TemplateField, TemplateType } from '../../types';
+import { DocumentCreditsPanel } from '../credits/DocumentCreditsPanel';
 import {
   normalizeFieldCoordinates,
   computeClickCoordinates,
@@ -48,16 +49,20 @@ export const NewAgreementModal: React.FC = () => {
     templates,
     branding,
     entitlements,
+    refreshEntitlements,
     currentRole,
   } = useApp();
 
   const isPlatformOwner = currentRole === 'platform_owner' || currentRole === 'super_admin';
-  const isQuotaExhausted =
+  const creditsRemaining = entitlements?.credits_remaining ?? 0;
+  const isPlanQuotaReached =
     !isPlatformOwner &&
     !entitlements?.exempt_from_quotas &&
     entitlements?.remaining_agreements !== null &&
     entitlements?.remaining_agreements !== undefined &&
     entitlements?.remaining_agreements <= 0;
+  const isQuotaExhausted = isPlanQuotaReached && creditsRemaining <= 0;
+  const [showCreditPackages, setShowCreditPackages] = useState(false);
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
@@ -338,27 +343,65 @@ export const NewAgreementModal: React.FC = () => {
           ))}
         </div>
 
-        {isQuotaExhausted && (
+        {isPlanQuotaReached && creditsRemaining > 0 && (
           <div
-            role="alert"
-            className="p-3.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5"
+            role="status"
+            className="p-3 rounded-xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-xs flex items-center justify-between gap-2.5 text-sky-800 dark:text-sky-200"
           >
-            <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200">
-              <AlertTriangle size={15} className="shrink-0 text-amber-600 dark:text-amber-400" />
+            <div className="flex items-center gap-2">
+              <Coins size={15} className="shrink-0 text-sky-600 dark:text-sky-400" />
               <span>
-                Monthly document quota reached ({entitlements?.agreements_created_this_period ?? 0} / {entitlements?.max_agreements_per_month ?? 0} on {entitlements?.plan_name || 'current'} plan). Please upgrade your subscription to create more documents.
+                Monthly plan quota reached — 1 purchased document credit will be used ({creditsRemaining} remaining).
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setNewAgreementModalOpen(false);
-                setActiveView('subscription');
-              }}
-              className="px-2.5 py-1 rounded bg-brand-600 text-white font-medium hover:bg-brand-700 transition-colors shrink-0 shadow-subtle"
+          </div>
+        )}
+
+        {isQuotaExhausted && (
+          <div className="space-y-3">
+            <div
+              role="alert"
+              className="p-3.5 rounded-xl bg-amber-50/95 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5"
             >
-              Upgrade
-            </button>
+              <div className="flex items-start gap-2 text-amber-900 dark:text-amber-200">
+                <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                <span>
+                  You've used all documents included in your current plan. Continue creating documents by purchasing additional document credits. Your existing subscription remains unchanged.
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowCreditPackages((prev) => !prev)}
+                  className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-sky-600 to-indigo-600 text-white font-semibold hover:from-sky-700 hover:to-indigo-700 transition-colors shadow-subtle flex items-center gap-1.5"
+                >
+                  <Coins size={13} />
+                  <span>{showCreditPackages ? 'Hide Packs' : 'Buy Document Credits'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewAgreementModalOpen(false);
+                    setActiveView('subscription');
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 font-medium hover:bg-amber-100/60 dark:hover:bg-amber-900/40 transition-colors"
+                >
+                  View Plan
+                </button>
+              </div>
+            </div>
+
+            {showCreditPackages && (
+              <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/70 backdrop-blur-md">
+                <DocumentCreditsPanel
+                  compact
+                  onPurchased={async () => {
+                    await refreshEntitlements();
+                    setShowCreditPackages(false);
+                  }}
+                />
+              </div>
+            )}
           </div>
         )}
 

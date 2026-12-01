@@ -10,11 +10,13 @@ import {
   Receipt,
   Info,
   Lock,
+  Coins,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { RazorpayCheckoutController } from '../../utils/razorpayCheckout';
 import { calculatePlanPricing } from '../../utils/pricing';
+import { DocumentCreditsPanel } from '../credits/DocumentCreditsPanel';
 
 interface PlanRecord {
   id: string;
@@ -129,6 +131,16 @@ export const SubscriptionView: React.FC = () => {
   const [usage, setUsage] = useState<SubscriptionUsage | null>(null);
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [paymentHistory, setPaymentHistory] = useState<PaymentHistoryRecord[]>([]);
+  const [creditSummary, setCreditSummary] = useState<{
+    wallet?: {
+      credits_purchased: number;
+      credits_consumed: number;
+      credits_reversed: number;
+      credits_remaining: number;
+    };
+    purchases?: any[];
+    ledger?: any[];
+  } | null>(null);
 
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -153,12 +165,16 @@ export const SubscriptionView: React.FC = () => {
       setUsage(usageRes);
 
       try {
-        const [invRes, histRes] = await Promise.all([
+        const [invRes, histRes, walletRes] = await Promise.all([
           api.getInvoices(),
           api.getPaymentHistory(1, 20),
+          api.getDocumentCreditWallet().catch(() => null),
         ]);
         setInvoices(Array.isArray(invRes) ? invRes : []);
         setPaymentHistory(Array.isArray(histRes?.items) ? histRes.items : []);
+        if (walletRes) {
+          setCreditSummary(walletRes);
+        }
       } catch (billErr: any) {
         setBillingError(billErr?.message || 'Unable to load billing history.');
       }
@@ -602,9 +618,106 @@ export const SubscriptionView: React.FC = () => {
                 />
               </div>
             </div>
+
+            {/* Purchased Document Credits Breakdown */}
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-3 gap-3 text-xs">
+              <div className="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">Credits Purchased</div>
+                <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                  {creditSummary?.wallet?.credits_purchased ?? entitlements?.credits_purchased ?? 0}
+                </div>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">Credits Used</div>
+                <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                  {creditSummary?.wallet?.credits_consumed ?? entitlements?.credits_consumed ?? 0}
+                </div>
+              </div>
+              <div className="p-2.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/60">
+                <div className="text-[11px] text-sky-700 dark:text-sky-300">Credits Remaining</div>
+                <div className="mt-0.5 text-sm font-bold text-sky-800 dark:text-sky-200">
+                  {creditSummary?.wallet?.credits_remaining ?? entitlements?.credits_remaining ?? 0}
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </div>
+
+      {/* Pay-As-You-Go Document Credits */}
+      {!usage?.exempt_from_quotas && (
+        <div className="rounded-2xl glass-panel p-5 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <Coins size={16} className="text-sky-600 dark:text-sky-400" />
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  Pay-As-You-Go Document Credits
+                </h3>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Purchase additional document credits anytime without upgrading or modifying your existing subscription. Monthly plan allowance is always consumed first.
+              </p>
+            </div>
+            <div className="px-3 py-1.5 rounded-xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800 text-xs font-semibold text-sky-800 dark:text-sky-200 shrink-0">
+              Balance: {creditSummary?.wallet?.credits_remaining ?? entitlements?.credits_remaining ?? 0} credits
+            </div>
+          </div>
+
+          <DocumentCreditsPanel
+            onPurchased={async () => {
+              await loadSubscriptionData();
+              await refreshEntitlements?.();
+            }}
+          />
+
+          {(creditSummary?.purchases?.length ?? 0) > 0 && (
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+              <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-200 mb-2">
+                Recent Credit Purchases
+              </h4>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="text-[11px] text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
+                      <th className="py-1.5 pr-3">Package</th>
+                      <th className="py-1.5 pr-3">Credits</th>
+                      <th className="py-1.5 pr-3">Total (incl. GST)</th>
+                      <th className="py-1.5 pr-3">Status</th>
+                      <th className="py-1.5">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {(creditSummary?.purchases || []).slice(0, 5).map((p: any) => (
+                      <tr key={p.id}>
+                        <td className="py-2 pr-3 font-medium text-slate-800 dark:text-slate-200">
+                          {p.package_name}
+                        </td>
+                        <td className="py-2 pr-3 font-mono">+{p.credits}</td>
+                        <td className="py-2 pr-3">{formatInr(p.total_amount)}</td>
+                        <td className="py-2 pr-3">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                              p.status === 'COMPLETED'
+                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                                : p.status === 'REFUNDED'
+                                ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                            }`}
+                          >
+                            {p.status}
+                          </span>
+                        </td>
+                        <td className="py-2 text-slate-500">{formatDate(p.created_at) || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Billing & Invoice History */}
       <div

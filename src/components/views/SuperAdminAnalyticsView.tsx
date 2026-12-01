@@ -9,6 +9,7 @@ import {
   AlertCircle,
   TrendingUp,
   Layers,
+  Coins,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useApp } from '../../context/AppContext';
@@ -65,6 +66,7 @@ function formatBytes(bytes: number): string {
 export const SuperAdminAnalyticsView: React.FC = () => {
   const { addToast } = useApp();
   const [data, setData] = useState<PlatformAnalyticsData | null>(null);
+  const [creditAnalytics, setCreditAnalytics] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [presetDays, setPresetDays] = useState<number>(30);
@@ -76,12 +78,16 @@ export const SuperAdminAnalyticsView: React.FC = () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await api.getPlatformAnalytics(
-          opts?.from || opts?.to
-            ? { from: opts.from || undefined, to: opts.to || undefined }
-            : { days: opts?.days ?? presetDays },
-        );
+        const [res, creditsRes] = await Promise.all([
+          api.getPlatformAnalytics(
+            opts?.from || opts?.to
+              ? { from: opts.from || undefined, to: opts.to || undefined }
+              : { days: opts?.days ?? presetDays },
+          ),
+          api.getAdminDocumentCreditSummary().catch(() => null),
+        ]);
         setData(res);
+        if (creditsRes) setCreditAnalytics(creditsRes);
       } catch (err: any) {
         const msg = err.message || 'Could not load platform analytics.';
         setError(msg);
@@ -418,6 +424,49 @@ export const SuperAdminAnalyticsView: React.FC = () => {
               )}
             </div>
           </div>
+
+          {creditAnalytics?.summary && (
+            <div className="p-6 rounded-2xl glass-panel space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Coins size={16} className="text-sky-600 dark:text-sky-400" />
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Pay-As-You-Go Document Credits
+                  </h3>
+                </div>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  {creditAnalytics.summary.completed_purchases} completed · {creditAnalytics.summary.refunded_purchases} refunded
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800">
+                  <div className="text-slate-500 dark:text-slate-400">Credit Revenue (incl. GST)</div>
+                  <div className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                    ₹{Number(creditAnalytics.summary.total_revenue || 0).toLocaleString('en-IN')}
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800">
+                  <div className="text-slate-500 dark:text-slate-400">Credits Sold</div>
+                  <div className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                    {creditAnalytics.summary.total_credits_sold}
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800">
+                  <div className="text-slate-500 dark:text-slate-400">Credits Consumed</div>
+                  <div className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                    {creditAnalytics.summary.total_credits_consumed}
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/60">
+                  <div className="text-sky-700 dark:text-sky-300">Active Credits Remaining</div>
+                  <div className="mt-1 text-lg font-bold text-sky-800 dark:text-sky-200">
+                    {creditAnalytics.summary.total_credits_remaining}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </>
       ) : null}
     </div>

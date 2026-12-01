@@ -108,6 +108,11 @@ export interface TenantEntitlements {
   agreements_created: number;
   agreements_completed: number;
   remaining_agreements: number | null;
+  credits_purchased?: number;
+  credits_consumed?: number;
+  credits_reversed?: number;
+  credits_remaining?: number;
+  total_additional_available?: number | null;
   period_start?: string;
   period_end?: string;
   message?: string;
@@ -224,6 +229,27 @@ export class EntitlementService {
       const activeUsers = Number(seatRes.rows[0]?.active_users || 0);
       const pendingInvitations = Number(pendingInvRes.rows[0]?.pending_invitations || 0);
 
+      let creditsPurchased = 0;
+      let creditsConsumed = 0;
+      let creditsReversed = 0;
+      let creditsRemaining = 0;
+      try {
+        const creditRes = await client.query(
+          `SELECT credits_purchased, credits_consumed, credits_reversed, credits_remaining
+           FROM document_credit_wallets
+           WHERE tenant_id = $1::uuid`,
+          [tenantId],
+        );
+        if (creditRes.rows[0]) {
+          creditsPurchased = Number(creditRes.rows[0].credits_purchased || 0);
+          creditsConsumed = Number(creditRes.rows[0].credits_consumed || 0);
+          creditsReversed = Number(creditRes.rows[0].credits_reversed || 0);
+          creditsRemaining = Number(creditRes.rows[0].credits_remaining || 0);
+        }
+      } catch {
+        // Wallet table may not exist in older mocked test schemas; treat as 0
+      }
+
       if (subRes.rows.length === 0) {
         return {
           is_platform_owner: this.isPlatformOwnerActor(user),
@@ -248,6 +274,11 @@ export class EntitlementService {
           agreements_created: agreementsCreated,
           agreements_completed: agreementsCompleted,
           remaining_agreements: 0,
+          credits_purchased: creditsPurchased,
+          credits_consumed: creditsConsumed,
+          credits_reversed: creditsReversed,
+          credits_remaining: creditsRemaining,
+          total_additional_available: creditsRemaining,
           period_start: periodStart,
           period_end: periodEnd,
         };
@@ -308,6 +339,14 @@ export class EntitlementService {
         agreements_completed: agreementsCompleted,
         remaining_agreements:
           maxAgreements === -1 ? null : Math.max(0, maxAgreements - agreementsCreated),
+        credits_purchased: creditsPurchased,
+        credits_consumed: creditsConsumed,
+        credits_reversed: creditsReversed,
+        credits_remaining: creditsRemaining,
+        total_additional_available:
+          maxAgreements === -1
+            ? null
+            : Math.max(0, maxAgreements - agreementsCreated) + creditsRemaining,
         period_start: periodStart,
         period_end: periodEnd,
       };
@@ -405,11 +444,15 @@ export class EntitlementService {
     );
     const maxAgreements = Number(ent.max_agreements_per_month);
     if (maxAgreements !== -1 && usedAgreements >= maxAgreements) {
+      if ((ent.credits_remaining ?? 0) > 0) {
+        return;
+      }
       throw new ConflictException({
-        message: `Monthly document limit (${maxAgreements}) reached for the ${ent.plan_name} plan. Please upgrade your subscription to create more documents.`,
+        message: `Monthly document limit (${maxAgreements}) reached for the ${ent.plan_name} plan. Please purchase additional document credits or upgrade your subscription to create more documents.`,
         error_code: 'DOCUMENT_QUOTA_EXCEEDED',
         limit: maxAgreements,
         used: usedAgreements,
+        credits_remaining: 0,
       });
     }
   }

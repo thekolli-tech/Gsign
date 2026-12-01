@@ -390,6 +390,7 @@ describe('EntitlementService', () => {
         .mockResolvedValueOnce({ rows: [{ created_cnt: 25, completed_cnt: 20 }] })
         .mockResolvedValueOnce({ rows: [{ active_users: 1 }] })
         .mockResolvedValueOnce({ rows: [{ pending_invitations: 0 }] })
+        .mockResolvedValueOnce({ rows: [] }) // document_credit_wallets
         // INSERT usage_records
         .mockResolvedValueOnce({ rows: [] })
         // SELECT usage + actual
@@ -420,6 +421,7 @@ describe('EntitlementService', () => {
         .mockResolvedValueOnce({ rows: [{ created_cnt: 50, completed_cnt: 40 }] })
         .mockResolvedValueOnce({ rows: [{ active_users: 2 }] })
         .mockResolvedValueOnce({ rows: [{ pending_invitations: 0 }] })
+        .mockResolvedValueOnce({ rows: [] }) // document_credit_wallets
         .mockResolvedValueOnce({ rows: [] }) // INSERT usage
         .mockResolvedValueOnce({ rows: [{ recorded_created: 50, actual_created: 50 }] });
 

@@ -17,6 +17,7 @@ import { DocumentsModule } from './documents/documents.module';
 import { AiModule } from './ai/ai.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
 import { PendingWorkModule } from './pending-work/pending-work.module';
+import { CreditsModule } from './credits/credits.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { PendingWorkModule } from './pending-work/pending-work.module';
     AiModule,
     WebhooksModule,
     PendingWorkModule,
+    CreditsModule,
   ],
 })
 export class AppModule {}
