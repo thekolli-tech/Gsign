@@ -100,6 +100,144 @@ const FormattedMessageContent: React.FC<{ content: string; isUser?: boolean }> =
   );
 };
 
+interface AiFormField {
+  key: string;
+  label: string;
+  type: 'text' | 'email' | 'number' | 'date' | 'select' | 'textarea';
+  placeholder?: string;
+  required?: boolean;
+  value?: string | number;
+  options?: string[];
+}
+
+/**
+ * Interactive inline form rendered when the AI needs structured details from the user
+ */
+const InteractiveAiFormCard: React.FC<{
+  title?: string;
+  templateType?: string;
+  fields: AiFormField[];
+  disabled?: boolean;
+  onSubmit: (summaryText: string) => void;
+}> = ({ title, templateType, fields, disabled, onSubmit }) => {
+  const [values, setValues] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    for (const f of fields) {
+      init[f.key] = f.value !== undefined && f.value !== null ? String(f.value) : '';
+    }
+    return init;
+  });
+  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitted || disabled) return;
+
+    for (const f of fields) {
+      if (f.required && !String(values[f.key] || '').trim()) {
+        setFormError(`Please enter ${f.label}`);
+        return;
+      }
+    }
+    setFormError('');
+    setSubmitted(true);
+
+    const lines = fields
+      .filter((f) => String(values[f.key] || '').trim() !== '')
+      .map((f) => `${f.label}: ${String(values[f.key]).trim()}`);
+
+    const header = templateType ? `Agreement Type: ${templateType}\n` : '';
+    onSubmit(`${header}${lines.join('\n')}`);
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white space-y-3 shadow-xs"
+    >
+      <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+        <span className="flex items-center gap-1.5 font-semibold text-xs text-brand-700 dark:text-brand-400">
+          <FileText size={13} />
+          {title || (templateType ? `${templateType} Details` : 'Provide Details')}
+        </span>
+        {submitted && (
+          <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-medium">
+            <CheckCircle2 size={10} />
+            Submitted
+          </span>
+        )}
+      </div>
+
+      {formError && (
+        <div className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-[11px] text-rose-700 dark:text-rose-300">
+          {formError}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {fields.map((field) => {
+          const isFullWidth = field.type === 'textarea';
+          return (
+            <div key={field.key} className={isFullWidth ? 'sm:col-span-2' : ''}>
+              <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                {field.label}
+                {field.required && <span className="text-rose-500 ml-0.5">*</span>}
+              </label>
+              {field.type === 'select' && Array.isArray(field.options) && field.options.length > 0 ? (
+                <select
+                  value={values[field.key] || ''}
+                  disabled={submitted || disabled}
+                  onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                  className="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-brand-600 disabled:opacity-60"
+                >
+                  <option value="">Select...</option>
+                  {field.options.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              ) : field.type === 'textarea' ? (
+                <textarea
+                  rows={2}
+                  value={values[field.key] || ''}
+                  disabled={submitted || disabled}
+                  placeholder={field.placeholder || ''}
+                  onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                  className="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-brand-600 disabled:opacity-60"
+                />
+              ) : (
+                <input
+                  type={field.type || 'text'}
+                  value={values[field.key] || ''}
+                  disabled={submitted || disabled}
+                  placeholder={field.placeholder || ''}
+                  onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                  className="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-brand-600 disabled:opacity-60"
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {!submitted && (
+        <div className="pt-1 flex justify-end">
+          <button
+            type="submit"
+            disabled={disabled}
+            className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-subtle cursor-pointer"
+          >
+            <Send size={12} />
+            <span>Submit Details &amp; Generate Draft</span>
+          </button>
+        </div>
+      )}
+    </form>
+  );
+};
+
 export const AIAssistantView: React.FC = () => {
   const { addToast, createAgreement, setActiveView } = useApp();
 
@@ -689,6 +827,19 @@ export const AIAssistantView: React.FC = () => {
                     </button>
                   </div>
                 )}
+
+                {/* Interactive Form Card for Missing Details */}
+                {msg.action_type === 'ask_clarification' &&
+                  Array.isArray(msg.action_payload?.formFields) &&
+                  msg.action_payload.formFields.length > 0 && (
+                    <InteractiveAiFormCard
+                      title={msg.action_payload.formTitle}
+                      templateType={msg.action_payload.templateType}
+                      fields={msg.action_payload.formFields}
+                      disabled={loading}
+                      onSubmit={(summaryText) => void handleSendMessage(summaryText)}
+                    />
+                  )}
 
                 {/* Structured Draft Action Card */}
                 {msg.action_type === 'create_draft' && msg.action_payload && (

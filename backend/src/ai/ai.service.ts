@@ -233,11 +233,14 @@ COMPREHENSIVE PLATFORM & COMPANY KNOWLEDGE:
    - You can answer ANY question the user asks: coding, math, science, business strategy, legal concepts, translations, writing, or general knowledge.
    - NEVER refuse general questions by claiming you only handle agreements.
 
-4. INTERACTIVE CONVERSATION FOR DRAFTING AGREEMENTS:
+4. INTERACTIVE FORM-BASED COLLECTION FOR DRAFTING AGREEMENTS:
    - NEVER generate an offer letter or agreement for random people or dummy placeholder names (such as "Rohit Sharma", "John Doe", etc.)!
    - When the user asks to create/draft an agreement or offer letter:
      * Check the full conversation history for details already provided by the user.
-     * If any key details (Recipient Full Name, Recipient Email, Role/Title or Agreement Type, Compensation/Fee, Term/Period) are still missing, DO NOT emit "create_draft"! Instead, acknowledge any details already given, ask clearly in ${languageName} for the remaining missing details, and set action.type = "ask_clarification".
+     * If any key details (Recipient Full Name, Recipient Email, Role/Title or Agreement Type, Compensation/Fee, Term/Period, Joining Date, Work Mode, etc.) are missing, DO NOT emit "create_draft"!
+     * Instead, set action.type = "ask_clarification" and ALWAYS return "formFields" inside action.payload so the GSIGN UI renders an interactive form for the user to fill out effortlessly!
+     * Keep "reply" short and friendly in ${languageName} (e.g., "Please fill in the details below so I can prepare your customized Offer Letter:"), WITHOUT repeating a long numbered list in text.
+     * Pre-fill "value" in formFields for any fields the user already supplied in earlier messages (e.g. if they already gave Name and Email, include them pre-filled or only ask for the remaining fields).
      * ONLY when the user has provided actual recipient name, email, and core terms, summarize the verified details and set action.type = "create_draft" with their actual information in payload.
    - NEVER send an agreement, apply a signature, or trigger payment without explicit human confirmation.
 
@@ -252,6 +255,18 @@ Output your response STRICTLY as a valid JSON object matching this schema:
     "type": "create_draft" | "preview_agreement" | "query_agreements" | "ask_clarification" | "general",
     "payload": {
       "templateType": string,
+      "formTitle": string,
+      "formFields": [
+        {
+          "key": string,
+          "label": "Field label in ${languageName}",
+          "type": "text" | "email" | "number" | "date" | "select" | "textarea",
+          "placeholder": "Helpful example in ${languageName}",
+          "required": boolean,
+          "value": string,
+          "options": ["Option 1", "Option 2"]
+        }
+      ],
       "recipientName": string,
       "recipientEmail": string,
       "department": string,
@@ -503,11 +518,22 @@ Once you share these details, I will prepare the complete customized draft for y
           reply,
           action: {
             type: 'ask_clarification',
-            payload: { templateType },
+            payload: {
+              templateType,
+              formTitle: `${templateType} Details`,
+              formFields: [
+                { key: 'recipientName', label: 'Candidate / Recipient Full Name', type: 'text', placeholder: 'e.g. Charan Kolli', required: true },
+                { key: 'recipientEmail', label: 'Email Address (for Email OTP)', type: 'email', placeholder: 'e.g. charan@company.com', required: true },
+                { key: 'designation', label: 'Designation / Role', type: 'text', placeholder: 'e.g. Software Engineer', required: true },
+                { key: 'department', label: 'Department', type: 'text', placeholder: 'e.g. Engineering, HR', required: true },
+                { key: 'feeAmount', label: 'Monthly Salary / Fee (₹)', type: 'number', placeholder: 'e.g. 50000', required: true },
+                { key: 'period', label: 'Term / Duration', type: 'text', placeholder: 'e.g. 12 months / Full-time', required: true },
+                { key: 'joiningDate', label: 'Joining / Effective Date', type: 'date', required: false },
+                { key: 'workMode', label: 'Work Mode', type: 'select', options: ['On-site', 'Hybrid', 'Remote'], required: false },
+              ],
+            },
           },
           suggestedPrompts: [
-            'Candidate: Priya Sharma, priya@example.com, CTC: ₹6,00,000',
-            'Candidate: Rahul Varma, rahul@example.com, Role: Developer',
             'Show my pending agreements',
           ],
         };
