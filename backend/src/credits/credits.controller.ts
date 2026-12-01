@@ -45,13 +45,14 @@ export class CreditsController {
   @ApiOperation({ summary: 'Initiate a Razorpay one-time checkout order for document credits' })
   async initiateCheckout(
     @CurrentTenant() tenantId: string | null,
-    @CurrentUser() user: { id?: string } | null,
+    @CurrentUser() user: { id?: string; email?: string } | null,
     @Body() body: { package_code: string },
   ) {
     return this.creditsService.initiateCheckout(
       this.requireTenant(tenantId),
       user?.id || null,
       body,
+      user?.email || null,
     );
   }
 

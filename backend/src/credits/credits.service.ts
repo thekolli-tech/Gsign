@@ -126,6 +126,7 @@ export class CreditsService {
     tenantId: string,
     userId: string | null,
     input: InitiateCreditCheckoutInput,
+    userEmail?: string | null,
   ) {
     const rawCode = String(input.package_code || '').trim().toLowerCase();
     if (!isValidCreditPackageCode(rawCode)) {
@@ -145,13 +146,25 @@ export class CreditsService {
     const checkoutReference = `CRD-${crypto.randomUUID().slice(0, 8).toUpperCase()}-${Date.now()}`;
     const tenantInfo = await this.db.executeWithTenantContext(tenantId, async (client) => {
       const res = await client.query(
-        `SELECT id, name, company_email FROM tenants WHERE id = $1::uuid`,
+        `SELECT id, name FROM tenants WHERE id = $1::uuid`,
         [tenantId],
       );
       if (res.rows.length === 0) {
         throw new NotFoundException('Workspace tenant not found.');
       }
-      return res.rows[0];
+      let resolvedEmail = (userEmail || '').trim();
+      if (!resolvedEmail && userId) {
+        const userRes = await client.query(
+          `SELECT email FROM users WHERE id = $1::uuid LIMIT 1`,
+          [userId],
+        );
+        resolvedEmail = String(userRes.rows[0]?.email || '').trim();
+      }
+      return {
+        id: res.rows[0].id,
+        name: res.rows[0].name,
+        email: resolvedEmail,
+      };
     });
 
     const sessionInit = await adapter.createCheckoutSession({
@@ -240,7 +253,7 @@ export class CreditsService {
         description: `${pkg.name} (${pkg.credits} Document Credit${pkg.credits > 1 ? 's' : ''})`,
         prefill: {
           name: tenantInfo.name,
-          email: tenantInfo.company_email || '',
+          email: tenantInfo.email || '',
         },
       },
     };
