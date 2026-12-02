@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { 
   Agreement, 
   Receipt, 
@@ -144,6 +144,40 @@ const initialBranding: BrandingSettings = {
   hidePoweredBy: false,
 };
 
+const PUBLIC_VIEW_PATHS: Partial<Record<ActiveView, string>> = {
+  landing: '/',
+  signin: '/signin',
+  register_company: '/register',
+  pricing: '/pricing',
+  contact_sales: '/contact',
+  privacy_policy: '/privacy',
+  terms_conditions: '/terms',
+};
+
+const PUBLIC_VIEWS = new Set<ActiveView>([
+  'landing',
+  'signin',
+  'register_company',
+  'pricing',
+  'contact_sales',
+  'privacy_policy',
+  'terms_conditions',
+  'accept_invite',
+  'public_interview_form',
+]);
+
+function getViewFromPath(pathname: string): ActiveView | null {
+  const path = pathname.toLowerCase();
+  if (path.startsWith('/apply/')) return 'public_interview_form';
+  if (path === '/signin' || path === '/login') return 'signin';
+  if (path === '/register') return 'register_company';
+  if (path === '/pricing') return 'pricing';
+  if (path === '/contact' || path === '/contact-sales') return 'contact_sales';
+  if (path === '/privacy') return 'privacy_policy';
+  if (path === '/terms') return 'terms_conditions';
+  return null;
+}
+
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -155,14 +189,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [activeView, setActiveViewState] = useState<ActiveView>(() => {
     try {
-      const path = window.location.pathname.toLowerCase();
-      if (path.startsWith('/apply/')) return 'public_interview_form';
-      if (path === '/signin' || path === '/login') return 'signin';
-      if (path === '/register') return 'register_company';
-      if (path === '/pricing') return 'pricing';
-      if (path === '/contact' || path === '/contact-sales') return 'contact_sales';
-      if (path === '/privacy') return 'privacy_policy';
-      if (path === '/terms') return 'terms_conditions';
+      const pathView = getViewFromPath(window.location.pathname);
+      if (pathView) return pathView;
     } catch {
       // ignore window access errors
     }
@@ -177,6 +205,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [currentRole, setCurrentRole] = useState<UserRole>('company_admin');
   const [currentUser, setCurrentUser] = useState<SessionUser | null>(null);
+  const activeViewRef = useRef<ActiveView>(activeView);
+  const isAuthenticatedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    isAuthenticatedRef.current = Boolean(currentUser);
+  }, [currentUser]);
+
+  const syncHistory = useCallback((view: ActiveView, mode: 'push' | 'replace') => {
+    if (typeof window === 'undefined' || !window.history) return;
+    try {
+      const pathname = window.location.pathname.toLowerCase();
+      const params = new URLSearchParams(window.location.search);
+      const preserveCurrentUrl =
+        pathname.startsWith('/apply/') ||
+        params.has('token') ||
+        params.has('verify_token') ||
+        params.has('invite_token');
+      const nextUrl = preserveCurrentUrl
+        ? `${window.location.pathname}${window.location.search}`
+        : (PUBLIC_VIEW_PATHS[view] ?? '/');
+      if (mode === 'push') {
+        window.history.pushState({ gsignView: view }, '', nextUrl);
+      } else {
+        window.history.replaceState({ gsignView: view }, '', nextUrl);
+      }
+    } catch {
+      // ignore history API errors
+    }
+  }, []);
+
   const [entitlements, setEntitlements] = useState<any | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [selectedAgreementId, setSelectedAgreementId] = useState<string>('');
@@ -190,8 +248,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setActiveView = useCallback((view: ActiveView) => {
     sessionStorage.setItem('gsign_active_view', view);
+    if (activeViewRef.current !== view) {
+      syncHistory(view, 'push');
+    }
+    activeViewRef.current = view;
     setActiveViewState(view);
-  }, []);
+  }, [syncHistory]);
+
+  const replaceActiveView = useCallback((view: ActiveView) => {
+    sessionStorage.setItem('gsign_active_view', view);
+    syncHistory(view, 'replace');
+    activeViewRef.current = view;
+    setActiveViewState(view);
+  }, [syncHistory]);
+
+  useEffect(() => {
+    syncHistory(activeViewRef.current, 'replace');
+    const handlePopState = (event: PopStateEvent) => {
+      const stateView = event.state?.gsignView as ActiveView | undefined;
+      let targetView: ActiveView =
+        stateView ?? getViewFromPath(window.location.pathname) ?? 'landing';
+
+      if (isAuthenticatedRef.current && ['signin', 'register_company', 'accept_invite'].includes(targetView)) {
+        targetView = 'dashboard';
+        syncHistory(targetView, 'replace');
+      } else if (!isAuthenticatedRef.current && !PUBLIC_VIEWS.has(targetView)) {
+        targetView = 'landing';
+        syncHistory(targetView, 'replace');
+      }
+
+      sessionStorage.setItem('gsign_active_view', targetView);
+      activeViewRef.current = targetView;
+      setActiveViewState(targetView);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [syncHistory]);
   const [branding, setBranding] = useState<BrandingSettings>(initialBranding);
   const [recipientModalOpen, setRecipientModalOpen] = useState(false);
   const [signingAgreement, setSigningAgreement] = useState<Agreement | null>(null);
@@ -412,14 +505,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       loadLiveWorkspaceData,
       clearWorkspaceState,
       getSavedActiveView: () => sessionStorage.getItem('gsign_active_view') as ActiveView | null,
-      setActiveView,
+      setActiveView: replaceActiveView,
       setAuthLoading,
       isMounted: () => mounted,
     });
     return () => {
       mounted = false;
     };
-  }, [clearWorkspaceState, loadLiveWorkspaceData, setActiveView]);
+  }, [clearWorkspaceState, loadLiveWorkspaceData, replaceActiveView, setActiveView]);
 
   const toggleTheme = () => {
     setTheme(prev => {
@@ -456,9 +549,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setBranding(defaultBranding);
       },
       initialBranding,
-      setActiveView,
+      setActiveView: replaceActiveView,
     });
-  }, [clearWorkspaceState, setActiveView]);
+  }, [clearWorkspaceState, replaceActiveView]);
 
   const acknowledgePayment = async (
     receiptId: string,

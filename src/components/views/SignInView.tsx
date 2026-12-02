@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, KeyRound } from 'lucide-react';
-import { startAuthentication } from '@simplewebauthn/browser';
+import { Eye, EyeOff } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import gsignLogo from '../../assets/gsign_logo.png';
@@ -27,35 +26,6 @@ export const SignInView: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [devOtpPreview, setDevOtpPreview] = useState('');
-  const supportsPasskeys =
-    typeof window !== 'undefined' && typeof window.PublicKeyCredential !== 'undefined';
-
-  const handlePasskeySignIn = async () => {
-    setErrorMessage('');
-    setLoading(true);
-    try {
-      const init = await api.getPasskeyLoginOptions(email || undefined);
-      const assertion = await startAuthentication(init.options);
-      const verified = await api.verifyPasskeyLogin({
-        challenge_id: init.challenge_id,
-        response: assertion,
-      });
-      if (verified?.session) {
-        await loadLiveWorkspaceData(verified.session);
-        routeUserByRole(verified.session);
-      } else {
-        setActiveView('dashboard');
-      }
-    } catch (err: any) {
-      const msg =
-        err?.name === 'NotAllowedError'
-          ? 'Passkey sign-in was cancelled or timed out.'
-          : err?.message || 'Unable to sign in with passkey.';
-      setErrorMessage(msg);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -332,18 +302,6 @@ export const SignInView: React.FC = () => {
               >
                 {loading ? 'Authenticating...' : mfaStep ? 'Verify & Continue' : 'Sign In'}
               </button>
-
-              {!mfaStep && supportsPasskeys && (
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={handlePasskeySignIn}
-                  className="w-full py-2.5 rounded-lg font-medium text-xs text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
-                >
-                  <KeyRound size={14} className="text-sky-600 dark:text-sky-400" />
-                  <span>Sign in with Passkey</span>
-                </button>
-              )}
             </form>
           ) : resetMode === 'request_otp' ? (
             <form onSubmit={handleRequestOtp} className="space-y-4 text-xs">
