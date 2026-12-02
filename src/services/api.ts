@@ -2062,6 +2062,59 @@ export const api = {
     return data;
   },
 
+  async renamePasskey(id: string, deviceName: string) {
+    const res = await fetch(`${API_BASE}/auth/passkeys/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ device_name: deviceName }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to rename passkey.');
+    return data;
+  },
+
+  async getMfaStatus() {
+    const res = await fetch(`${API_BASE}/auth/mfa/status`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load MFA status.');
+    return Boolean(data?.mfa_enabled);
+  },
+
+  async enrollMfa() {
+    const res = await fetch(`${API_BASE}/auth/mfa/enroll`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to initiate MFA enrollment.');
+    return data as { secret: string; qr_code_data_url: string; otpauth_uri: string };
+  },
+
+  async confirmMfa(code: string) {
+    const res = await fetch(`${API_BASE}/auth/mfa/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ code }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Invalid MFA verification code.');
+    return data;
+  },
+
+  async disableMfa(password: string, code?: string) {
+    const res = await fetch(`${API_BASE}/auth/mfa/disable`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ password, code: code?.trim() || undefined }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to disable MFA.');
+    return data;
+  },
+
   async getPasskeyLoginOptions(email?: string) {
     const res = await fetch(`${API_BASE}/auth/passkeys/login/options`, {
       method: 'POST',

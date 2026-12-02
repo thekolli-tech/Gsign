@@ -400,4 +400,24 @@ export class PasskeysService {
       passkeyId: passkeyRow.id,
     };
   }
+
+  async renamePasskey(userId: string, passkeyId: string, deviceName: string) {
+    const cleanName = (deviceName || '').trim().slice(0, 120);
+    if (!cleanName) {
+      throw new BadRequestException('Passkey name cannot be empty.');
+    }
+    const res = await this.db.executeAsSuperAdmin(async (client) => {
+      return client.query(
+        `UPDATE user_passkeys
+         SET device_name = $3
+         WHERE id = $1::uuid AND user_id = $2::uuid AND revoked_at IS NULL
+         RETURNING id, device_name, created_at, last_used_at, backed_up, transports`,
+        [passkeyId, userId, cleanName],
+      );
+    });
+    if (res.rows.length === 0) {
+      throw new NotFoundException('Passkey not found.');
+    }
+    return res.rows[0];
+  }
 }

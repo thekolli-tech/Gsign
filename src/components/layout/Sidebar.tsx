@@ -31,6 +31,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { SecuritySettingsModal } from '../modals/SecuritySettingsModal';
 import gsignLogo from '../../assets/gsign_logo.png';
 
 interface SidebarProps {
@@ -56,6 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     ['ai_assistant', 'ai_trainer', 'scan_to_agreement', 'whatsapp_service', 'demo_agreement', 'academy'].includes(activeView),
   );
   const [profileMenuOpen, setProfileMenuOpen] = React.useState(false);
+  const [securityModalOpen, setSecurityModalOpen] = React.useState(false);
 
   const isPlatformOwner = currentRole === 'platform_owner';
   const isSuperAdmin = currentRole === 'super_admin' || isPlatformOwner;
@@ -306,6 +308,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
             </div>
             <button
               type="button"
+              onClick={() => {
+                setProfileMenuOpen(false);
+                setSecurityModalOpen(true);
+              }}
+              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 font-medium cursor-pointer"
+            >
+              <ShieldCheck size={13} className="text-indigo-500" />
+              <span>Security: MFA &amp; Passkeys</span>
+            </button>
+            <button
+              type="button"
               onClick={async () => {
                 setProfileMenuOpen(false);
                 await logout();
@@ -355,6 +368,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
         )}
       </div>
       </aside>
+      <SecuritySettingsModal open={securityModalOpen} onClose={() => setSecurityModalOpen(false)} />
     </>
   );
 };

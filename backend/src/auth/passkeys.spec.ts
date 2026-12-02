@@ -1,5 +1,5 @@
 import * as assert from 'node:assert/strict';
-import { NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { PasskeysService } from './passkeys.service';
@@ -35,6 +35,14 @@ async function runTests() {
         query: async (sql: string, params: any[] = []) => {
           if (sql.includes('FROM user_passkeys') && sql.includes('revoked_at IS NULL')) {
             return { rows: passkeys.filter((p) => p.user_id === params[0] && !p.revoked_at) };
+          }
+          if (sql.includes('UPDATE user_passkeys') && sql.includes('SET device_name = $3')) {
+            const found = passkeys.find(
+              (p) => p.id === params[0] && p.user_id === params[1] && !p.revoked_at,
+            );
+            if (!found) return { rows: [] };
+            found.device_name = params[2];
+            return { rows: [found] };
           }
           if (sql.includes('UPDATE user_passkeys') && sql.includes('revoked_at = NOW()')) {
             const found = passkeys.find(
@@ -92,6 +100,14 @@ async function runTests() {
         response: { id: 'cred-abc' },
       }),
     UnauthorizedException,
+  );
+
+  // Rename passkey succeeds and rejects empty names
+  const renamed = await service.renamePasskey('u1', 'pk-1', 'Work Windows Hello');
+  assert.equal(renamed.device_name, 'Work Windows Hello');
+  await assert.rejects(
+    () => service.renamePasskey('u1', 'pk-1', '   '),
+    BadRequestException,
   );
 
   // Revoke passkey succeeds once, then throws NotFoundException on duplicate revoke

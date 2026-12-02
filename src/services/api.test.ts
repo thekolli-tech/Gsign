@@ -215,4 +215,41 @@ describe('Frontend API client contracts (mocked fetch)', () => {
       { url: '/api/v1/signing/portal/sign-tok-1/otp/verify', method: 'POST' },
     ]);
   });
+
+  it('calls MFA enrollment, confirmation, status, disable, and Passkey management endpoints', async () => {
+    const calls: Array<{ url: string; method?: string }> = [];
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(url), method: init?.method });
+      return new Response(JSON.stringify({ mfa_enabled: true, id: 'pk-1', device_name: 'Laptop' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }) as typeof fetch;
+
+    await api.getMfaStatus();
+    await api.enrollMfa();
+    await api.confirmMfa('123456');
+    await api.disableMfa('Pass123!', '123456');
+    await api.listPasskeys();
+    await api.getPasskeyRegisterOptions();
+    await api.verifyPasskeyRegistration({ challenge_id: 'c1', device_name: 'Laptop', response: {} });
+    await api.renamePasskey('pk-1', 'Work Laptop');
+    await api.revokePasskey('pk-1');
+    await api.getPasskeyLoginOptions('user@acme.in');
+    await api.verifyPasskeyLogin({ challenge_id: 'c2', response: {} });
+
+    assert.deepEqual(calls, [
+      { url: '/api/v1/auth/mfa/status', method: undefined },
+      { url: '/api/v1/auth/mfa/enroll', method: 'POST' },
+      { url: '/api/v1/auth/mfa/confirm', method: 'POST' },
+      { url: '/api/v1/auth/mfa/disable', method: 'POST' },
+      { url: '/api/v1/auth/passkeys', method: undefined },
+      { url: '/api/v1/auth/passkeys/register/options', method: 'POST' },
+      { url: '/api/v1/auth/passkeys/register/verify', method: 'POST' },
+      { url: '/api/v1/auth/passkeys/pk-1', method: 'PATCH' },
+      { url: '/api/v1/auth/passkeys/pk-1', method: 'DELETE' },
+      { url: '/api/v1/auth/passkeys/login/options', method: 'POST' },
+      { url: '/api/v1/auth/passkeys/login/verify', method: 'POST' },
+    ]);
+  });
 });

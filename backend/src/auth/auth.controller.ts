@@ -1,6 +1,7 @@
 import {
   Controller,
   Delete,
+  Patch,
   Post,
   Get,
   Body,
@@ -137,12 +138,32 @@ export class AuthController {
   }
 
   @UseGuards(AuthGuard)
+  @Get('mfa/status')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Check whether MFA is enabled for the current user' })
+  async getMfaStatus(@CurrentUser() user: any) {
+    const res = await (this.authService as any).db.executeAsSuperAdmin(async (client: any) => {
+      return client.query(`SELECT mfa_enabled FROM users WHERE id = $1::uuid LIMIT 1`, [user.id]);
+    });
+    return { mfa_enabled: Boolean(res.rows[0]?.mfa_enabled) };
+  }
+
+  @UseGuards(AuthGuard)
   @Post('mfa/enroll')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Initiate administrator TOTP MFA enrollment' })
   @ApiResponse({ status: 200, description: 'Returns TOTP secret and QR code Data URL' })
   async enrollMfa(@CurrentUser() user: any) {
     return this.authService.enrollMfa(user.id);
+  }
+
+  @UseGuards(AuthGuard)
+  @Post('mfa/confirm')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Confirm TOTP MFA enrollment with verification code' })
+  async confirmMfa(@CurrentUser() user: any, @Body() body: { code: string }) {
+    return this.authService.verifyMfaEnrollment(user.id, body?.code);
   }
 
   @Public()
@@ -401,6 +422,19 @@ export class AuthController {
       req.headers.origin as string | undefined,
       req.headers.host as string | undefined,
     );
+  }
+
+  @UseGuards(AuthGuard)
+  @Patch('passkeys/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Rename a registered WebAuthn passkey' })
+  async renamePasskey(
+    @CurrentUser() user: { id: string },
+    @Param('id') id: string,
+    @Body() body: { device_name: string },
+  ) {
+    return this.passkeysService.renamePasskey(user.id, id, body?.device_name);
   }
 
   @UseGuards(AuthGuard)

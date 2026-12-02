@@ -40,9 +40,12 @@ export const SignInView: React.FC = () => {
         challenge_id: init.challenge_id,
         response: assertion,
       });
-      await loadLiveWorkspaceData(verified?.session);
-      setActiveView('dashboard');
-      addToast('Signed In', 'Authenticated with passkey.', 'success');
+      if (verified?.session) {
+        await loadLiveWorkspaceData(verified.session);
+        routeUserByRole(verified.session);
+      } else {
+        setActiveView('dashboard');
+      }
     } catch (err: any) {
       const msg =
         err?.name === 'NotAllowedError'
