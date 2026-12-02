@@ -255,10 +255,20 @@ async function runTests() {
   assert(removed.removed === true, 'removes custom domain');
   assert((await service.getActiveSigningBaseUrl(tenantA)) === 'https://www.gsign.in', 'safe fallback after removal');
 
-  console.log('ALL CUSTOM DOMAINS TESTS PASSED');
+  if (typeof describe !== 'function') {
+    console.log('ALL CUSTOM DOMAINS TESTS PASSED');
+  }
 }
 
-runTests().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (typeof describe === 'function') {
+  describe('CustomDomainsService', () => {
+    it('passes all custom domain validation, DNS, signing link, and admin tests', async () => {
+      await runTests();
+    });
+  });
+} else {
+  runTests().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

@@ -118,10 +118,20 @@ async function runTests() {
     NotFoundException,
   );
 
-  console.log('ALL TYPED SIGNATURES & PASSKEYS TESTS PASSED');
+  if (typeof describe !== 'function') {
+    console.log('ALL TYPED SIGNATURES & PASSKEYS TESTS PASSED');
+  }
 }
 
-runTests().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (typeof describe === 'function') {
+  describe('PasskeysService & Typed Signatures', () => {
+    it('passes all typed signature, WebAuthn challenge, rename, and revoke tests', async () => {
+      await runTests();
+    });
+  });
+} else {
+  runTests().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

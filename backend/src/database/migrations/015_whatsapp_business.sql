@@ -1,5 +1,17 @@
 -- Migration 015: WhatsApp Business Cloud API Integration (configs, templates, messages, webhook dedup) with strict RLS
 
+CREATE TABLE IF NOT EXISTS public.whatsapp_configs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID NOT NULL UNIQUE REFERENCES public.tenants(id) ON DELETE CASCADE,
+    phone_number_id VARCHAR(128),
+    business_account_id VARCHAR(128),
+    webhook_verify_token VARCHAR(160),
+    is_enabled BOOLEAN NOT NULL DEFAULT false,
+    status VARCHAR(32) NOT NULL DEFAULT 'unconfigured',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 ALTER TABLE public.whatsapp_configs
     ADD COLUMN IF NOT EXISTS access_token_ciphertext TEXT,
     ADD COLUMN IF NOT EXISTS app_secret_ciphertext TEXT,

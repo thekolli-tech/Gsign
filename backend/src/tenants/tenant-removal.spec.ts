@@ -2,11 +2,16 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import * as crypto from 'crypto';
+import { Client } from 'pg';
 import request from 'supertest';
 import { AppModule } from '../app.module';
 import { CryptoService } from '../auth/crypto.service';
 import { SessionService } from '../auth/session.service';
 import { DatabaseService } from '../database/database.service';
+import {
+  createSyntheticTenantWithAdmin,
+  verifySafeIntegrationTarget,
+} from '../database/test-db-guard';
 
 describe('Safe Tenant Soft-Deletion / Archival & Access Denial (HTTP Integration)', () => {
   let app: INestApplication;
@@ -22,6 +27,8 @@ describe('Safe Tenant Soft-Deletion / Archival & Access Denial (HTTP Integration
   let tempEmail: string;
   const tempPassword = 'TenantArchive@2026!';
   const createdSessionIds: string[] = [];
+  const createdTenantIds: string[] = [];
+  const createdUserIds: string[] = [];
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -57,11 +64,18 @@ describe('Safe Tenant Soft-Deletion / Archival & Access Denial (HTTP Integration
     createdSessionIds.push(sOwner.sessionId);
     cookieOwner = `gsign_session=${sOwner.sessionId}`;
 
-    const tARes = await db.query(`SELECT id FROM tenants WHERE slug = 'gsign' LIMIT 1`);
-    const uARes = await db.query(`SELECT id FROM users WHERE email = 'priya@gsign.in' LIMIT 1`);
+    const { adminDbUrl } = await verifySafeIntegrationTarget();
+    const adminClient = new Client({ connectionString: adminDbUrl });
+    await adminClient.connect();
+    const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const fx = await createSyntheticTenantWithAdmin(adminClient, runId, 'rem-base');
+    await adminClient.end();
+    createdTenantIds.push(fx.tenantId);
+    createdUserIds.push(fx.userId);
+
     const sA = await sessionService.createSession(
-      uARes.rows[0].id,
-      tARes.rows[0].id,
+      fx.userId,
+      fx.tenantId,
       '127.0.0.1',
       'Supertest',
     );
@@ -73,18 +87,26 @@ describe('Safe Tenant Soft-Deletion / Archival & Access Denial (HTTP Integration
     for (const sid of createdSessionIds) {
       await sessionService.revokeSession(sid);
     }
-    if (tempTenantId) {
-      await db.executeAsSuperAdmin(async (client) => {
-        if (tempRegId) {
-          await client.query(`DELETE FROM company_registrations WHERE id = $1::uuid`, [tempRegId]);
+    const adminUrl =
+      process.env.ADMIN_DATABASE_URL ||
+      `postgresql://postgres:gsign_dev_password@${process.env.DB_HOST || '127.0.0.1'}:${process.env.DB_PORT || '5433'}/${process.env.DB_NAME || 'gsign_db'}`;
+    if (tempTenantId || tempUserId) {
+      const { Client } = await import('pg');
+      const adminClient = new Client({ connectionString: adminUrl });
+      await adminClient.connect();
+      try {
+        if (tempTenantId) {
+          if (tempRegId) {
+            await adminClient.query(`DELETE FROM company_registrations WHERE id = $1::uuid`, [tempRegId]);
+          }
+          await adminClient.query(`DELETE FROM tenants WHERE id = $1::uuid`, [tempTenantId]);
         }
-        await client.query(`DELETE FROM tenants WHERE id = $1::uuid`, [tempTenantId]);
-      });
-    }
-    if (tempUserId) {
-      await db.executeAsSuperAdmin(async (client) => {
-        await client.query(`DELETE FROM users WHERE id = $1::uuid`, [tempUserId]);
-      });
+        if (tempUserId) {
+          await adminClient.query(`DELETE FROM users WHERE id = $1::uuid`, [tempUserId]);
+        }
+      } finally {
+        await adminClient.end();
+      }
     }
     if (app) {
       await app.close();

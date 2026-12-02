@@ -206,10 +206,20 @@ async function runTests() {
   const hookRes2 = await svc.processWebhookPayload(JSON.parse(rawPayload));
   assert.equal(hookRes2.duplicates_ignored, 1);
 
-  console.log('ALL WHATSAPP BUSINESS TESTS PASSED');
+  if (typeof describe !== 'function') {
+    console.log('ALL WHATSAPP BUSINESS TESTS PASSED');
+  }
 }
 
-runTests().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (typeof describe === 'function') {
+  describe('WhatsAppService', () => {
+    it('passes all WhatsApp Business Cloud API, template, and webhook tests', async () => {
+      await runTests();
+    });
+  });
+} else {
+  runTests().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

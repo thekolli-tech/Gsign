@@ -155,10 +155,20 @@ async function runTests() {
   const logs = await ops.searchAuditLogs();
   assert(logs.length >= 4, 'audit logs searchable');
 
-  console.log('ALL PLATFORM OPS TESTS PASSED');
+  if (typeof describe !== 'function') {
+    console.log('ALL PLATFORM OPS TESTS PASSED');
+  }
 }
 
-runTests().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (typeof describe === 'function') {
+  describe('PlatformOpsService', () => {
+    it('passes all Platform Owner operations and guard tests', async () => {
+      await runTests();
+    });
+  });
+} else {
+  runTests().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

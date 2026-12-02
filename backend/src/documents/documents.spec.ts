@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigModule } from '@nestjs/config';
 import { InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import * as crypto from 'crypto';
+import { PDFDocument } from 'pdf-lib';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { DatabaseModule } from '../database/database.module';
@@ -105,7 +106,9 @@ describe('DocumentsService, Storage, PDF Generation, Integrity & Signing Integra
     });
     createdAgreementUuids.push(draft.uuid);
 
-    const originalBytes = Buffer.from('%PDF-1.4\n%Original uploaded test payload\n', 'utf8');
+    const pdfDoc = await PDFDocument.create();
+    pdfDoc.addPage([612, 792]);
+    const originalBytes = Buffer.from(await pdfDoc.save());
     const mockFile = {
       originalname: 'original_nda.pdf',
       mimetype: 'application/pdf',

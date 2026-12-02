@@ -188,10 +188,20 @@ async function runTests() {
     ForbiddenException,
   );
 
-  console.log('ALL MULTI-RECIPIENT SIGNING TESTS PASSED');
+  if (typeof describe !== 'function') {
+    console.log('ALL MULTI-RECIPIENT SIGNING TESTS PASSED');
+  }
 }
 
-runTests().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (typeof describe === 'function') {
+  describe('Multi-Recipient Signing', () => {
+    it('passes all sequential, parallel, role, and decline workflow tests', async () => {
+      await runTests();
+    });
+  });
+} else {
+  runTests().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

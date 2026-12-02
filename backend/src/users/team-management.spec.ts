@@ -457,6 +457,7 @@ describe('Task 1: Company Admin & Employee Management + Hardening (Mocked Unit T
     const authController = new AuthController(
       { inviteMember: inviteSpy } as any,
       { get: (_k: string, d?: any) => d } as any,
+      {} as any,
     );
 
     // Matches AuthGuard's request.user (which does NOT contain tenantId) + request.tenantId

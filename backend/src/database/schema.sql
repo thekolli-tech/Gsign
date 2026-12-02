@@ -278,7 +278,7 @@ CREATE TABLE IF NOT EXISTS payment_receipts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
     receipt_number VARCHAR(64) NOT NULL UNIQUE,
-    agreement_id UUID REFERENCES agreements(id) ON DELETE SET NULL,
+    agreement_id UUID,
     agreement_number VARCHAR(64),
     payer_name VARCHAR(255) NOT NULL,
     amount NUMERIC(12, 2) NOT NULL,
@@ -456,6 +456,16 @@ CREATE TABLE IF NOT EXISTS agreements (
 CREATE INDEX IF NOT EXISTS idx_agreements_tenant_id ON agreements(tenant_id);
 CREATE INDEX IF NOT EXISTS idx_agreements_status ON agreements(status);
 CREATE INDEX IF NOT EXISTS idx_agreements_created_by ON agreements(created_by);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_payment_receipts_agreement') THEN
+        ALTER TABLE payment_receipts
+            ADD CONSTRAINT fk_payment_receipts_agreement
+            FOREIGN KEY (agreement_id) REFERENCES agreements(id) ON DELETE SET NULL;
+    END IF;
+END
+$$;
 
 -- 20. Agreement Audit Trail Events
 CREATE TABLE IF NOT EXISTS agreement_events (

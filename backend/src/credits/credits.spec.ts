@@ -309,10 +309,20 @@ async function runTests() {
   );
   assert.equal(caseC.getCreditConsumeCalls(), 0);
 
-  console.log('ALL DOCUMENT CREDITS TESTS PASSED');
+  if (typeof describe !== 'function') {
+    console.log('ALL DOCUMENT CREDITS TESTS PASSED');
+  }
 }
 
-runTests().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (typeof describe === 'function') {
+  describe('CreditsService', () => {
+    it('passes all document credits and entitlement integration tests', async () => {
+      await runTests();
+    });
+  });
+} else {
+  runTests().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

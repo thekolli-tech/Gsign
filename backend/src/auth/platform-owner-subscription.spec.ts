@@ -7,6 +7,7 @@ import { DatabaseService } from '../database/database.service';
 import { RedisService } from '../redis/redis.service';
 import {
   cleanupSyntheticFixtures,
+  createSyntheticTenantWithAdmin,
   verifySafeIntegrationTarget,
 } from '../database/test-db-guard';
 import { AuthService } from './auth.service';
@@ -233,9 +234,11 @@ describe('Final Access-Control, Platform Owner & Subscription Model Tests', () =
     expect(setupResult.subscription_status).toBe('PAYMENT_PENDING'); // Must be PAYMENT_PENDING, NO FREE TRIAL
 
     // Verify in database that subscription is PAYMENT_PENDING
-    const subCheck = await db.query(
-      `SELECT status FROM tenant_subscriptions WHERE tenant_id = $1`,
-      [setupResult.tenant_id]
+    const subCheck = await db.executeWithTenantContext(setupResult.tenant_id, (client) =>
+      client.query(
+        `SELECT status FROM tenant_subscriptions WHERE tenant_id = $1`,
+        [setupResult.tenant_id]
+      ),
     );
     expect(subCheck.rows[0].status).toBe('PAYMENT_PENDING');
 
@@ -329,9 +332,11 @@ describe('Final Access-Control, Platform Owner & Subscription Model Tests', () =
     expect(manualResult.status).toBe('ACTIVE');
 
     // Verify audit log entry exists
-    const auditRes = await db.query(
-      `SELECT * FROM audit_logs WHERE target_id = $1 AND action = 'SUBSCRIPTION_MANUAL_ACTIVATION'`,
-      [setupResult.tenant_id]
+    const auditRes = await db.executeAsSuperAdmin((client) =>
+      client.query(
+        `SELECT * FROM audit_logs WHERE target_id = $1 AND action = 'SUBSCRIPTION_MANUAL_ACTIVATION'`,
+        [setupResult.tenant_id]
+      ),
     );
     expect(auditRes.rows.length).toBeGreaterThan(0);
     expect(auditRes.rows[0].actor_role).toBe('PLATFORM_OWNER');
@@ -349,10 +354,12 @@ describe('Final Access-Control, Platform Owner & Subscription Model Tests', () =
     const expiredTenantId = tenantRes.rows[0].id;
 
     // Insert an EXPIRED subscription
-    await db.query(
-      `INSERT INTO tenant_subscriptions (tenant_id, plan_id, billing_cycle, status, current_period_end)
-       VALUES ($1, $2, 'monthly', 'EXPIRED', NOW() - INTERVAL '5 days');`,
-      [expiredTenantId, testPlanId]
+    await db.executeWithTenantContext(expiredTenantId, (client) =>
+      client.query(
+        `INSERT INTO tenant_subscriptions (tenant_id, plan_id, billing_cycle, status, current_period_end)
+         VALUES ($1, $2, 'monthly', 'EXPIRED', NOW() - INTERVAL '5 days');`,
+        [expiredTenantId, testPlanId]
+      ),
     );
 
     const mockContext: any = {
@@ -369,18 +376,26 @@ describe('Final Access-Control, Platform Owner & Subscription Model Tests', () =
 
     await expect(subscriptionGuard.canActivate(mockContext)).rejects.toThrow(ForbiddenException);
 
-    // Clean up
-    await db.query(`DELETE FROM tenants WHERE id = $1;`, [expiredTenantId]);
+    // Clean up using administrative role (gsign_app intentionally lacks DELETE on tenants)
+    const adminUrl =
+      process.env.ADMIN_DATABASE_URL ||
+      `postgresql://postgres:gsign_dev_password@${process.env.DB_HOST || '127.0.0.1'}:${process.env.DB_PORT || '5433'}/${process.env.DB_NAME || 'gsign_db'}`;
+    const { Client } = await import('pg');
+    const adminClient = new Client({ connectionString: adminUrl });
+    await adminClient.connect();
+    try {
+      await adminClient.query(`DELETE FROM tenants WHERE id = $1;`, [expiredTenantId]);
+    } finally {
+      await adminClient.end();
+    }
   });
 
   // TEST 10 & 11: Company Admin invites employees, no public individual signup
   it('Requirement 10 & 11: Company Admin can invite employees, and employees must join via secure token', async () => {
     const ts = Date.now();
-    // Get Priya's tenant (GSIGN Pvt Ltd) and admin user
-    const priyaTenant = await db.query(`SELECT id FROM tenants WHERE slug = 'gsign';`);
-    const tenantId = priyaTenant.rows[0].id;
-    const priyaUser = await db.query(`SELECT id FROM users WHERE email = 'priya@gsign.in';`);
-    const inviterId = priyaUser.rows[0].id;
+    const fx = await createSyntheticTenantWithAdmin(adminClient!, `${ts}-inv`, 'po-inv');
+    const tenantId = fx.tenantId;
+    const inviterId = fx.userId;
 
     const inviter = { id: inviterId, tenantId };
     const inviteRes = await authService.inviteMember(inviter, {
@@ -473,12 +488,12 @@ describe('Final Access-Control, Platform Owner & Subscription Model Tests', () =
   });
 
   it('Regression: Cross-tenant RLS isolation for subscriptions, invoices, and Platform Owner DB session fallback', async () => {
-    const tenants = await db.query(`SELECT id, slug FROM tenants WHERE slug IN ('gsign', 'acme') ORDER BY slug ASC`);
-    expect(tenants.rows.length).toBeGreaterThanOrEqual(2);
-    const acmeTenant = tenants.rows.find(t => t.slug === 'acme');
-    const gsignTenant = tenants.rows.find(t => t.slug === 'gsign');
-    expect(acmeTenant).toBeDefined();
-    expect(gsignTenant).toBeDefined();
+    const runId = `${Date.now()}-rls-sub`;
+    const fxGsign = await createSyntheticTenantWithAdmin(adminClient!, runId, 'rls-gsign');
+    const fxAcme = await createSyntheticTenantWithAdmin(adminClient!, runId, 'rls-acme');
+    const acmeTenant = { id: fxAcme.tenantId, slug: 'rls-acme' };
+    const gsignTenant = { id: fxGsign.tenantId, slug: 'rls-gsign' };
+    try {
 
     // 1. Tenant-scoped subscription & invoice queries execute inside RLS tenant context
     const gsignSub = await subscriptionsService.getCurrentSubscription(gsignTenant.id);
@@ -514,6 +529,12 @@ describe('Final Access-Control, Platform Owner & Subscription Model Tests', () =
     await sessionService.revokeSession(sid);
     const afterRevoke = await sessionService.getSession(sid);
     expect(afterRevoke).toBeNull();
+    } finally {
+      await cleanupSyntheticFixtures(adminClient, {
+        tenantIds: [fxGsign.tenantId, fxAcme.tenantId],
+        userIds: [fxGsign.userId, fxAcme.userId],
+      });
+    }
   });
 
   afterAll(async () => {

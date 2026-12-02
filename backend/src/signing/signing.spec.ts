@@ -19,6 +19,7 @@ import {
 import { RedisModule } from '../redis/redis.module';
 import { RedisService } from '../redis/redis.service';
 import { AgreementsService } from '../agreements/agreements.service';
+import { EmailService } from '../notifications/email.service';
 import { SigningService } from './signing.service';
 
 describe('SigningService, OTP, Sequential/Concurrent Signing & RLS Isolation', () => {
@@ -27,6 +28,7 @@ describe('SigningService, OTP, Sequential/Concurrent Signing & RLS Isolation', (
   let adminClient: Client | null = null;
   let agreementsService: AgreementsService;
   let signingService: SigningService;
+  const capturedEmails: Array<{ to: string; template: string; signingUrl?: string }> = [];
   let tenantAId: string;
   let tenantBId: string;
   let userA: any;
@@ -45,7 +47,23 @@ describe('SigningService, OTP, Sequential/Concurrent Signing & RLS Isolation', (
         DatabaseModule,
         RedisModule,
       ],
-      providers: [AgreementsService, SigningService],
+      providers: [
+        AgreementsService,
+        SigningService,
+        {
+          provide: EmailService,
+          useValue: {
+            sendNotification: jest.fn(async (opts: any) => {
+              capturedEmails.push({
+                to: opts.to,
+                template: opts.template,
+                signingUrl: opts.payload?.signingUrl,
+              });
+              return { outboxId: 'mock-outbox', delivered: true, deliveryStatus: 'sent', retryable: false };
+            }),
+          },
+        },
+      ],
     }).compile();
 
     db = module.get<DatabaseService>(DatabaseService);
@@ -225,15 +243,19 @@ describe('SigningService, OTP, Sequential/Concurrent Signing & RLS Isolation', (
     const portal1After = await signingService.getPortalByToken(rec1.signing_token);
     expect(portal1After.portal_status).toBe('ALREADY_SIGNED');
 
-    // Now Recipient 2 is unlocked
-    const portal2Now = await signingService.getPortalByToken(rec2.signing_token);
+    // Now Recipient 2 is unlocked with freshly dispatched sequential invite token
+    const rec2Invite = [...capturedEmails].reverse().find((e) => e.to === 'bob@example.com' && e.signingUrl?.includes('token='));
+    const rec2LiveToken = rec2Invite?.signingUrl
+      ? new URL(rec2Invite.signingUrl).searchParams.get('token') || rec2.signing_token
+      : rec2.signing_token;
+    const portal2Now = await signingService.getPortalByToken(rec2LiveToken);
     expect(portal2Now.portal_status).toBe('OTP_REQUIRED');
 
     await setKnownOtpForRecipient(rec2.id, '987654', false);
-    await signingService.verifyOtp(rec2.signing_token, '987654', '127.0.0.1');
+    await signingService.verifyOtp(rec2LiveToken, '987654', '127.0.0.1');
 
     const finalSign = await signingService.submitSignature(
-      rec2.signing_token,
+      rec2LiveToken,
       {
         signature_data_url: 'data:image/png;base64,SIG2',
         consent_accepted: true,

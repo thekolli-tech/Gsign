@@ -44,7 +44,14 @@ export function assertSafeTestDatabase(url: string, label: string): { host: stri
   }
 
   const isLocalLoopback = host === '127.0.0.1' || host === 'localhost' || host === '::1';
-  if (!isLocalLoopback) {
+  if (isLocalLoopback) {
+    const expectedLocalDb = (process.env.GSIGN_EXPECTED_TEST_DATABASE_NAME || 'gsign_db').trim().toLowerCase();
+    if (dbName !== expectedLocalDb) {
+      throw new Error(
+        `Refusing to run destructive integration fixtures against unexpected local database ${label} (${host}/${dbName}); expected ${expectedLocalDb}.`,
+      );
+    }
+  } else {
     if (process.env.GSIGN_ALLOW_STAGING_INTEGRATION_TESTS !== 'true') {
       throw new Error(
         `Refusing to run destructive integration fixtures against non-local ${label} (${host}/${dbName}) without GSIGN_ALLOW_STAGING_INTEGRATION_TESTS=true.`,
@@ -137,9 +144,10 @@ export async function verifySafeIntegrationTarget(): Promise<{
   adminDbUrl: string;
   isNonLocal: boolean;
 }> {
+  const defaultPort = process.env.DB_PORT || '5433';
   const dbUrl =
     process.env.DATABASE_URL ||
-    'postgres://postgres:gsign_dev_password@127.0.0.1:5432/gsign_db';
+    `postgres://postgres:gsign_dev_password@127.0.0.1:${defaultPort}/gsign_db`;
   const dbIdentity = assertSafeTestDatabase(dbUrl, 'DATABASE_URL');
 
   const adminDbUrl = process.env.ADMIN_DATABASE_URL || dbUrl;
@@ -152,6 +160,15 @@ export async function verifySafeIntegrationTarget(): Promise<{
   }
 
   const isNonLocal = !isLocalLoopbackHost(dbIdentity.host);
+  if (!isNonLocal) {
+    const dbPort = new URL(dbUrl).port || '5432';
+    const adminPort = new URL(adminDbUrl).port || '5432';
+    if (dbPort !== defaultPort || adminPort !== defaultPort) {
+      throw new Error(
+        `Refusing to connect integration tests to local port ${dbPort}/${adminPort}; expected isolated test port ${defaultPort}.`,
+      );
+    }
+  }
   if (isNonLocal || process.env.GSIGN_EXPECTED_STAGING_IDENTITY_MARKER) {
     const appClient = new Client({ connectionString: dbUrl });
     await appClient.connect();

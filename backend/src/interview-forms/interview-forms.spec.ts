@@ -202,10 +202,20 @@ async function runTests() {
   formsMap.get('form-1').status = 'closed';
   await assert.rejects(() => service.getPublicFormByToken(regenerated.public_token!, '1.2.3.4'), GoneException);
 
-  console.log('ALL INTERVIEW FORMS TESTS PASSED');
+  if (typeof describe !== 'function') {
+    console.log('ALL INTERVIEW FORMS TESTS PASSED');
+  }
 }
 
-runTests().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (typeof describe === 'function') {
+  describe('InterviewFormsService', () => {
+    it('passes all QR interview form and submission tests', async () => {
+      await runTests();
+    });
+  });
+} else {
+  runTests().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

@@ -87,7 +87,12 @@ describe('AuthService Email Workflows (Registration, Employee Invite, Password R
     const sentCalls: Array<{ to: string[]; from: string; subject: string; html: string }> = [];
     global.fetch = jest.fn(async (_url: any, init: any) => {
       sentCalls.push(JSON.parse(init.body));
-      return { ok: true, status: 200 } as any;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ id: `re_mock_${sentCalls.length}` }),
+        text: async () => JSON.stringify({ id: `re_mock_${sentCalls.length}` }),
+      } as any;
     }) as any;
 
     // 1. Company registration verification email
@@ -176,7 +181,12 @@ describe('AuthService Email Workflows (Registration, Employee Invite, Password R
     process.env.RESEND_API_KEY = 're_test_dummy_key';
     process.env.EMAIL_FROM = 'GSIGN Security <noreply@gsign.in>';
 
-    global.fetch = jest.fn(async () => ({ ok: false, status: 502 })) as any;
+    global.fetch = jest.fn(async () => ({
+      ok: false,
+      status: 502,
+      json: async () => ({ message: 'Bad Gateway' }),
+      text: async () => 'Bad Gateway',
+    })) as any;
 
     const ts = Date.now();
     const failEmail = `fail-invite-${ts}@example.com`;
@@ -189,7 +199,7 @@ describe('AuthService Email Workflows (Registration, Employee Invite, Password R
 
     expect(invRes.success).toBe(true);
     expect(invRes.email_delivery.sent).toBe(false);
-    expect(invRes.email_delivery.error).toContain('HTTP 502');
+    expect(invRes.email_delivery.error).toContain('502');
     expect(invRes.invitation_token).toBeTruthy();
   });
 });

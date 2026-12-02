@@ -153,7 +153,9 @@ describe('AuthService & Security Integration Tests (Milestone 1)', () => {
     expect(parsed.userId).toBe(testUserId);
 
     // Verify session in Database
-    const dbRes = await db.query(`SELECT * FROM sessions WHERE id = $1;`, [session.sessionId]);
+    const dbRes = await db.executeWithTenantContext(testTenantId, (client) =>
+      client.query(`SELECT * FROM sessions WHERE id = $1;`, [session.sessionId]),
+    );
     expect(dbRes.rows).toHaveLength(1);
     expect(dbRes.rows[0].user_id).toBe(testUserId);
   });
@@ -168,9 +170,11 @@ describe('AuthService & Security Integration Tests (Milestone 1)', () => {
     );
 
     // Manually backdate the session expiry in DB to simulate expiration
-    await db.query(
-      `UPDATE sessions SET expires_at = NOW() - INTERVAL '1 hour' WHERE id = $1;`,
-      [session.sessionId]
+    await db.executeWithTenantContext(testTenantId, (client) =>
+      client.query(
+        `UPDATE sessions SET expires_at = NOW() - INTERVAL '1 hour' WHERE id = $1;`,
+        [session.sessionId]
+      ),
     );
     // Delete from Redis so it falls back to DB expiration check
     await redis.del(`session:${session.sessionId}`);
@@ -200,7 +204,9 @@ describe('AuthService & Security Integration Tests (Milestone 1)', () => {
     expect(cached).toBeNull();
 
     // Verify session is revoked in DB
-    const dbRes = await db.query(`SELECT revoked_at FROM sessions WHERE id = $1;`, [session.sessionId]);
+    const dbRes = await db.executeWithTenantContext(testTenantId, (client) =>
+      client.query(`SELECT revoked_at FROM sessions WHERE id = $1;`, [session.sessionId]),
+    );
     expect(dbRes.rows[0].revoked_at).not.toBeNull();
 
     // Verify getSession returns null

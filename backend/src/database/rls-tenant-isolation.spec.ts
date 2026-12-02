@@ -14,10 +14,11 @@ describe('PostgreSQL Row-Level Security (RLS) & Multi-Tenant Isolation Tests', (
   let userBId: string | null = null;
 
   beforeAll(async () => {
+    const port = process.env.DB_PORT || '5433';
     // adminClient connects as administrative role ONLY for fixture setup & cleanup
-    const adminDbUrl = process.env.ADMIN_DATABASE_URL || 'postgres://postgres:gsign_dev_password@127.0.0.1:5432/gsign_db';
+    const adminDbUrl = process.env.ADMIN_DATABASE_URL || `postgres://postgres:gsign_dev_password@127.0.0.1:${port}/gsign_db`;
     // appClient connects as non-superuser gsign_app (NOBYPASSRLS) for all RLS assertions
-    const appDbUrl = process.env.DATABASE_URL || 'postgres://gsign_app:gsign_dev_password@127.0.0.1:5432/gsign_db';
+    const appDbUrl = process.env.DATABASE_URL || `postgres://gsign_app:gsign_dev_password@127.0.0.1:${port}/gsign_db`;
 
     const adminIdentity = assertSafeTestDatabase(adminDbUrl, 'ADMIN_DATABASE_URL');
     const appIdentity = assertSafeTestDatabase(appDbUrl, 'DATABASE_URL');
@@ -25,6 +26,15 @@ describe('PostgreSQL Row-Level Security (RLS) & Multi-Tenant Isolation Tests', (
       throw new Error(
         `ADMIN_DATABASE_URL (${adminIdentity.host}/${adminIdentity.dbName}) must target the exact same host and database as DATABASE_URL (${appIdentity.host}/${appIdentity.dbName}).`,
       );
+    }
+    if (isLocalLoopbackHost(appIdentity.host)) {
+      const appPort = new URL(appDbUrl).port || '5432';
+      const adminPort = new URL(adminDbUrl).port || '5432';
+      if (appPort !== port || adminPort !== port) {
+        throw new Error(
+          `Refusing to connect RLS tests to local port ${appPort}/${adminPort}; expected isolated test port ${port}.`,
+        );
+      }
     }
 
     adminClient = new Client({ connectionString: adminDbUrl });

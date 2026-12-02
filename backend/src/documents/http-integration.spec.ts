@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import * as crypto from 'crypto';
 import request from 'supertest';
+import { PDFDocument } from 'pdf-lib';
 import { AppModule } from '../app.module';
 import { SessionService } from '../auth/session.service';
 import { DatabaseService } from '../database/database.service';
@@ -37,9 +38,10 @@ describe('Priority 4.1 HTTP Integration Tests (Supertest + INestApplication)', (
   const createdAgreementIds: string[] = [];
 
   beforeAll(async () => {
+    const defaultPort = process.env.DB_PORT || '5433';
     const dbUrl =
       process.env.DATABASE_URL ||
-      'postgres://postgres:gsign_dev_password@127.0.0.1:5432/gsign_db';
+      `postgres://postgres:gsign_dev_password@127.0.0.1:${defaultPort}/gsign_db`;
     const dbIdentity = assertSafeTestDatabase(dbUrl, 'DATABASE_URL');
 
     const adminDbUrl = process.env.ADMIN_DATABASE_URL || dbUrl;
@@ -48,6 +50,15 @@ describe('Priority 4.1 HTTP Integration Tests (Supertest + INestApplication)', (
       throw new Error(
         `ADMIN_DATABASE_URL (${adminIdentity.host}/${adminIdentity.dbName}) must target the exact same host and database as DATABASE_URL (${dbIdentity.host}/${dbIdentity.dbName}).`,
       );
+    }
+    if (isLocalLoopbackHost(dbIdentity.host)) {
+      const dbPort = new URL(dbUrl).port || '5432';
+      const adminPort = new URL(adminDbUrl).port || '5432';
+      if (dbPort !== defaultPort || adminPort !== defaultPort) {
+        throw new Error(
+          `Refusing to connect HTTP integration tests to local port ${dbPort}/${adminPort}; expected isolated test port ${defaultPort}.`,
+        );
+      }
     }
 
     if (!isLocalLoopbackHost(dbIdentity.host) || process.env.GSIGN_EXPECTED_STAGING_IDENTITY_MARKER) {
@@ -285,7 +296,9 @@ describe('Priority 4.1 HTTP Integration Tests (Supertest + INestApplication)', (
       .expect(400);
 
     // 5. Valid PDF upload succeeds & increments storage_bytes_used
-    const validPdf = Buffer.from('%PDF-1.4\n%Valid HTTP Upload\n');
+    const pdfDoc = await PDFDocument.create();
+    pdfDoc.addPage([612, 792]);
+    const validPdf = Buffer.from(await pdfDoc.save());
     const uploadRes = await request(app.getHttpServer())
       .post('/api/v1/documents/upload')
       .set('Cookie', cookieTenantAAdmin)
@@ -499,8 +512,16 @@ describe('Priority 4.1 HTTP Integration Tests (Supertest + INestApplication)', (
       .set('Cookie', tempCookie)
       .expect(401);
 
-    await db.executeAsSuperAdmin(async (client) => {
-      await client.query(`DELETE FROM users WHERE id = $1::uuid`, [setup.uId]);
-    });
+    const adminUrl =
+      process.env.ADMIN_DATABASE_URL ||
+      `postgresql://postgres:gsign_dev_password@${process.env.DB_HOST || '127.0.0.1'}:${process.env.DB_PORT || '5433'}/${process.env.DB_NAME || 'gsign_db'}`;
+    const { Client } = await import('pg');
+    const adminClient = new Client({ connectionString: adminUrl });
+    await adminClient.connect();
+    try {
+      await adminClient.query(`DELETE FROM users WHERE id = $1::uuid`, [setup.uId]);
+    } finally {
+      await adminClient.end();
+    }
   });
 });

@@ -132,10 +132,20 @@ async function runTests() {
   assert.equal(pdfOut.buffer.subarray(0, 5).toString('ascii'), '%PDF-');
   assert.ok(pdfOut.buffer.length > 500);
 
-  console.log('ALL REPORTS & ANALYTICS TESTS PASSED');
+  if (typeof describe !== 'function') {
+    console.log('ALL REPORTS & ANALYTICS TESTS PASSED');
+  }
 }
 
-runTests().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (typeof describe === 'function') {
+  describe('ReportsService', () => {
+    it('passes all reports and analytics tests', async () => {
+      await runTests();
+    });
+  });
+} else {
+  runTests().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
