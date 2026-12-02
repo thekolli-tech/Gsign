@@ -1,10 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ANNUAL_DISCOUNT_LABEL,
+  ANNUAL_DISCOUNT_PERCENT,
   normalizeSubscriptionPlan,
   isCustomEnterprisePlan,
   isPlanPurchasable,
   getDisplayPlanPrice,
+  getPlanBillingBreakdown,
+  formatInrAmount,
   getPricingViewState,
   parsePlanFeatures,
   calculatePlanPricing,
@@ -203,5 +207,41 @@ describe('Dynamic Public Pricing Logic', () => {
     assert.equal(proAnnual.taxAmount, 5398.2);
     assert.equal(proAnnual.totalAmount, 35388.2);
     assert.equal(proAnnual.totalPaise, 3538820);
+  });
+
+  it('uses backend pricing_breakdown as source of truth and exposes consistent 17% annual discount label', () => {
+    assert.equal(ANNUAL_DISCOUNT_PERCENT, 17);
+    assert.equal(ANNUAL_DISCOUNT_LABEL, 'Save 17%');
+
+    const plan = normalizeSubscriptionPlan({
+      id: 'plan-starter',
+      name: 'Starter Plan',
+      slug: 'starter',
+      monthly_price: 499,
+      annual_price: 4990,
+      pricing_breakdown: {
+        monthly: { baseAmount: 499, gstRate: 0.18, taxAmount: 89.82, totalAmount: 588.82, totalPaise: 58882 },
+        annual: { baseAmount: 4990, gstRate: 0.18, taxAmount: 898.2, totalAmount: 5888.2, totalPaise: 588820 },
+      },
+    });
+
+    assert.deepEqual(getPlanBillingBreakdown(plan, 'monthly'), {
+      baseAmount: 499,
+      gstRate: 0.18,
+      taxAmount: 89.82,
+      totalAmount: 588.82,
+      totalPaise: 58882,
+    });
+    assert.deepEqual(getPlanBillingBreakdown(plan, 'annual'), {
+      baseAmount: 4990,
+      gstRate: 0.18,
+      taxAmount: 898.2,
+      totalAmount: 5888.2,
+      totalPaise: 588820,
+    });
+
+    assert.equal(formatInrAmount(499), '₹499');
+    assert.equal(formatInrAmount(89.82), '₹89.82');
+    assert.equal(formatInrAmount(5888.2), '₹5,888.20');
   });
 });

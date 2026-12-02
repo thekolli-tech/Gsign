@@ -162,28 +162,28 @@ export const SignInView: React.FC = () => {
             onClick={() => setActiveView('landing')}
           />
         </div>
-        <div className="flex items-center gap-3 sm:gap-4 text-xs font-medium">
+        <div className="flex items-center gap-2.5 sm:gap-4 text-xs font-medium shrink-0">
           <button
             onClick={() => setActiveView('landing')}
-            className="text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer"
+            className="whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer"
           >
             Home
           </button>
           <button
             onClick={() => setActiveView('pricing')}
-            className="text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer"
+            className="whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer"
           >
             Pricing
           </button>
           <button
             onClick={() => setActiveView('contact_sales')}
-            className="hidden sm:inline text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer"
+            className="hidden sm:inline whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer"
           >
             Contact Sales
           </button>
           <button
             onClick={() => setActiveView('register_company')}
-            className="glass-btn-primary px-3.5 py-1.5 rounded-xl text-xs"
+            className="glass-btn-primary whitespace-nowrap shrink-0 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs"
           >
             Register Company
           </button>

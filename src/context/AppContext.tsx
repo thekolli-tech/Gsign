@@ -12,6 +12,7 @@ import {
 } from '../types';
 import { api } from '../services/api';
 import { restoreAppSession, performAppLogout } from './sessionLifecycle';
+import { extractSigningTokenFromLocation, resolvePopStateNavigation } from '../utils/signingRoute';
 
 export type ActiveView = 
   | 'dashboard' 
@@ -25,6 +26,7 @@ export type ActiveView =
   | 'webhooks'
   | 'interview_forms'
   | 'public_interview_form'
+  | 'support_desk'
   | 'subscription' 
   | 'ai_assistant'
   | 'ai_trainer'
@@ -219,6 +221,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const params = new URLSearchParams(window.location.search);
       const preserveCurrentUrl =
         pathname.startsWith('/apply/') ||
+        pathname.startsWith('/sign/') ||
         params.has('token') ||
         params.has('verify_token') ||
         params.has('invite_token');
@@ -265,21 +268,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     syncHistory(activeViewRef.current, 'replace');
     const handlePopState = (event: PopStateEvent) => {
-      const stateView = event.state?.gsignView as ActiveView | undefined;
-      let targetView: ActiveView =
-        stateView ?? getViewFromPath(window.location.pathname) ?? 'landing';
+      const resolved = resolvePopStateNavigation<ActiveView>({
+        stateView: event.state?.gsignView as ActiveView | undefined,
+        pathname: window.location.pathname,
+        search: window.location.search,
+        isAuthenticated: isAuthenticatedRef.current,
+        isPublicView: (view) => PUBLIC_VIEWS.has(view),
+        getViewFromPath,
+        defaultAuthenticatedView: 'dashboard',
+        defaultPublicView: 'landing',
+        blockedAuthenticatedViews: ['signin', 'register_company', 'accept_invite'],
+      });
 
-      if (isAuthenticatedRef.current && ['signin', 'register_company', 'accept_invite'].includes(targetView)) {
-        targetView = 'dashboard';
-        syncHistory(targetView, 'replace');
-      } else if (!isAuthenticatedRef.current && !PUBLIC_VIEWS.has(targetView)) {
-        targetView = 'landing';
-        syncHistory(targetView, 'replace');
+      if (resolved.shouldReplaceHistory) {
+        syncHistory(resolved.activeView, 'replace');
       }
 
-      sessionStorage.setItem('gsign_active_view', targetView);
-      activeViewRef.current = targetView;
-      setActiveViewState(targetView);
+      sessionStorage.setItem('gsign_active_view', resolved.activeView);
+      activeViewRef.current = resolved.activeView;
+      setActiveViewState(resolved.activeView);
+      setSigningToken(resolved.signingToken);
+      setRecipientModalOpen(resolved.recipientModalOpen);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -290,7 +299,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [signingAgreement, setSigningAgreement] = useState<Agreement | null>(null);
   const [signingToken, setSigningToken] = useState<string | null>(() => {
     try {
-      return new URLSearchParams(window.location.search).get('token');
+      return extractSigningTokenFromLocation(window.location.pathname, window.location.search);
     } catch {
       return null;
     }

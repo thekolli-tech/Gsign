@@ -12,7 +12,8 @@ export type NotificationTemplateKey =
   | 'signing_otp'
   | 'pending_work_reminder'
   | 'interview_submission_received'
-  | 'interview_candidate_confirmation';
+  | 'interview_candidate_confirmation'
+  | 'support_ticket_update';
 
 export type NotificationPayloadMap = {
   email_verification: {
@@ -33,6 +34,7 @@ export type NotificationPayloadMap = {
   };
   agreement_signed: { recipientName: string; signerName: string; agreementNumber: string; agreementTitle: string };
   agreement_completed: { recipientName: string; agreementNumber: string; agreementTitle: string };
+  support_ticket_update: { ticketNumber: string; subject: string; message: string };
   payment_confirmation: { recipientName: string; companyName: string; planName: string; amountInr: number; checkoutReference: string };
   payment_failure: { recipientName: string; companyName: string; planName: string; checkoutReference: string; reason?: string };
   company_registration_ack: { recipientName: string; companyName: string };
@@ -359,6 +361,21 @@ export function renderEmailTemplate<K extends NotificationTemplateKey>(
            <p style="font-size:12px;color:#64748b;">The hiring team will review your submission and contact you if your profile matches their requirements.</p>`,
         ),
         text: `Hello ${p.candidateName}, your application for ${p.formTitle} at ${p.companyName} has been received. Reference: ${p.submissionReference}.`,
+      };
+    }
+
+    case 'support_ticket_update': {
+      const p = data as NotificationPayloadMap['support_ticket_update'];
+      const subject = `[${p.ticketNumber}] ${p.subject}`;
+      return {
+        subject,
+        html: wrapLayout(
+          `Support Desk · ${p.ticketNumber}`,
+          `<p><strong>Ticket:</strong> ${escapeHtml(p.ticketNumber)}</p>
+           <p><strong>Subject:</strong> ${escapeHtml(p.subject)}</p>
+           <div style="margin:12px 0;padding:12px;background:#f8fafc;border-radius:8px;">${escapeHtml(p.message).replace(/\n/g, '<br/>')}</div>`,
+        ),
+        text: `${subject}\n\n${p.message}`,
       };
     }
   }

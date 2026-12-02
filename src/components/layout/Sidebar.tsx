@@ -27,6 +27,7 @@ import {
   PanelLeftOpen,
   Webhook,
   QrCode,
+  LifeBuoy,
   ChevronDown,
   ChevronRight,
   Plus,
@@ -89,6 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     { id: 'branding_domain', label: 'Branding & Domain', icon: <Palette size={17} />, onClick: () => setActiveView('branding_domain') },
     { id: 'webhooks', label: 'Webhooks', icon: <Webhook size={17} />, onClick: () => setActiveView('webhooks') },
     { id: 'interview_forms', label: 'Interview Forms', icon: <QrCode size={17} />, onClick: () => setActiveView('interview_forms') },
+    { id: 'support_desk', label: 'Support Desk', icon: <LifeBuoy size={17} />, onClick: () => setActiveView('support_desk') },
     { id: 'subscription', label: 'Subscription', icon: <CreditCard size={17} />, onClick: () => setActiveView('subscription') },
   ];
 
@@ -129,6 +131,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
       label: 'Sales Inquiries',
       icon: <Inbox size={17} />,
       onClick: () => setActiveView('superadmin_sales_inquiries')
+    },
+    {
+      id: 'support_desk',
+      label: 'Support Desk',
+      icon: <LifeBuoy size={17} />,
+      onClick: () => setActiveView('support_desk')
     },
   ];
 

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
+import { getCleanedSigningUrl } from '../../utils/signingRoute';
 import { ThumbImpressionCapture, CapturedThumbImpression } from '../signing/ThumbImpressionCapture';
 import {
   BiometricCapabilitiesResponse,
@@ -153,8 +154,9 @@ export const RecipientPortalModal: React.FC = () => {
     setPortalData(null);
     setPortalError(null);
     setStep(1);
-    if (window.location.search.includes('token=')) {
-      window.history.replaceState({}, '', window.location.pathname);
+    const cleanedUrl = getCleanedSigningUrl(window.location.pathname, window.location.search);
+    if (cleanedUrl) {
+      window.history.replaceState(window.history.state, '', cleanedUrl);
     }
   };
 

@@ -218,3 +218,45 @@ Upon written approval of this architecture blueprint, the development team will 
 2. Execute PostgreSQL database migrations for all 28 entities and configure Row-Level Security policies.
 3. Implement `TenantContextMiddleware`, Argon2id password hashing, and RFC 6238 TOTP admin MFA.
 4. Deliver automated test suite demonstrating complete tenant isolation across two test companies (Company A and Company B).
+
+---
+
+## 6. Post-Manual-Testing Implementation Phase (Deferred Backlog)
+
+> **Status:** Deferred — **Do NOT implement until full manual testing of the existing GSIGN platform is completed, existing issues are resolved, and explicit authorization is granted.**
+> **Isolation:** Kept strictly separate from existing GSIGN modules; no placeholder pages, schema changes, or partial UI should be added prior to phase kickoff.
+
+1. **Client Modification Request**
+   - Allow clients or employees to request corrections to agreements/documents before signing.
+
+2. **Client & Employee Document Storage**
+   - Provide a structured document storage facility so clients and employees can access their relevant documents without depending on manual file sharing or downloading from GSIGN.
+
+3. **Employee Onboarding**
+   - Add an Employee Onboarding module in the navigation menu, including employee records, document verification, probation tracking, and related onboarding information.
+
+4. **Offer Letter Enhancements**
+   - Support fields for designation, salary, probation period, joining date, and address when preparing an offer letter/agreement.
+
+5. **Operational Tools**
+   - Introduce an AI-powered operational assistant or lightweight notes/comments functionality to help resolve employee and client queries.
+
+6. **Operational Tracking**
+   - Provide visibility into upcoming employee joiners, with weekly and monthly tracking.
+
+7. **FAQ & Support**
+   - Create help and support functionality for both employees and clients.
+
+8. **Feature Requests**
+   - Create a dedicated page where clients can submit suggestions and request new functionalities.
+
+9. **Support Desk & Ticket Management System**
+   - Build a dedicated support desk and ticket management system within GSIGN (distinct from FAQ & Support / knowledge-base help).
+   - **Ticket Creation:** Clients and employees can raise tickets with subject, description, category, priority, and file attachments, generating a unique ticket reference ID.
+   - **Ticket Lifecycle:** Support `Open`, `In Progress`, `Waiting for Response`, `Resolved`, and `Closed` statuses, with updates restricted to authorized support staff.
+   - **Ticket Assignment:** Assign and reassign tickets to support team members and track ownership.
+   - **Ticket Communication:** Threaded requester-staff conversations, requester replies/follow-ups, and internal notes visible only to authorized support staff.
+   - **Notifications:** Notify users on ticket creation, replies, assignments, and status changes using existing notification infrastructure where appropriate.
+   - **Support Dashboard:** Metrics for total, open/in-progress, unassigned, overdue, and resolved tickets, plus workload and resolution statistics.
+   - **Access Control:** Enforce tenant isolation and role-based permissions across clients (organization & permitted users), employees (assigned permissions), support staff (assigned/authorized scope), and platform owners (oversight).
+   - **Search and Filtering:** Search by ticket ID, subject, and requester; filter by status, priority, category, assignee, and date.

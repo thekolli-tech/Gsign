@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { api } from '../../services/api';
 import {
+  ANNUAL_DISCOUNT_LABEL,
   PublicSubscriptionPlan,
-  getDisplayPlanPrice,
+  formatInrAmount,
+  getPlanBillingBreakdown,
   isCustomEnterprisePlan,
   isPlanPurchasable,
   normalizeSubscriptionPlan,
@@ -84,8 +86,8 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
               }`}
             >
               <span>Annual</span>
-              <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-semibold text-white">
-                Save 20%
+              <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-semibold text-white whitespace-nowrap">
+                {ANNUAL_DISCOUNT_LABEL}
               </span>
             </button>
           </div>
@@ -135,12 +137,8 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
               const isEnterprise = isCustomEnterprisePlan(plan);
               const purchasable = isPlanPurchasable(plan);
               const highlighted = !isEnterprise && index === 1;
-              const priceValue = getDisplayPlanPrice(plan, billingCycle);
-              const formattedPrice = new Intl.NumberFormat('en-IN', {
-                style: 'currency',
-                currency: 'INR',
-                maximumFractionDigits: priceValue % 1 === 0 ? 0 : 2,
-              }).format(priceValue);
+              const breakdown = getPlanBillingBreakdown(plan, billingCycle);
+              const formattedPrice = formatInrAmount(breakdown.baseAmount);
               const featureList = Array.isArray(plan.features) ? plan.features.slice(0, 6) : [];
 
               return (
@@ -173,8 +171,18 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
                           </span>
                         )}
                       </div>
-                      {!isEnterprise && billingCycle === 'annual' && (
-                        <div className="mt-1 text-xs text-slate-500">Billed annually</div>
+                      {!isEnterprise && (
+                        <div className="mt-2 space-y-1 text-xs text-slate-500">
+                          <div>
+                            Base: {formatInrAmount(plan.monthly_price)}/mo · {formatInrAmount(plan.annual_price)}/yr
+                          </div>
+                          <div>
+                            + 18% GST: {formatInrAmount(breakdown.taxAmount)}
+                          </div>
+                          <div className="font-semibold text-slate-800 dark:text-slate-200">
+                            Total payable: {formatInrAmount(breakdown.totalAmount)}
+                          </div>
+                        </div>
                       )}
                     </div>
 

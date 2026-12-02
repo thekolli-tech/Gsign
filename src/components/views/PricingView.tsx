@@ -3,11 +3,13 @@ import { RefreshCw, AlertCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import {
+  ANNUAL_DISCOUNT_LABEL,
   PublicSubscriptionPlan,
   normalizeSubscriptionPlan,
   isCustomEnterprisePlan,
   isPlanPurchasable,
-  getDisplayPlanPrice,
+  getPlanBillingBreakdown,
+  formatInrAmount,
   getPricingViewState,
 } from '../../utils/pricing';
 import gsignLogo from '../../assets/gsign_logo.png';
@@ -65,22 +67,22 @@ export const PricingView: React.FC = () => {
             onClick={() => setActiveView('landing')}
           />
         </div>
-        <div className="flex items-center gap-4 text-xs font-medium">
+        <div className="flex items-center gap-2.5 sm:gap-4 text-xs font-medium shrink-0">
           <button
             onClick={() => setActiveView('landing')}
-            className="text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+            className="whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
           >
             Home
           </button>
           <button
             onClick={() => setActiveView('signin')}
-            className="text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+            className="whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
           >
             Sign in
           </button>
           <button
             onClick={() => setActiveView('contact_sales')}
-            className="text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+            className="hidden sm:inline whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
           >
             Contact Sales
           </button>
@@ -89,7 +91,7 @@ export const PricingView: React.FC = () => {
               setPreselectedPlan(null);
               setActiveView('register_company');
             }}
-            className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium transition-colors shadow-subtle"
+            className="whitespace-nowrap shrink-0 px-2.5 sm:px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium transition-colors shadow-subtle"
           >
             Register Company
           </button>
@@ -110,27 +112,30 @@ export const PricingView: React.FC = () => {
           </p>
 
           {/* Billing Switcher & Refresh */}
-          <div className="flex justify-center items-center gap-3 pt-3">
-            <span className={`text-xs font-medium ${billingCycle === 'monthly' ? 'text-brand-600 dark:text-brand-400' : 'text-slate-500'}`}>
+          <div className="flex flex-wrap justify-center items-center gap-2 sm:gap-3 pt-3">
+            <span className={`text-xs font-medium whitespace-nowrap ${billingCycle === 'monthly' ? 'text-brand-600 dark:text-brand-400' : 'text-slate-500'}`}>
               Monthly Billing
             </span>
             <button
               type="button"
               onClick={() => setBillingCycle(c => c === 'monthly' ? 'annual' : 'monthly')}
-              className="w-12 h-6 bg-slate-200 dark:bg-slate-700 rounded-full relative p-0.5 transition-colors"
+              className="w-12 h-6 bg-slate-200 dark:bg-slate-700 rounded-full relative p-0.5 transition-colors shrink-0"
               aria-label="Toggle billing cycle"
             >
               <div className={`w-5 h-5 rounded-full bg-white dark:bg-brand-500 shadow-md transition-transform ${billingCycle === 'annual' ? 'translate-x-6' : ''}`} />
             </button>
-            <span className={`text-xs font-medium ${billingCycle === 'annual' ? 'text-brand-600 dark:text-brand-400' : 'text-slate-500'}`}>
-              Annual Billing <span className="text-[10px] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold px-1.5 py-0.5 rounded">Save 17%</span>
+            <span className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap ${billingCycle === 'annual' ? 'text-brand-600 dark:text-brand-400' : 'text-slate-500'}`}>
+              <span>Annual Billing</span>
+              <span className="text-[10px] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold px-1.5 py-0.5 rounded whitespace-nowrap">
+                {ANNUAL_DISCOUNT_LABEL}
+              </span>
             </span>
             <button
               type="button"
               onClick={() => void loadPlans()}
               disabled={loading}
               title="Refresh live pricing"
-              className="ml-2 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors disabled:opacity-40"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -225,7 +230,7 @@ export const PricingView: React.FC = () => {
               const isCustom = isCustomEnterprisePlan(plan);
               const isInactive = plan.is_active === false;
               const isPopular = !isInactive && plan.slug === 'business';
-              const price = getDisplayPlanPrice(plan, billingCycle);
+              const breakdown = getPlanBillingBreakdown(plan, billingCycle);
               const quotaLines = [
                 plan.max_agreements_per_month === -1
                   ? 'Unlimited documents / month'
@@ -284,12 +289,20 @@ export const PricingView: React.FC = () => {
                         <>
                           <div className="flex items-baseline gap-1">
                             <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                              ₹{price.toLocaleString('en-IN')}
+                              {formatInrAmount(breakdown.baseAmount)}
                             </span>
                             <span className="text-xs text-slate-400">/{billingCycle === 'annual' ? 'year' : 'month'}</span>
                           </div>
-                          <div className="text-[11px] text-slate-400 mt-0.5">
-                            {billingCycle === 'annual' ? 'Billed annually' : 'Billed monthly'}
+                          <div className="mt-2 space-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            <div>
+                              Base: {formatInrAmount(plan.monthly_price)}/mo · {formatInrAmount(plan.annual_price)}/yr
+                            </div>
+                            <div>
+                              + 18% GST: {formatInrAmount(breakdown.taxAmount)}
+                            </div>
+                            <div className="font-semibold text-slate-800 dark:text-slate-200">
+                              Total payable: {formatInrAmount(breakdown.totalAmount)}
+                            </div>
                           </div>
                         </>
                       )}

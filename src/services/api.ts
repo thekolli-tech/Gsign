@@ -2287,4 +2287,218 @@ export const api = {
     if (!res.ok) throw new Error(data.message || 'Failed to send WhatsApp message.');
     return data;
   },
+
+  // 17. Support Desk
+  async getSupportDashboard() {
+    const res = await fetch(`${API_BASE}/support-desk/dashboard`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load Support Desk dashboard.');
+    return data;
+  },
+
+  async getSupportReports() {
+    const res = await fetch(`${API_BASE}/support-desk/reports`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load Support Desk reports.');
+    return data;
+  },
+
+  async getSupportStaff() {
+    const res = await fetch(`${API_BASE}/support-desk/staff`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load support staff.');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async getMySupportTickets(filters?: { search?: string; status?: string }) {
+    const qs = new URLSearchParams();
+    if (filters?.search) qs.set('search', filters.search);
+    if (filters?.status && filters.status !== 'all') qs.set('status', filters.status);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${API_BASE}/support-desk/tickets/my${suffix}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load your support tickets.');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async getAllSupportTickets(filters?: {
+    search?: string;
+    status?: string;
+    priority?: string;
+    category?: string;
+    assigned_to?: string;
+    overdue?: boolean;
+  }) {
+    const qs = new URLSearchParams();
+    if (filters?.search) qs.set('search', filters.search);
+    if (filters?.status && filters.status !== 'all') qs.set('status', filters.status);
+    if (filters?.priority && filters.priority !== 'all') qs.set('priority', filters.priority);
+    if (filters?.category && filters.category !== 'all') qs.set('category', filters.category);
+    if (filters?.assigned_to && filters.assigned_to !== 'all') qs.set('assigned_to', filters.assigned_to);
+    if (filters?.overdue) qs.set('overdue', 'true');
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${API_BASE}/support-desk/tickets${suffix}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load support tickets.');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async createSupportTicket(payload: {
+    subject: string;
+    description: string;
+    category: string;
+    priority: string;
+    attachments?: File[];
+  }) {
+    const form = new FormData();
+    form.append('subject', payload.subject);
+    form.append('description', payload.description);
+    form.append('category', payload.category);
+    form.append('priority', payload.priority);
+    for (const file of payload.attachments || []) {
+      form.append('attachments', file);
+    }
+    const res = await fetch(`${API_BASE}/support-desk/tickets`, {
+      method: 'POST',
+      credentials: 'include',
+      body: form,
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to create support ticket.');
+    return data;
+  },
+
+  async getSupportTicketDetail(ticketId: string) {
+    const res = await fetch(`${API_BASE}/support-desk/tickets/${encodeURIComponent(ticketId)}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load support ticket details.');
+    return data;
+  },
+
+  async updateSupportTicket(
+    ticketId: string,
+    payload: { status?: string; priority?: string; assigned_to_user_id?: string | null },
+  ) {
+    const res = await fetch(`${API_BASE}/support-desk/tickets/${encodeURIComponent(ticketId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update support ticket.');
+    return data;
+  },
+
+  async addSupportTicketMessage(
+    ticketId: string,
+    payload: { body: string; is_internal_note?: boolean; attachments?: File[] },
+  ) {
+    const form = new FormData();
+    form.append('body', payload.body);
+    form.append('is_internal_note', payload.is_internal_note ? 'true' : 'false');
+    for (const file of payload.attachments || []) {
+      form.append('attachments', file);
+    }
+    const res = await fetch(`${API_BASE}/support-desk/tickets/${encodeURIComponent(ticketId)}/messages`, {
+      method: 'POST',
+      credentials: 'include',
+      body: form,
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to post ticket message.');
+    return data;
+  },
+
+  async downloadSupportAttachment(ticketId: string, attachmentId: string, fileName: string) {
+    const res = await fetch(
+      `${API_BASE}/support-desk/tickets/${encodeURIComponent(ticketId)}/attachments/${encodeURIComponent(attachmentId)}/download`,
+      { credentials: 'include' },
+    );
+    if (!res.ok) {
+      const data = await parseJsonSafe(res);
+      throw new Error(data.message || 'Failed to download attachment.');
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  async getSupportKbArticles(filters?: { search?: string; category?: string }) {
+    const qs = new URLSearchParams();
+    if (filters?.search) qs.set('search', filters.search);
+    if (filters?.category && filters.category !== 'All') qs.set('category', filters.category);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${API_BASE}/support-desk/kb${suffix}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load Knowledge Base articles.');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async createSupportKbArticle(payload: {
+    title: string;
+    category: string;
+    summary?: string;
+    content: string;
+    is_published?: boolean;
+  }) {
+    const res = await fetch(`${API_BASE}/support-desk/kb`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to publish Knowledge Base article.');
+    return data;
+  },
+
+  async getSupportFeatureRequests() {
+    const res = await fetch(`${API_BASE}/support-desk/feature-requests`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load feature requests.');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async createSupportFeatureRequest(payload: {
+    title: string;
+    description: string;
+    category?: string;
+  }) {
+    const res = await fetch(`${API_BASE}/support-desk/feature-requests`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to submit feature request.');
+    return data;
+  },
+
+  async reviewSupportFeatureRequest(
+    requestId: string,
+    payload: { status: string; admin_notes?: string },
+  ) {
+    const res = await fetch(
+      `${API_BASE}/support-desk/feature-requests/${encodeURIComponent(requestId)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to review feature request.');
+    return data;
+  },
 };

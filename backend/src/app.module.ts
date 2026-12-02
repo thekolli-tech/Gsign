@@ -20,6 +20,7 @@ import { PendingWorkModule } from './pending-work/pending-work.module';
 import { CreditsModule } from './credits/credits.module';
 import { InterviewFormsModule } from './interview-forms/interview-forms.module';
 import { ReportsModule } from './reports/reports.module';
+import { SupportDeskModule } from './support-desk/support-desk.module';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { ReportsModule } from './reports/reports.module';
     CreditsModule,
     InterviewFormsModule,
     ReportsModule,
+    SupportDeskModule,
   ],
 })
 export class AppModule {}

@@ -1,4 +1,5 @@
 import React, { Suspense } from 'react';
+import { LifeBuoy } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Sidebar } from './components/layout/Sidebar';
@@ -42,13 +43,14 @@ const ScanAgreementView = React.lazy(() => import('./components/views/ScanAgreem
 const WhatsAppServiceView = React.lazy(() => import('./components/views/WhatsAppServiceView').then(m => ({ default: m.WhatsAppServiceView })));
 const DemoAgreementView = React.lazy(() => import('./components/views/DemoAgreementView').then(m => ({ default: m.DemoAgreementView })));
 const AcademyView = React.lazy(() => import('./components/views/AcademyView').then(m => ({ default: m.AcademyView })));
+const SupportDeskView = React.lazy(() => import('./components/views/SupportDeskView').then(m => ({ default: m.SupportDeskView })));
 
 // Modals
 import { RecipientPortalModal } from './components/modals/RecipientPortalModal';
 import { NewAgreementModal } from './components/modals/NewAgreementModal';
 
 const AppContent: React.FC = () => {
-  const { activeView, authLoading, currentRole, entitlements } = useApp();
+  const { activeView, setActiveView, authLoading, currentRole, entitlements } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const isRootAdmin = currentRole === 'platform_owner' || currentRole === 'super_admin';
 
@@ -109,6 +111,8 @@ const AppContent: React.FC = () => {
         return <DemoAgreementView />;
       case 'academy':
         return <AcademyView />;
+      case 'support_desk':
+        return <SupportDeskView />;
       case 'superadmin_tenants':
         return isRootAdmin ? <SuperAdminTenantsView /> : <DashboardView />;
       case 'superadmin_pricing':
@@ -196,6 +200,19 @@ const AppContent: React.FC = () => {
           </main>
         </div>
       </div>
+
+      {/* Floating Support Desk Launcher */}
+      {activeView !== 'support_desk' && (
+        <button
+          type="button"
+          onClick={() => setActiveView('support_desk')}
+          title="Support Desk"
+          aria-label="Open Support Desk"
+          className="fixed bottom-5 right-5 z-30 h-12 w-12 rounded-2xl glass-btn-primary shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+        >
+          <LifeBuoy size={22} />
+        </button>
+      )}
 
       {/* Modals & Overlays */}
       <RecipientPortalModal />
