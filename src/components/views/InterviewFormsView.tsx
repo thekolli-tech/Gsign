@@ -20,6 +20,8 @@ import {
   X,
   ExternalLink,
   AlertCircle,
+  ChevronDown,
+  Filter,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useApp } from '../../context/AppContext';
@@ -117,9 +119,13 @@ export const InterviewFormsView: React.FC = () => {
   const [toDate, setToDate] = useState('');
   const [selectedSub, setSelectedSub] = useState<any | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const [formsRes, subsRes] = await Promise.all([
@@ -135,15 +141,27 @@ export const InterviewFormsView: React.FC = () => {
       setForms(formsRes);
       setSubmissions(subsRes);
     } catch (err: any) {
-      setError(err?.message || 'Unable to load interview forms.');
+      if (!silent) {
+        setError(err?.message || 'Unable to load interview forms.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [filterFormId, filterStatus, searchQuery, fromDate, toDate]);
 
   useEffect(() => {
-    void loadData();
+    void loadData(false);
   }, [loadData]);
+
+  useEffect(() => {
+    if (tab !== 'submissions') return;
+    const timer = window.setInterval(() => {
+      void loadData(true);
+    }, 20000);
+    return () => window.clearInterval(timer);
+  }, [tab, loadData]);
 
   const openNewForm = () => {
     setEditingFormId(null);
@@ -535,87 +553,184 @@ export const InterviewFormsView: React.FC = () => {
       {/* TAB 2: SUBMISSIONS */}
       {tab === 'submissions' && (
         <div className="glass-panel rounded-2xl p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
+          <div className="flex items-center justify-between gap-2 flex-nowrap">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className="relative flex-1 max-w-xs min-w-[160px]">
                 <Search size={13} className="absolute left-3 top-2.5 text-slate-400" />
                 <input
                   type="text"
                   placeholder="Search candidate, email, ref..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900 text-xs"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900 text-xs"
                 />
               </div>
-              <select
-                value={filterFormId}
-                onChange={(e) => setFilterFormId(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900 text-xs"
-              >
-                <option value="">All Forms</option>
-                {forms.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.title}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900 text-xs"
-              >
-                <option value="All">All Statuses</option>
-                {SUBMISSION_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900 text-xs"
-              />
-              <input
-                type="date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900 text-xs"
-              />
+
+              {/* Filters Dropdown (All Forms, All Statuses, Dates) */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFiltersOpen((o) => !o);
+                    setExportOpen(false);
+                  }}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <Filter size={13} className="text-slate-500" />
+                  <span>
+                    {filterFormId || filterStatus !== 'All' || fromDate || toDate
+                      ? 'Filters (Active)'
+                      : 'All Forms & Statuses'}
+                  </span>
+                  <ChevronDown size={13} className="text-slate-400" />
+                </button>
+
+                {filtersOpen && (
+                  <div className="absolute left-0 mt-2 w-72 p-3.5 rounded-2xl glass-panel-elevated border border-slate-200/80 dark:border-slate-700/80 shadow-xl z-40 space-y-3 text-xs">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        Form
+                      </label>
+                      <select
+                        value={filterFormId}
+                        onChange={(e) => setFilterFormId(e.target.value)}
+                        className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                      >
+                        <option value="">All Forms</option>
+                        {forms.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        Status
+                      </label>
+                      <select
+                        value={filterStatus}
+                        onChange={(e) => setFilterStatus(e.target.value)}
+                        className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                      >
+                        <option value="All">All Statuses</option>
+                        {SUBMISSION_STATUSES.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          From
+                        </label>
+                        <input
+                          type="date"
+                          value={fromDate}
+                          onChange={(e) => setFromDate(e.target.value)}
+                          className="w-full px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          To
+                        </label>
+                        <input
+                          type="date"
+                          value={toDate}
+                          onChange={(e) => setToDate(e.target.value)}
+                          className="w-full px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFilterFormId('');
+                          setFilterStatus('All');
+                          setFromDate('');
+                          setToDate('');
+                        }}
+                        className="text-[11px] text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                      >
+                        Reset filters
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFiltersOpen(false)}
+                        className="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-medium cursor-pointer"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex items-center gap-2 text-xs shrink-0">
+              {/* Export Dropdown */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExportOpen((o) => !o);
+                    setFiltersOpen(false);
+                  }}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 font-medium whitespace-nowrap cursor-pointer"
+                >
+                  <Download size={13} />
+                  <span>Export</span>
+                  <ChevronDown size={13} className="text-slate-400" />
+                </button>
+
+                {exportOpen && (
+                  <div className="absolute right-0 mt-2 w-44 p-1.5 rounded-2xl glass-panel-elevated border border-slate-200/80 dark:border-slate-700/80 shadow-xl z-40 space-y-1 text-xs">
+                    <a
+                      href={api.getInterviewSubmissionsCsvUrl({
+                        formId: filterFormId || undefined,
+                        status: filterStatus,
+                        search: searchQuery || undefined,
+                        fromDate: fromDate || undefined,
+                        toDate: toDate || undefined,
+                      })}
+                      onClick={() => setExportOpen(false)}
+                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 font-medium text-slate-700 dark:text-slate-200"
+                    >
+                      <Download size={13} />
+                      <span>Export CSV</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExportOpen(false);
+                        exportExcelXml();
+                      }}
+                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 font-medium text-slate-700 dark:text-slate-200 text-left cursor-pointer"
+                    >
+                      <FileSpreadsheet size={13} />
+                      <span>Export Excel</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Icon-only Refresh button (auto-refreshes every 20s) */}
               <button
                 type="button"
-                onClick={() => void loadData()}
+                onClick={() => void loadData(false)}
                 disabled={loading}
-                title="Refresh submissions"
-                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 font-medium disabled:opacity-50 cursor-pointer"
+                aria-label="Refresh submissions"
+                title="Refresh submissions (auto-refreshes every 20s)"
+                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center disabled:opacity-50 cursor-pointer"
               >
-                <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-                <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
-              </button>
-              <a
-                href={api.getInterviewSubmissionsCsvUrl({
-                  formId: filterFormId || undefined,
-                  status: filterStatus,
-                  search: searchQuery || undefined,
-                  fromDate: fromDate || undefined,
-                  toDate: toDate || undefined,
-                })}
-                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 font-medium"
-              >
-                <Download size={13} />
-                <span>Export CSV</span>
-              </a>
-              <button
-                type="button"
-                onClick={exportExcelXml}
-                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 font-medium"
-              >
-                <FileSpreadsheet size={13} />
-                <span>Export Excel</span>
+                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
               </button>
             </div>
           </div>
