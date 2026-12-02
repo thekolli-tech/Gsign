@@ -586,6 +586,16 @@ export const InterviewFormsView: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => void loadData()}
+                disabled={loading}
+                title="Refresh submissions"
+                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 font-medium disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+                <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
+              </button>
               <a
                 href={api.getInterviewSubmissionsCsvUrl({
                   formId: filterFormId || undefined,
