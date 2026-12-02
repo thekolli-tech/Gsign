@@ -8,15 +8,17 @@ import {
   Param,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { Request } from 'express';
+import { Request, Response } from 'express';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { Permissions, CurrentTenant, CurrentUser } from '../common/decorators/auth.decorators';
 import { AgreementsService } from './agreements.service';
+import { ModificationRequestsService } from './modification-requests.service';
 import {
   CreateAgreementDto,
   TransitionAgreementDto,
@@ -28,7 +30,17 @@ import {
 @UseGuards(AuthGuard, SubscriptionGuard, PermissionsGuard)
 @Controller('agreements')
 export class AgreementsController {
-  constructor(private readonly agreementsService: AgreementsService) {}
+  constructor(
+    private readonly agreementsService: AgreementsService,
+    private readonly modificationRequestsService: ModificationRequestsService,
+  ) {}
+
+  @Get('modification-requests/pending')
+  @Permissions('agreement:read')
+  @ApiOperation({ summary: 'List workspace agreement modification requests for owner dashboard' })
+  async listTenantModificationRequests(@CurrentTenant() tenantId: string) {
+    return this.modificationRequestsService.listTenantPendingRequests(tenantId);
+  }
 
   @Get()
   @Permissions('agreement:read')
@@ -113,5 +125,62 @@ export class AgreementsController {
     const originUrl =
       originHeader || (hostHeader ? `${proto}://${hostHeader}` : 'https://www.gsign.in');
     return this.agreementsService.remindAgreement(tenantId, user, id, originUrl, req.ip);
+  }
+
+  @Get(':id/modification-requests')
+  @Permissions('agreement:read')
+  @ApiOperation({ summary: 'List modification requests and preserved versions for an agreement' })
+  async listAgreementModifications(@CurrentTenant() tenantId: string, @Param('id') id: string) {
+    return this.modificationRequestsService.listForAgreement(tenantId, id);
+  }
+
+  @Post(':id/modification-requests/:requestId/approve')
+  @Permissions('agreement:update')
+  @ApiOperation({ summary: 'Approve a modification request and optionally apply the correction as a new version' })
+  async approveModification(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Param('requestId') requestId: string,
+    @Body()
+    body: {
+      owner_response?: string;
+      apply_correction?: boolean;
+      updated_content?: string;
+      updated_fee_amount?: number;
+      updated_period?: string;
+    },
+    @Req() req: Request,
+  ) {
+    return this.modificationRequestsService.approveRequest(tenantId, user, id, requestId, body, req.ip);
+  }
+
+  @Post(':id/modification-requests/:requestId/reject')
+  @Permissions('agreement:update')
+  @ApiOperation({ summary: 'Reject a modification request with a reason' })
+  async rejectModification(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Param('requestId') requestId: string,
+    @Body() body: { reason: string },
+    @Req() req: Request,
+  ) {
+    return this.modificationRequestsService.rejectRequest(tenantId, user, id, requestId, body, req.ip);
+  }
+
+  @Get(':id/modification-requests/:requestId/attachment')
+  @Permissions('agreement:read')
+  @ApiOperation({ summary: 'Download supporting attachment for a modification request' })
+  async downloadModificationAttachment(
+    @CurrentTenant() tenantId: string,
+    @Param('id') id: string,
+    @Param('requestId') requestId: string,
+    @Res() res: Response,
+  ) {
+    const file = await this.modificationRequestsService.downloadAttachment(tenantId, id, requestId);
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader('Content-Disposition', `attachment; filename="${file.fileName.replace(/"/g, '')}"`);
+    return res.send(file.buffer);
   }
 }

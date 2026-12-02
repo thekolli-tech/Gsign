@@ -7,9 +7,59 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+export class OfferDetailsDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  candidate_name?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  designation?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  salary_compensation?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  probation_period?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  joining_date?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  employment_type?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(250)
+  work_location?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  reporting_manager?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  offer_validity_date?: string;
+}
 
 export const AGREEMENT_STATUSES = [
   'Draft',
@@ -92,6 +142,12 @@ export class CreateAgreementDto {
   @IsArray()
   @IsOptional()
   fields?: any[];
+
+  @ApiPropertyOptional({ type: OfferDetailsDto })
+  @ValidateNested()
+  @Type(() => OfferDetailsDto)
+  @IsOptional()
+  offer_details?: OfferDetailsDto;
 }
 
 export class UpdateAgreementDto {
@@ -141,6 +197,12 @@ export class UpdateAgreementDto {
   @IsIn(['basic_drawn', 'otp_verified', 'aadhaar_esign', 'dsc'])
   @IsOptional()
   sign_method?: string;
+
+  @ApiPropertyOptional({ type: OfferDetailsDto })
+  @ValidateNested()
+  @Type(() => OfferDetailsDto)
+  @IsOptional()
+  offer_details?: OfferDetailsDto;
 }
 
 export class TransitionAgreementDto {

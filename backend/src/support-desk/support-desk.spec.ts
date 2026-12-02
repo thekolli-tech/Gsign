@@ -4,6 +4,7 @@ import { Client } from 'pg';
 import { AppModule } from '../app.module';
 import { DatabaseService } from '../database/database.service';
 import { verifySafeIntegrationTarget } from '../database/test-db-guard';
+import { EmailService } from '../notifications/email.service';
 import { SupportDeskService } from './support-desk.service';
 
 describe('GSIGN Support Desk Integration & Security Tests', () => {
@@ -239,5 +240,105 @@ describe('GSIGN Support Desk Integration & Security Tests', () => {
     const reports = await supportService.getReports(staffActorA, tenantAId);
     expect(Array.isArray(reports.ticket_volume_by_status)).toBe(true);
     expect(Array.isArray(reports.staff_workload)).toBe(true);
+  });
+
+  it('verifies dashboard statistics, My Tickets / All Tickets filtering, chronological replies, and email notification triggers', async () => {
+    const emailService = moduleRef.get<EmailService>(EmailService);
+    const sendSpy = jest
+      .spyOn(emailService, 'sendNotification')
+      .mockResolvedValue({ delivered: true, outboxId: 'mock-outbox', status: 'SENT' } as any);
+
+    const memberActor = {
+      userId: memberAId,
+      email: 'member@alpha.test',
+      fullName: 'Member Alpha',
+      role: 'Employee',
+      isSuperAdmin: false,
+      isPlatformOwner: false,
+      permissions: [],
+    };
+    const staffActorA = {
+      userId: adminAId,
+      email: 'admin@alpha.test',
+      fullName: 'Admin Alpha',
+      role: 'Company Admin',
+      isSuperAdmin: false,
+      isPlatformOwner: false,
+      permissions: ['tenant:manage'],
+    };
+
+    try {
+      const ticket = await supportService.createTicket(memberActor, tenantAId, {
+        subject: 'GSIGN Support Desk Verification',
+        description: 'Initial ticket description for chronological check.',
+        category: 'General',
+        priority: 'low',
+      });
+
+      // Creation notification triggered
+      expect(sendSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'member@alpha.test',
+          template: 'support_ticket_update',
+        }),
+      );
+
+      // Dashboard statistics reflect open ticket for both requester and staff
+      const memberDash = await supportService.getDashboard(memberActor, tenantAId);
+      expect(memberDash.is_support_staff).toBe(false);
+      expect(memberDash.total_tickets).toBeGreaterThanOrEqual(1);
+      expect(memberDash.open_tickets).toBeGreaterThanOrEqual(1);
+
+      const staffDash = await supportService.getDashboard(staffActorA, tenantAId);
+      expect(staffDash.is_support_staff).toBe(true);
+      expect(staffDash.total_tickets).toBeGreaterThanOrEqual(1);
+
+      // My Tickets & All Tickets filtering
+      const myFiltered = await supportService.listMyTickets(memberActor, tenantAId, {
+        search: ticket.ticket_number,
+        status: 'open',
+      });
+      expect(myFiltered.some((t: any) => t.id === ticket.id)).toBe(true);
+
+      const allFiltered = await supportService.listAllTickets(staffActorA, tenantAId, {
+        search: 'GSIGN Support Desk Verification',
+        priority: 'low',
+        status: 'open',
+      });
+      expect(allFiltered.some((t: any) => t.id === ticket.id)).toBe(true);
+
+      // Staff public reply -> transitions open -> waiting_for_response and triggers email
+      await supportService.addMessage(staffActorA, tenantAId, ticket.id, {
+        body: 'Staff public reply #1',
+        is_internal_note: false,
+      });
+
+      // Requester public reply -> transitions waiting_for_response -> open
+      await supportService.addMessage(memberActor, tenantAId, ticket.id, {
+        body: 'Requester follow-up reply #2',
+        is_internal_note: false,
+      });
+
+      // Verify chronological conversation order
+      const detail = await supportService.getTicketDetail(memberActor, tenantAId, ticket.id);
+      expect(detail.messages.map((m: any) => m.body)).toEqual([
+        'Initial ticket description for chronological check.',
+        'Staff public reply #1',
+        'Requester follow-up reply #2',
+      ]);
+
+      // Assignment + priority + status triggers notifications
+      sendSpy.mockClear();
+      const updated = await supportService.updateTicket(staffActorA, tenantAId, ticket.id, {
+        assigned_to_user_id: adminAId,
+        priority: 'high',
+        status: 'in_progress',
+      });
+      expect(updated.priority).toBe('high');
+      expect(updated.status).toBe('in_progress');
+      expect(sendSpy).toHaveBeenCalledTimes(2); // assignee email + requester status email
+    } finally {
+      sendSpy.mockRestore();
+    }
   });
 });

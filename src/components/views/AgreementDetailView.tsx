@@ -19,6 +19,8 @@ import {
   buildSanitizedAuditTimeline,
   getAgreementLifecycleInfo,
 } from '../../utils/documentManagement';
+import { AgreementModificationsPanel } from '../agreements/AgreementModificationsPanel';
+import { OfferDetailsCard } from '../shared/OfferDetailsCard';
 
 export const AgreementDetailView: React.FC = () => {
   const { 
@@ -240,39 +242,102 @@ export const AgreementDetailView: React.FC = () => {
       doc.text(`Department: ${agreement.department}   |   Tenure: ${agreement.period}`, 20, 74);
       doc.text(`Stipulated Consideration: INR ${agreement.feeAmount.toLocaleString('en-IN')}`, 20, 81);
 
+      let cursorY = 89;
+      const offer = agreement.offerDetails || agreement.offer_details;
+      const offerEntries = offer
+        ? (
+            [
+              ['Candidate Name', offer.candidate_name],
+              ['Designation', offer.designation],
+              ['Salary / Compensation', offer.salary_compensation],
+              ['Employment Type', offer.employment_type],
+              ['Joining Date', offer.joining_date],
+              ['Probation Period', offer.probation_period],
+              ['Work Location', offer.work_location],
+              ['Reporting Manager', offer.reporting_manager],
+              ['Offer Validity Date', offer.offer_validity_date],
+            ] as Array<[string, string | undefined]>
+          ).filter(([, v]) => typeof v === 'string' && v.trim().length > 0)
+        : [];
+
+      if (offerEntries.length > 0) {
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(91, 19, 236);
+        doc.text('OFFER LETTER DETAILS:', 20, cursorY);
+        cursorY += 7;
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(15, 23, 42);
+        doc.setFontSize(9);
+        offerEntries.forEach(([label, val]) => {
+          doc.text(`${label}: ${val}`, 20, cursorY);
+          cursorY += 5.5;
+        });
+        cursorY += 4;
+      }
+
       // Terms & Clauses
+      if (cursorY > 250) {
+        doc.addPage();
+        cursorY = 20;
+      }
+      doc.setFontSize(10.5);
+      doc.setTextColor(15, 23, 42);
       doc.setFont('helvetica', 'bold');
-      doc.text('TERMS AND CLAUSES:', 20, 93);
+      doc.text('TERMS AND CLAUSES:', 20, cursorY);
+      cursorY += 7;
 
       doc.setFont('helvetica', 'normal');
-      doc.text(doc.splitTextToSize(agreement.content, 170), 20, 101);
+      doc.setFontSize(9.5);
+      const contentLines = doc.splitTextToSize(agreement.content, 170) as string[];
+      contentLines.forEach((line: string) => {
+        if (cursorY > 270) {
+          doc.addPage();
+          cursorY = 20;
+        }
+        doc.text(line, 20, cursorY);
+        cursorY += 5;
+      });
+      cursorY += 6;
 
       // Signature Section
+      if (cursorY > 225) {
+        doc.addPage();
+        cursorY = 20;
+      }
       doc.setDrawColor(203, 213, 225);
       doc.setFillColor(248, 250, 252);
-      doc.roundedRect(20, 132, 170, 45, 2, 2, 'FD');
+      doc.roundedRect(20, cursorY, 170, 45, 2, 2, 'FD');
 
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(91, 19, 236);
-      doc.text('ELECTRONIC SIGNATURE RECORD', 25, 140);
+      doc.text('ELECTRONIC SIGNATURE RECORD', 25, cursorY + 8);
 
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(71, 85, 105);
       doc.setFontSize(9);
-      doc.text(`Signer: ${agreement.recipientName}`, 25, 148);
-      doc.text(`Status: ${agreement.status === 'Completed' ? 'Legally Signed & Executed' : 'Awaiting Execution'}`, 25, 154);
-      doc.text(`Method: Basic electronic (image-based, not certificate-backed)`, 25, 160);
-      doc.text(`Cryptographic Hash: ${agreement.documentHash}`, 25, 166);
-      doc.text(`Audit Timestamp: ${agreement.updatedAt}`, 25, 172);
+      doc.text(`Signer: ${agreement.recipientName}`, 25, cursorY + 16);
+      doc.text(`Status: ${agreement.status === 'Completed' ? 'Legally Signed & Executed' : 'Awaiting Execution'}`, 25, cursorY + 22);
+      doc.text(`Method: Basic electronic (image-based, not certificate-backed)`, 25, cursorY + 28);
+      doc.text(`Cryptographic Hash: ${agreement.documentHash}`, 25, cursorY + 34);
+      doc.text(`Audit Timestamp: ${agreement.updatedAt}`, 25, cursorY + 40);
 
       // Audit Trail Summary
+      cursorY += 58;
+      if (cursorY > 265) {
+        doc.addPage();
+        cursorY = 20;
+      }
       doc.setTextColor(30, 41, 59);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10.5);
-      doc.text('AUDIT TRAIL LOG:', 20, 192);
+      doc.text('AUDIT TRAIL LOG:', 20, cursorY);
 
-      let yPos = 202;
+      let yPos = cursorY + 10;
       agreement.auditTrail.forEach(step => {
+        if (yPos > 275) {
+          doc.addPage();
+          yPos = 20;
+        }
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(8);
         doc.setTextColor(91, 19, 236);
@@ -582,6 +647,7 @@ export const AgreementDetailView: React.FC = () => {
 
               {/* Document Text matching screenshot */}
               <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-4">
+                <OfferDetailsCard offerDetails={agreement.offerDetails || agreement.offer_details} />
                 <p>
                   This offer is made to <strong className="text-slate-900 dark:text-white font-semibold">{agreement.recipientName}</strong> for a {agreement.templateType.toLowerCase().includes('offer') ? 'monthly salary' : 'monthly fee'} of <strong className="text-slate-900 dark:text-white font-semibold">₹{agreement.feeAmount.toLocaleString('en-IN')}</strong> for {agreement.period}…
                 </p>
@@ -935,6 +1001,16 @@ export const AgreementDetailView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <AgreementModificationsPanel
+        agreementId={agreement.id}
+        agreementStatus={agreement.status}
+        agreementContent={agreement.content}
+        onAgreementUpdated={async () => {
+          const refreshed = await api.getAgreements();
+          if (Array.isArray(refreshed)) setAgreements(refreshed);
+        }}
+      />
     </div>
   );
 };

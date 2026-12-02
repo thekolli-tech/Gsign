@@ -88,6 +88,7 @@ export class AgreementsService {
       documentHash: row.document_hash,
       witnessRequired: Boolean(row.witness_required),
       witnessName: row.witness_name || undefined,
+      offer_details: row.offer_details || undefined,
       createdAt: new Date(row.created_at).toLocaleDateString('en-GB', {
         day: '2-digit',
         month: 'short',
@@ -328,9 +329,9 @@ export class AgreementsService {
         `INSERT INTO agreements (
            agreement_number, tenant_id, created_by, recipient_name, recipient_email, recipient_phone,
            template_type, department, status, fee_amount, period, content, sign_method,
-           document_hash, witness_required, witness_name, sent_at, expires_at
+           document_hash, witness_required, witness_name, sent_at, expires_at, offer_details
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19::jsonb)
          RETURNING *;`,
         [
           agreementNumber,
@@ -351,6 +352,7 @@ export class AgreementsService {
           dto.witness_name || null,
           isSent ? new Date() : null,
           expiresAt,
+          dto.offer_details ? JSON.stringify(dto.offer_details) : null,
         ]
       );
 
@@ -541,6 +543,7 @@ export class AgreementsService {
              content = $8,
              sign_method = $9,
              document_hash = $10,
+             offer_details = COALESCE($13::jsonb, offer_details),
              updated_at = NOW()
          WHERE tenant_id = $11 AND id = $12
          RETURNING *;`,
@@ -557,6 +560,7 @@ export class AgreementsService {
           docHash,
           tenantId,
           existing.id,
+          dto.offer_details ? JSON.stringify(dto.offer_details) : null,
         ]
       );
 

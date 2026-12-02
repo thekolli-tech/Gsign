@@ -36,6 +36,7 @@ import {
   validateRecipientFieldResponses,
   getCompletionBannerState,
 } from '../../utils/recipientSigning';
+import { OfferDetailsCard } from '../shared/OfferDetailsCard';
 
 export const RecipientPortalModal: React.FC = () => {
   const {
@@ -61,6 +62,13 @@ export const RecipientPortalModal: React.FC = () => {
   const [portalData, setPortalData] = useState<any>(null);
   const [showRejectBox, setShowRejectBox] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  const [showModForm, setShowModForm] = useState(false);
+  const [modField, setModField] = useState('');
+  const [modCurrentVal, setModCurrentVal] = useState('');
+  const [modRequestedVal, setModRequestedVal] = useState('');
+  const [modReason, setModReason] = useState('');
+  const [modAttachment, setModAttachment] = useState<File | null>(null);
+  const [modBusy, setModBusy] = useState(false);
 
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(false);
@@ -413,6 +421,7 @@ export const RecipientPortalModal: React.FC = () => {
             ? biometricToken
             : undefined,
         field_responses: fieldCheck.payloads,
+        agreement_version: portalData?.agreement?.current_version,
       });
       setSubmitResult(res);
       setStep(3);
@@ -832,11 +841,17 @@ export const RecipientPortalModal: React.FC = () => {
                           className="w-full h-56 rounded-lg border border-slate-200 dark:border-slate-800 bg-white"
                         />
                       ) : (
-                        <div
-                          style={{ fontSize: `${Math.round((12 * zoomLevel) / 100)}px` }}
-                          className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 leading-relaxed max-h-36 overflow-y-auto whitespace-pre-wrap"
-                        >
-                          {pages[safePage - 1]}
+                        <div className="space-y-2.5">
+                          <OfferDetailsCard
+                            compact
+                            offerDetails={activeAgreement?.offerDetails || activeAgreement?.offer_details || portalData?.offer_details}
+                          />
+                          <div
+                            style={{ fontSize: `${Math.round((12 * zoomLevel) / 100)}px` }}
+                            className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 leading-relaxed max-h-36 overflow-y-auto whitespace-pre-wrap"
+                          >
+                            {pages[safePage - 1]}
+                          </div>
                         </div>
                       )}
                     </div>
@@ -1114,16 +1129,162 @@ export const RecipientPortalModal: React.FC = () => {
                 </div>
               </div>
 
+              {portalData?.requires_version_review && (
+                <div className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 text-xs space-y-2">
+                  <div className="font-semibold text-amber-900 dark:text-amber-200">
+                    Updated Agreement Version (v{portalData?.agreement?.current_version}) — Review Required
+                  </div>
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                    The agreement owner updated this document following a modification request. You must review and acknowledge the latest version before signing.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={modBusy}
+                    onClick={async () => {
+                      if (!signingToken) return;
+                      setModBusy(true);
+                      try {
+                        await api.reviewUpdatedAgreementVersion(
+                          signingToken,
+                          Number(portalData?.agreement?.current_version || 1),
+                        );
+                        await loadPortal(signingToken);
+                        addToast('Version Acknowledged', 'You may now proceed to sign.', 'success');
+                      } catch (err: any) {
+                        addToast('Review Failed', err.message, 'error');
+                      } finally {
+                        setModBusy(false);
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold"
+                  >
+                    I Have Reviewed Updated Version v{portalData?.agreement?.current_version}
+                  </button>
+                </div>
+              )}
+
               <div className="pt-2 space-y-2">
                 <button
                   type="button"
-                  disabled={submitting}
+                  disabled={submitting || Boolean(portalData?.requires_version_review)}
                   onClick={handleSignAndSubmit}
                   className="w-full py-2.5 rounded-lg font-medium text-xs text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-60 transition-colors shadow-subtle flex items-center justify-center gap-1.5"
                 >
                   <PenTool size={13} />
                   <span>{submitting ? 'Submitting...' : 'Sign and submit'}</span>
                 </button>
+
+                {!showModForm ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowModForm(true)}
+                    className="w-full py-1.5 text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+                  >
+                    Request Modification / Correction
+                  </button>
+                ) : (
+                  <div className="p-3 rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-2 text-xs">
+                    <div className="font-semibold text-indigo-900 dark:text-indigo-200">
+                      Request Pre-Signing Modification (v{portalData?.agreement?.current_version || 1})
+                    </div>
+                    <input
+                      type="text"
+                      value={modField}
+                      onChange={(e) => setModField(e.target.value)}
+                      placeholder="Field or section (e.g. Salary, Joining Date, Clause 3) *"
+                      className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    />
+                    <input
+                      type="text"
+                      value={modCurrentVal}
+                      onChange={(e) => setModCurrentVal(e.target.value)}
+                      placeholder="Current value"
+                      className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    />
+                    <input
+                      type="text"
+                      value={modRequestedVal}
+                      onChange={(e) => setModRequestedVal(e.target.value)}
+                      placeholder="Requested value *"
+                      className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    />
+                    <textarea
+                      rows={2}
+                      value={modReason}
+                      onChange={(e) => setModReason(e.target.value)}
+                      placeholder="Reason for correction *"
+                      className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    />
+                    <input
+                      type="file"
+                      onChange={(e) => setModAttachment(e.target.files?.[0] || null)}
+                      className="text-[11px]"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={modBusy}
+                        onClick={async () => {
+                          if (!signingToken) return;
+                          setModBusy(true);
+                          try {
+                            await api.submitSigningModificationRequest(signingToken, {
+                              field_or_section: modField,
+                              current_value: modCurrentVal,
+                              requested_value: modRequestedVal,
+                              reason: modReason,
+                              attachment: modAttachment,
+                            });
+                            setModField('');
+                            setModCurrentVal('');
+                            setModRequestedVal('');
+                            setModReason('');
+                            setModAttachment(null);
+                            setShowModForm(false);
+                            await loadPortal(signingToken);
+                            addToast('Request Submitted', 'The agreement owner has been notified.', 'success');
+                          } catch (err: any) {
+                            addToast('Request Failed', err.message, 'error');
+                          } finally {
+                            setModBusy(false);
+                          }
+                        }}
+                        className="flex-1 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-medium"
+                      >
+                        {modBusy ? 'Sending...' : 'Submit Request'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowModForm(false)}
+                        className="px-3 py-1.5 rounded border border-slate-200 dark:border-slate-700 text-[11px]"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {Array.isArray(portalData?.modification_requests) && portalData.modification_requests.length > 0 && (
+                  <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 text-[11px]">
+                    <div className="font-semibold text-slate-700 dark:text-slate-200">
+                      Your Modification Requests ({portalData.modification_requests.length})
+                    </div>
+                    {portalData.modification_requests.map((mr: any) => (
+                      <div key={mr.id} className="p-2 rounded bg-slate-50 dark:bg-slate-900/50 space-y-0.5">
+                        <div className="flex justify-between font-medium">
+                          <span>{mr.field_or_section}</span>
+                          <span className="uppercase text-[10px]">{mr.status}</span>
+                        </div>
+                        <div className="text-slate-500">Requested: {mr.requested_value}</div>
+                        {mr.owner_response && (
+                          <div className="text-emerald-700 dark:text-emerald-300">
+                            Response: {mr.owner_response}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {!showRejectBox ? (
                   <button

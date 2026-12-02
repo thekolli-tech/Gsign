@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Send, ArrowRight, ArrowLeft, CheckCircle2, Plus, Trash2, AlertCircle, AlertTriangle, Coins } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
-import { Department, TemplateField, TemplateType } from '../../types';
+import { Department, OfferDetails, TemplateField, TemplateType } from '../../types';
 import { DocumentCreditsPanel } from '../credits/DocumentCreditsPanel';
 import {
   normalizeFieldCoordinates,
@@ -85,6 +85,7 @@ export const NewAgreementModal: React.FC = () => {
   const [department, setDepartment] = useState<Department>('HR');
   const [feeAmount, setFeeAmount] = useState('50000');
   const [period, setPeriod] = useState('12 months');
+  const [offerDetails, setOfferDetails] = useState<OfferDetails>({});
   const [rawContent, setRawContent] = useState(
     'This offer is made to {{recipient_name}} for a monthly salary of {{fee_amount}} for {{period}}. The recipient agrees to the terms and clauses set out in Schedule A.',
   );
@@ -251,6 +252,11 @@ export const NewAgreementModal: React.FC = () => {
 
     setSubmitting(true);
     try {
+      const cleanedOfferDetails = templateType.toLowerCase().includes('offer')
+        ? (Object.fromEntries(
+            Object.entries(offerDetails).filter(([, v]) => typeof v === 'string' && v.trim().length > 0),
+          ) as OfferDetails)
+        : undefined;
       const created = await createAgreement({
         recipientName: recipientName.trim(),
         recipientEmail: recipientEmail.trim(),
@@ -263,6 +269,7 @@ export const NewAgreementModal: React.FC = () => {
         initialStatus: asDraft ? 'Draft' : signMethod === 'otp_verified' ? 'Awaiting OTP' : 'Awaiting signature',
         content: previewModel.renderedContent,
         fields: preparedFields,
+        offerDetails: cleanedOfferDetails && Object.keys(cleanedOfferDetails).length > 0 ? cleanedOfferDetails : undefined,
       });
       if (created) {
         const agreementUuid = (created as any).uuid;
@@ -584,6 +591,44 @@ export const NewAgreementModal: React.FC = () => {
                   />
                 </div>
               </div>
+
+              {templateType.toLowerCase().includes('offer') && (
+                <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 space-y-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                    Structured Offer Letter Fields
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {(
+                      [
+                        ['candidate_name', 'Candidate Name', 'text', 'e.g. Aarav Sharma'],
+                        ['designation', 'Designation', 'text', 'e.g. Senior Engineer'],
+                        ['salary_compensation', 'Salary / Compensation', 'text', 'e.g. ₹18,00,000 LPA'],
+                        ['employment_type', 'Employment Type', 'text', 'Full-time / Contract'],
+                        ['joining_date', 'Joining Date', 'date', ''],
+                        ['probation_period', 'Probation Period', 'text', 'e.g. 6 months'],
+                        ['work_location', 'Work Location', 'text', 'e.g. Bengaluru / Hybrid'],
+                        ['reporting_manager', 'Reporting Manager', 'text', 'e.g. VP Engineering'],
+                        ['offer_validity_date', 'Offer Validity Date', 'date', ''],
+                      ] as Array<[keyof OfferDetails, string, string, string]>
+                    ).map(([fieldKey, label, inputType, placeholder]) => (
+                      <div key={fieldKey}>
+                        <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400 block mb-1">
+                          {label}
+                        </label>
+                        <input
+                          type={inputType}
+                          value={offerDetails[fieldKey] || ''}
+                          onChange={(e) =>
+                            setOfferDetails((prev) => ({ ...prev, [fieldKey]: e.target.value }))
+                          }
+                          placeholder={placeholder}
+                          className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-brand-600"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">

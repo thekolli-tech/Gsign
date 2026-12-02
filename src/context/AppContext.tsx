@@ -607,6 +607,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         sign_method: data.signMethod || 'basic_drawn',
         initial_status: data.initialStatus,
         fields: data.fields,
+        offer_details: data.offerDetails ?? data.offer_details,
       });
       const enriched = data.fields && !created.fields ? { ...created, fields: data.fields } : created;
       setAgreements(prev => [enriched, ...prev]);

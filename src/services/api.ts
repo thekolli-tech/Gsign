@@ -515,6 +515,7 @@ export const api = {
     sign_method?: string;
     initial_status?: 'Draft' | 'Awaiting OTP' | 'Awaiting signature';
     fields?: any[];
+    offer_details?: Record<string, any>;
   }) {
     const res = await fetch(`${API_BASE}/agreements`, {
       method: 'POST',
@@ -826,6 +827,7 @@ export const api = {
       };
       biometric_verification_token?: string;
       field_responses?: any[];
+      agreement_version?: number;
     }
   ) {
     const res = await fetch(`${API_BASE}/signing/portal/${encodeURIComponent(token)}/sign`, {
@@ -2500,5 +2502,148 @@ export const api = {
     const data = await parseJsonSafe(res);
     if (!res.ok) throw new Error(data.message || 'Failed to review feature request.');
     return data;
+  },
+
+  // 18. Agreement Modification Requests & Versioning
+  async submitSigningModificationRequest(
+    token: string,
+    payload: {
+      field_or_section: string;
+      current_value?: string;
+      requested_value: string;
+      reason: string;
+      attachment?: File | null;
+    },
+  ) {
+    const form = new FormData();
+    form.append('field_or_section', payload.field_or_section);
+    form.append('current_value', payload.current_value || '');
+    form.append('requested_value', payload.requested_value);
+    form.append('reason', payload.reason);
+    if (payload.attachment) {
+      form.append('attachment', payload.attachment);
+    }
+    const res = await fetch(
+      `${API_BASE}/signing/portal/${encodeURIComponent(token)}/modification-requests`,
+      {
+        method: 'POST',
+        body: form,
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to submit modification request.');
+    return data;
+  },
+
+  async reviewUpdatedAgreementVersion(token: string, reviewedVersion: number) {
+    const res = await fetch(
+      `${API_BASE}/signing/portal/${encodeURIComponent(token)}/review-version`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reviewed_version: reviewedVersion }),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to acknowledge updated version.');
+    return data;
+  },
+
+  async downloadPortalModificationAttachment(token: string, requestId: string, fileName: string) {
+    const res = await fetch(
+      `${API_BASE}/signing/portal/${encodeURIComponent(token)}/modification-requests/${encodeURIComponent(requestId)}/attachment`,
+    );
+    if (!res.ok) {
+      const data = await parseJsonSafe(res);
+      throw new Error(data.message || 'Failed to download attachment.');
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  async getPendingModificationRequests() {
+    const res = await fetch(`${API_BASE}/agreements/modification-requests/pending`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load modification requests.');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async getAgreementModificationRequests(agreementId: string) {
+    const res = await fetch(
+      `${API_BASE}/agreements/${encodeURIComponent(agreementId)}/modification-requests`,
+      { credentials: 'include' },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load agreement modification history.');
+    return data;
+  },
+
+  async approveModificationRequest(
+    agreementId: string,
+    requestId: string,
+    payload: {
+      owner_response?: string;
+      apply_correction?: boolean;
+      updated_content?: string;
+      updated_fee_amount?: number;
+      updated_period?: string;
+    },
+  ) {
+    const res = await fetch(
+      `${API_BASE}/agreements/${encodeURIComponent(agreementId)}/modification-requests/${encodeURIComponent(requestId)}/approve`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to approve modification request.');
+    return data;
+  },
+
+  async rejectModificationRequest(agreementId: string, requestId: string, reason: string) {
+    const res = await fetch(
+      `${API_BASE}/agreements/${encodeURIComponent(agreementId)}/modification-requests/${encodeURIComponent(requestId)}/reject`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ reason }),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to reject modification request.');
+    return data;
+  },
+
+  async downloadOwnerModificationAttachment(agreementId: string, requestId: string, fileName: string) {
+    const res = await fetch(
+      `${API_BASE}/agreements/${encodeURIComponent(agreementId)}/modification-requests/${encodeURIComponent(requestId)}/attachment`,
+      { credentials: 'include' },
+    );
+    if (!res.ok) {
+      const data = await parseJsonSafe(res);
+      throw new Error(data.message || 'Failed to download attachment.');
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
   },
 };

@@ -34,6 +34,18 @@ export interface AuditEvent {
   hash?: string;
 }
 
+export interface OfferDetails {
+  candidate_name?: string;
+  designation?: string;
+  salary_compensation?: string;
+  probation_period?: string;
+  joining_date?: string;
+  employment_type?: string;
+  work_location?: string;
+  reporting_manager?: string;
+  offer_validity_date?: string;
+}
+
 export interface Agreement {
   id: string; // e.g. "AGR-2026-0412"
   recipientName: string;
@@ -54,6 +66,8 @@ export interface Agreement {
   witnessRequired?: boolean;
   witnessName?: string;
   fields?: TemplateField[];
+  offerDetails?: OfferDetails;
+  offer_details?: OfferDetails;
 }
 
 export interface Receipt {

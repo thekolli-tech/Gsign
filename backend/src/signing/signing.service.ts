@@ -18,6 +18,7 @@ import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../notifications/email.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { CustomDomainsService } from '../tenants/custom-domains.service';
+import { ModificationRequestsService, ModificationUploadedFile } from '../agreements/modification-requests.service';
 import {
   CreateSigningRequestDto,
   RejectSigningDto,
@@ -54,6 +55,7 @@ export class SigningService {
     @Optional() private readonly credentialStore?: InMemoryTrustedCredentialStore,
     @Optional() private readonly webhooksService?: WebhooksService,
     @Optional() private readonly customDomains?: CustomDomainsService,
+    @Optional() private readonly modificationRequestsService?: ModificationRequestsService,
   ) {}
 
   private async resolveSigningBaseUrl(tenantId: string, fallbackOrigin?: string): Promise<string> {
@@ -689,7 +691,8 @@ export class SigningService {
          RETURNING id, tenant_id, signing_request_id, agreement_id, name, email,
                    signing_order, is_required, sign_method, recipient_role,
                    token_expires_at, revoked_at, otp_verified_at, viewed_at,
-                   invite_sent_at, decline_reason, status, signed_at`,
+                   invite_sent_at, decline_reason, status, signed_at,
+                   COALESCE(last_reviewed_version, 1) AS last_reviewed_version`,
         [ctx.recipientId],
       );
       const recipient = recRes.rows[0];
@@ -704,7 +707,9 @@ export class SigningService {
 
       const agrRes = await client.query(
         `SELECT id, agreement_number, template_type, department, status,
-                content, document_hash, period, fee_amount, expires_at, created_at
+                content, document_hash, period, fee_amount, expires_at, created_at,
+                COALESCE(current_version, 1) AS current_version,
+                offer_details
          FROM agreements
          WHERE id = $1::uuid`,
         [ctx.agreementId],
@@ -729,19 +734,41 @@ export class SigningService {
       );
 
       const portalStatus = this.evaluatePortalStatus(recipient, request, agreement, allRecipients);
+      const currentVersion = Number(agreement.current_version || 1);
+      const lastReviewedVersion = Number(recipient.last_reviewed_version || 1);
 
       return {
         portal_status: portalStatus,
         tenant: tenantRes.rows[0] || null,
         agreement: {
           ...agreement,
+          current_version: currentVersion,
           title: `${agreement.template_type} Agreement`,
         },
+        requires_version_review: currentVersion > lastReviewedVersion,
         signing_request: request,
         recipient,
         recipients_progress: allRecipients,
       };
     });
+
+    if (this.modificationRequestsService) {
+      const modInfo = await this.modificationRequestsService.listForRecipient(
+        ctx.tenantId,
+        ctx.agreementId,
+        ctx.recipientId,
+      );
+      return {
+        ...portal,
+        modification_requests: modInfo.modification_requests,
+        versions: modInfo.versions,
+      };
+    }
+    return {
+      ...portal,
+      modification_requests: [],
+      versions: [],
+    };
 
     this.webhooksService
       ?.emitEvent(
@@ -1323,6 +1350,33 @@ export class SigningService {
       }
       if (portalStatus !== 'READY_TO_SIGN') {
         throw new BadRequestException(`Cannot submit signature when status is ${portalStatus}.`);
+      }
+
+      const currentVersion = Number(agreement.current_version || 1);
+      const lastReviewedVersion = Number(recipient.last_reviewed_version || 1);
+      if (currentVersion > 1 && dto.agreement_version === undefined) {
+        throw new ConflictException(
+          `Agreement version ${currentVersion} must be confirmed before signing an updated agreement.`,
+        );
+      }
+      if (dto.agreement_version !== undefined && Number(dto.agreement_version) !== currentVersion) {
+        throw new ConflictException(
+          `This agreement has been updated to version ${currentVersion}. Please review the updated version before signing.`,
+        );
+      }
+      if (lastReviewedVersion < currentVersion) {
+        throw new BadRequestException(
+          `Agreement was updated to version ${currentVersion}. Please review and acknowledge the updated agreement before signing.`,
+        );
+      }
+      const unappliedModRes = await client.query(
+        `SELECT 1 FROM agreement_modification_requests WHERE agreement_id = $1::uuid AND status = 'approved' LIMIT 1`,
+        [ctx.agreementId],
+      );
+      if (unappliedModRes.rows.length > 0) {
+        throw new ConflictException(
+          'An approved modification request is awaiting updated agreement publication before signing.',
+        );
       }
 
       if (Array.isArray(dto.field_responses)) {
@@ -2057,5 +2111,39 @@ export class SigningService {
       ip,
       userAgent,
     });
+  }
+
+  async submitModificationRequest(
+    rawToken: string,
+    input: { field_or_section: string; current_value?: string; requested_value: string; reason: string },
+    file?: ModificationUploadedFile,
+    ip?: string,
+  ) {
+    if (!this.modificationRequestsService) {
+      throw new BadRequestException('Modification requests service is unavailable.');
+    }
+    const ctx = await this.resolveRecipientContextByToken(rawToken);
+    return this.modificationRequestsService.submitRecipientRequest(ctx, input, file, ip);
+  }
+
+  async downloadModificationAttachment(rawToken: string, requestId: string) {
+    if (!this.modificationRequestsService) {
+      throw new BadRequestException('Modification requests service is unavailable.');
+    }
+    const ctx = await this.resolveRecipientContextByToken(rawToken);
+    return this.modificationRequestsService.downloadAttachment(
+      ctx.tenantId,
+      ctx.agreementId,
+      requestId,
+      ctx.recipientId,
+    );
+  }
+
+  async reviewUpdatedVersion(rawToken: string, reviewedVersion: number, ip?: string) {
+    if (!this.modificationRequestsService) {
+      throw new BadRequestException('Modification requests service is unavailable.');
+    }
+    const ctx = await this.resolveRecipientContextByToken(rawToken);
+    return this.modificationRequestsService.markRecipientVersionReviewed(ctx, reviewedVersion, ip);
   }
 }

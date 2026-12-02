@@ -129,6 +129,48 @@ describe('AgreementsService & RLS Tenant Isolation', () => {
     expect(delRes.success).toBe(true);
   });
 
+  it('Persists and updates structured Offer Letter details in Draft agreements', async () => {
+    const offer = await agreementsService.createAgreement(tenantAId, userA, {
+      recipient_name: 'Aarav Candidate',
+      recipient_email: 'aarav.offer@example.com',
+      template_type: 'Offer Letter',
+      department: 'HR',
+      fee_amount: 150000,
+      period: 'Permanent',
+      content: 'Offer of Employment.',
+      sign_method: 'basic_drawn',
+      initial_status: 'Draft',
+      offer_details: {
+        candidate_name: 'Aarav Candidate',
+        designation: 'Senior Engineer',
+        salary_compensation: '₹18,00,000 LPA',
+        probation_period: '6 months',
+        joining_date: '2026-07-01',
+        employment_type: 'Full-time',
+        work_location: 'Bengaluru',
+        reporting_manager: 'VP Engineering',
+        offer_validity_date: '2026-06-20',
+      },
+    });
+    createdIds.push(offer.uuid);
+
+    expect(offer.offer_details).toBeDefined();
+    expect(offer.offer_details.designation).toBe('Senior Engineer');
+    expect(offer.offer_details.work_location).toBe('Bengaluru');
+
+    const updated = await agreementsService.updateAgreement(tenantAId, userA, offer.id, {
+      offer_details: {
+        ...offer.offer_details,
+        designation: 'Staff Engineer',
+      },
+    });
+    expect(updated.offer_details.designation).toBe('Staff Engineer');
+    expect(updated.offer_details.candidate_name).toBe('Aarav Candidate');
+
+    const fetched = await agreementsService.getAgreement(tenantAId, offer.id);
+    expect(fetched.offer_details.designation).toBe('Staff Engineer');
+  });
+
   afterAll(async () => {
     try {
       await cleanupSyntheticFixtures(adminClient, {

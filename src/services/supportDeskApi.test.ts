@@ -1,5 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { api } from './api.ts';
 
 describe('Support Desk Frontend API Contracts', () => {
@@ -39,5 +41,18 @@ describe('Support Desk Frontend API Contracts', () => {
     } finally {
       globalThis.fetch = originalFetch;
     }
+  });
+
+  it('configures official GSIGN WhatsApp support link and prefilled message in SupportDeskView', () => {
+    const viewSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/views/SupportDeskView.tsx'),
+      'utf8',
+    );
+    assert.ok(viewSource.includes('+91 88844 30619'));
+    assert.ok(viewSource.includes('https://wa.me/918884430619?text='));
+    assert.ok(
+      viewSource.includes('Hello GSIGN Support Team, I need assistance with GSIGN. Please help me.'),
+    );
+    assert.ok(viewSource.includes('Contact GSIGN Team on WhatsApp'));
   });
 });

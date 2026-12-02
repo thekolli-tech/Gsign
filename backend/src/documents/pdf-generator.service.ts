@@ -192,6 +192,67 @@ export class PdfGeneratorService {
     });
   }
 
+  private drawOfferDetailsSection(
+    pdfDoc: PDFDocument,
+    page: PDFPage,
+    y: number,
+    offerDetails: Record<string, any> | null | undefined,
+    boldFont: PDFFont,
+    regularFont: PDFFont,
+  ): { page: PDFPage; y: number } {
+    if (!offerDetails || typeof offerDetails !== 'object') {
+      return { page, y };
+    }
+    const labels: Array<[string, string]> = [
+      ['candidate_name', 'Candidate Name'],
+      ['designation', 'Designation'],
+      ['salary_compensation', 'Salary / Compensation'],
+      ['employment_type', 'Employment Type'],
+      ['joining_date', 'Joining Date'],
+      ['probation_period', 'Probation Period'],
+      ['work_location', 'Work Location'],
+      ['reporting_manager', 'Reporting Manager'],
+      ['offer_validity_date', 'Offer Validity Date'],
+    ];
+    const entries = labels
+      .map(([k, label]) => [label, String(offerDetails[k] || '').trim()] as const)
+      .filter(([, val]) => val.length > 0);
+    if (entries.length === 0) {
+      return { page, y };
+    }
+
+    let curPage = page;
+    let curY = y - 8;
+    if (curY < 130) {
+      curPage = pdfDoc.addPage([595.28, 841.89]);
+      curY = 790;
+    }
+    this.drawSafeText(curPage, 'OFFER LETTER DETAILS', {
+      x: 48,
+      y: curY,
+      size: 10.5,
+      font: boldFont,
+      color: rgb(0.36, 0.07, 0.93),
+    });
+    curY -= 16;
+
+    for (const [label, val] of entries) {
+      if (curY < 90) {
+        curPage = pdfDoc.addPage([595.28, 841.89]);
+        curY = 790;
+      }
+      this.drawSafeText(curPage, `${label}: ${val}`, {
+        x: 48,
+        y: curY,
+        size: 9.5,
+        font: regularFont,
+        color: rgb(0.15, 0.2, 0.28),
+      });
+      curY -= 13;
+    }
+    return { page: curPage, y: curY };
+  }
+
   async generateAgreementPdf(params: {
     agreement: any;
     tenantName: string;
@@ -233,6 +294,8 @@ export class PdfGeneratorService {
       this.drawSafeText(page, line, { x: 48, y, size: 10, font: regularFont, color: rgb(0.28, 0.33, 0.41) });
       y -= 15;
     }
+
+    ({ page, y } = this.drawOfferDetailsSection(pdfDoc, page, y, agreement.offer_details, boldFont, regularFont));
 
     y -= 8;
     page.drawLine({
@@ -333,6 +396,8 @@ export class PdfGeneratorService {
       this.drawSafeText(page, line, { x: 48, y, size: 10, font: regularFont, color: rgb(0.28, 0.33, 0.41) });
       y -= 15;
     }
+
+    ({ page, y } = this.drawOfferDetailsSection(pdfDoc, page, y, agreement.offer_details, boldFont, regularFont));
 
     y -= 6;
     page.drawLine({ start: { x: 48, y }, end: { x: 547, y }, thickness: 1, color: rgb(0.8, 0.84, 0.88) });

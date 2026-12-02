@@ -22,6 +22,7 @@ import {
   GlassStatCard,
 } from '../ui/GlassPrimitives';
 import { PendingWorkPanel } from '../dashboard/PendingWorkPanel';
+import { ModificationRequestsPanel } from '../dashboard/ModificationRequestsPanel';
 
 export const DashboardView: React.FC = () => {
   const {
@@ -512,6 +513,9 @@ export const DashboardView: React.FC = () => {
           </div>
         </GlassCard>
       </div>
+
+      {/* Client Modification Requests */}
+      <ModificationRequestsPanel />
 
       {/* Pending Work & Automated Reminders */}
       <PendingWorkPanel />

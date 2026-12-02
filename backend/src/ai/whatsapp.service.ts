@@ -658,6 +658,7 @@ export class WhatsAppService {
   async processWebhookPayload(payload: any) {
     const entries = Array.isArray(payload?.entry) ? payload.entry : [];
     let updatedCount = 0;
+    let inboundCount = 0;
     let duplicateCount = 0;
 
     for (const entry of entries) {
@@ -666,6 +667,48 @@ export class WhatsAppService {
         const value = change?.value || {};
         const phoneNumberId = value?.metadata?.phone_number_id || null;
         const statuses = Array.isArray(value?.statuses) ? value.statuses : [];
+        const inboundMessages = Array.isArray(value?.messages) ? value.messages : [];
+
+        for (const msg of inboundMessages) {
+          const msgId = String(msg?.id || '').trim();
+          const fromPhone = String(msg?.from || '').trim();
+          const msgType = String(msg?.type || 'text').trim();
+          if (!msgId) continue;
+
+          const inboundEventId = `inbound:${msgId}`;
+          await this.db.executeAsSuperAdmin(async (client) => {
+            const dedupRes = await client.query(
+              `INSERT INTO whatsapp_webhook_events (event_id, event_type, phone_number_id)
+               VALUES ($1, $2, $3)
+               ON CONFLICT (event_id) DO NOTHING
+               RETURNING id`,
+              [inboundEventId, `message.inbound.${msgType}`, phoneNumberId],
+            );
+            if (dedupRes.rows.length === 0) {
+              duplicateCount += 1;
+              return;
+            }
+            if (phoneNumberId) {
+              const cfgRes = await client.query(
+                `SELECT tenant_id FROM whatsapp_configs WHERE phone_number_id = $1 LIMIT 1`,
+                [phoneNumberId],
+              );
+              if (cfgRes.rows.length > 0) {
+                await client.query(
+                  `INSERT INTO audit_logs (tenant_id, actor_email, actor_role, action, target_type, target_id, metadata)
+                   VALUES ($1::uuid, $2, 'WhatsAppWebhook', 'WHATSAPP_INBOUND_MESSAGE', 'whatsapp', $3, $4::jsonb)`,
+                  [
+                    cfgRes.rows[0].tenant_id,
+                    fromPhone || 'whatsapp-user',
+                    msgId,
+                    JSON.stringify({ type: msgType, from: fromPhone, body: msg?.text?.body?.slice(0, 200) || null }),
+                  ],
+                );
+              }
+            }
+            inboundCount += 1;
+          });
+        }
 
         for (const st of statuses) {
           const metaMsgId = String(st?.id || '').trim();
@@ -716,6 +759,7 @@ export class WhatsAppService {
     return {
       processed: true,
       updated: updatedCount,
+      inbound_received: inboundCount,
       duplicates_ignored: duplicateCount,
     };
   }

@@ -180,6 +180,11 @@ export class SubmitSignatureDto {
   @ValidateNested({ each: true })
   @Type(() => SigningFieldResponseDto)
   field_responses?: SigningFieldResponseDto[];
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  agreement_version?: number;
 }
 
 export class RejectSigningDto {

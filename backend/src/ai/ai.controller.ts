@@ -13,8 +13,9 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthGuard } from '../common/guards/auth.guard';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
-import { CurrentTenant, CurrentUser, Public } from '../common/decorators/auth.decorators';
+import { CurrentTenant, CurrentUser, Permissions, Public } from '../common/decorators/auth.decorators';
 import { AiService, ChatMessagePayload } from './ai.service';
 import { AiTrainerService, CreateKnowledgeDto } from './ai-trainer.service';
 import { ScanAgreementService, ScanDocumentDto } from './scan-agreement.service';
@@ -144,7 +145,8 @@ export class AiController {
   }
 
   // 4. WhatsApp Business Integration
-  @UseGuards(AuthGuard, SubscriptionGuard)
+  @UseGuards(AuthGuard, SubscriptionGuard, PermissionsGuard)
+  @Permissions('agreement:read')
   @ApiBearerAuth()
   @Get('whatsapp/config')
   @ApiOperation({ summary: 'Get WhatsApp Business service configuration' })
@@ -152,7 +154,8 @@ export class AiController {
     return this.whatsappService.getConfig(tenantId);
   }
 
-  @UseGuards(AuthGuard, SubscriptionGuard)
+  @UseGuards(AuthGuard, SubscriptionGuard, PermissionsGuard)
+  @Permissions('tenant:manage')
   @ApiBearerAuth()
   @Post('whatsapp/config')
   @ApiOperation({ summary: 'Update WhatsApp Business service configuration' })
@@ -163,7 +166,8 @@ export class AiController {
     return this.whatsappService.updateConfig(tenantId, dto);
   }
 
-  @UseGuards(AuthGuard, SubscriptionGuard)
+  @UseGuards(AuthGuard, SubscriptionGuard, PermissionsGuard)
+  @Permissions('tenant:manage')
   @ApiBearerAuth()
   @Post('whatsapp/test')
   @ApiOperation({ summary: 'Dispatch test WhatsApp notification with secure agreement link' })
@@ -205,7 +209,8 @@ export class AiController {
     return this.whatsappService.listTemplates(tenantId);
   }
 
-  @UseGuards(AuthGuard, SubscriptionGuard)
+  @UseGuards(AuthGuard, SubscriptionGuard, PermissionsGuard)
+  @Permissions('tenant:manage')
   @ApiBearerAuth()
   @Post('whatsapp/templates')
   @ApiOperation({ summary: 'Configure or update a WhatsApp message template' })
@@ -227,7 +232,8 @@ export class AiController {
     return this.whatsappService.listMessages(tenantId, agreementId);
   }
 
-  @UseGuards(AuthGuard, SubscriptionGuard)
+  @UseGuards(AuthGuard, SubscriptionGuard, PermissionsGuard)
+  @Permissions('agreement:update')
   @ApiBearerAuth()
   @Post('whatsapp/messages/:id/retry')
   @ApiOperation({ summary: 'Retry a failed WhatsApp message' })
@@ -238,7 +244,8 @@ export class AiController {
     return this.whatsappService.retryMessage(tenantId, id);
   }
 
-  @UseGuards(AuthGuard, SubscriptionGuard)
+  @UseGuards(AuthGuard, SubscriptionGuard, PermissionsGuard)
+  @Permissions('agreement:update')
   @ApiBearerAuth()
   @Post('whatsapp/send')
   @ApiOperation({ summary: 'Send an agreement invitation or reminder via WhatsApp Business Cloud API' })
