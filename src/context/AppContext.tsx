@@ -26,6 +26,12 @@ export type ActiveView =
   | 'webhooks'
   | 'interview_forms'
   | 'public_interview_form'
+  | 'employees'
+  | 'vault'
+  | 'onboarding'
+  | 'public_onboarding'
+  | 'operations'
+  | 'notes_queries'
   | 'support_desk'
   | 'subscription' 
   | 'ai_assistant'
@@ -166,6 +172,7 @@ const PUBLIC_VIEWS = new Set<ActiveView>([
   'terms_conditions',
   'accept_invite',
   'public_interview_form',
+  'public_onboarding',
 ]);
 
 function getViewFromPath(pathname: string): ActiveView | null {
@@ -499,6 +506,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
     }
     const params = new URLSearchParams(window.location.search);
+    if (params.get('onboarding_token')) {
+      setActiveViewState('public_onboarding');
+      setAuthLoading(false);
+      return () => {
+        mounted = false;
+      };
+    }
     const verifyToken = params.get('verify_token');
     if (verifyToken) {
       setActiveView('register_company');

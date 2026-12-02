@@ -485,7 +485,24 @@ export const AgreementDetailView: React.FC = () => {
         </div>
 
         {/* Action Buttons: Download PDF & Cancel */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {agreement.status === 'Completed' && agreement.templateType.toLowerCase().includes('offer') && (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const emp = await api.createEmployeeFromOffer(agreementUuid);
+                  addToast('Employee Created', `${emp.employee_code} created from signed Offer Letter.`, 'success');
+                  setActiveView('employees');
+                } catch (err: any) {
+                  addToast('Employee Record', err.message || 'Could not create employee record.', 'error');
+                }
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-subtle cursor-pointer"
+            >
+              <span>Create Employee Record</span>
+            </button>
+          )}
           <button
             onClick={copyShareLink}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-subtle"

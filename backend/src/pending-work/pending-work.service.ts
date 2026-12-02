@@ -240,7 +240,7 @@ export class PendingWorkService {
         `SELECT id, email, department, created_at, expires_at
          FROM invitations
          WHERE tenant_id = $1::uuid
-           AND status = 'pending'
+           AND accepted_at IS NULL
            AND expires_at > NOW()
          ORDER BY created_at ASC`,
         [tenantId],
@@ -331,6 +331,122 @@ export class PendingWorkService {
             pending_since: new Date(sub.updated_at || now).toISOString(),
           });
         }
+      }
+
+      // 6. HR Onboarding, Probation, Expiring Vault Documents & Operational Tasks
+      try {
+        const regRes = await client.query(
+          `SELECT to_regclass('public.employee_onboardings') AS has_onb,
+                  to_regclass('public.operational_tasks') AS has_ops,
+                  to_regclass('public.vault_documents') AS has_vault`,
+        );
+        const reg = regRes.rows[0] || {};
+        if (reg.has_onb) {
+          const onbRes = await client.query(
+            `SELECT o.id, o.status, o.updated_at, e.full_name, e.employee_code
+             FROM employee_onboardings o
+             JOIN employee_records e ON e.id = o.employee_id
+             WHERE o.tenant_id = $1::uuid
+               AND o.status IN ('Awaiting Documents', 'Awaiting Verification', 'Ready to Join')
+             ORDER BY o.updated_at ASC
+             LIMIT 20`,
+            [tenantId],
+          );
+          for (const onb of onbRes.rows) {
+            tasks.push({
+              category: 'onboarding' as any,
+              task_type: 'onboarding_pending' as any,
+              task_id: onb.id,
+              reference: onb.employee_code,
+              title: `Onboarding: ${onb.full_name} (${onb.status})`,
+              description: `Employee onboarding is in '${onb.status}' stage.`,
+              next_action: 'Review onboarding progress',
+              target_view: 'onboarding',
+              is_overdue: false,
+              pending_since: new Date(onb.updated_at || now).toISOString(),
+            });
+          }
+
+          const probRes = await client.query(
+            `SELECT id, employee_code, full_name, probation_end_date
+             FROM employee_records
+             WHERE tenant_id = $1::uuid
+               AND employment_status <> 'Archived'
+               AND probation_end_date IS NOT NULL
+               AND probation_status IN ('Not Started', 'In Progress', 'Extended')
+               AND probation_end_date <= (CURRENT_DATE + INTERVAL '14 days')
+             LIMIT 20`,
+            [tenantId],
+          );
+          for (const emp of probRes.rows) {
+            tasks.push({
+              category: 'probation' as any,
+              task_type: 'probation_review' as any,
+              task_id: emp.id,
+              reference: emp.employee_code,
+              title: `Probation Review: ${emp.full_name}`,
+              description: `Probation period ends on ${String(emp.probation_end_date).slice(0, 10)}.`,
+              next_action: 'Complete probation review',
+              target_view: 'operations',
+              is_overdue: new Date(emp.probation_end_date) < now,
+              pending_since: new Date(emp.probation_end_date).toISOString(),
+            });
+          }
+        }
+        if (reg.has_vault) {
+          const expRes = await client.query(
+            `SELECT id, title, category, expiry_date
+             FROM vault_documents
+             WHERE tenant_id = $1::uuid
+               AND deleted_at IS NULL
+               AND expiry_date IS NOT NULL
+               AND expiry_date <= (CURRENT_DATE + INTERVAL '30 days')
+             LIMIT 20`,
+            [tenantId],
+          );
+          for (const doc of expRes.rows) {
+            tasks.push({
+              category: 'vault' as any,
+              task_type: 'document_expiring' as any,
+              task_id: doc.id,
+              reference: doc.category,
+              title: `Expiring Document: ${doc.title}`,
+              description: `${doc.category} expires on ${String(doc.expiry_date).slice(0, 10)}.`,
+              next_action: 'Request renewed document',
+              target_view: 'vault',
+              is_overdue: new Date(doc.expiry_date) < now,
+              pending_since: new Date(doc.expiry_date).toISOString(),
+            });
+          }
+        }
+        if (reg.has_ops) {
+          const opsRes = await client.query(
+            `SELECT id, title, priority, due_date, created_at
+             FROM operational_tasks
+             WHERE tenant_id = $1::uuid
+               AND status IN ('open', 'in_progress')
+               AND due_date IS NOT NULL
+               AND due_date <= (CURRENT_DATE + INTERVAL '3 days')
+             LIMIT 20`,
+            [tenantId],
+          );
+          for (const op of opsRes.rows) {
+            tasks.push({
+              category: 'operations' as any,
+              task_type: 'operational_task' as any,
+              task_id: op.id,
+              reference: op.priority,
+              title: `Ops Task: ${op.title}`,
+              description: `Operational task due on ${String(op.due_date).slice(0, 10)}.`,
+              next_action: 'Update task in Operations',
+              target_view: 'operations',
+              is_overdue: new Date(op.due_date) < now,
+              pending_since: new Date(op.created_at || now).toISOString(),
+            });
+          }
+        }
+      } catch {
+        // Ignore if optional HR tables are absent in isolated unit-test mocks
       }
 
       return tasks;

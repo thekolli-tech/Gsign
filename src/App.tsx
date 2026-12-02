@@ -23,6 +23,12 @@ const BrandingDomainView = React.lazy(() => import('./components/views/BrandingD
 const WebhooksView = React.lazy(() => import('./components/views/WebhooksView').then(m => ({ default: m.WebhooksView })));
 const InterviewFormsView = React.lazy(() => import('./components/views/InterviewFormsView').then(m => ({ default: m.InterviewFormsView })));
 const PublicInterviewFormView = React.lazy(() => import('./components/views/PublicInterviewFormView').then(m => ({ default: m.PublicInterviewFormView })));
+const EmployeesView = React.lazy(() => import('./components/views/EmployeesView').then(m => ({ default: m.EmployeesView })));
+const DocumentVaultView = React.lazy(() => import('./components/views/DocumentVaultView').then(m => ({ default: m.DocumentVaultView })));
+const OnboardingView = React.lazy(() => import('./components/views/OnboardingView').then(m => ({ default: m.OnboardingView })));
+const PublicOnboardingPortalView = React.lazy(() => import('./components/views/PublicOnboardingPortalView').then(m => ({ default: m.PublicOnboardingPortalView })));
+const OperationsView = React.lazy(() => import('./components/views/OperationsView').then(m => ({ default: m.OperationsView })));
+const InternalNotesView = React.lazy(() => import('./components/views/InternalNotesView').then(m => ({ default: m.InternalNotesView })));
 const SubscriptionView = React.lazy(() => import('./components/views/SubscriptionView').then(m => ({ default: m.SubscriptionView })));
 const SuperAdminTenantsView = React.lazy(() => import('./components/views/SuperAdminTenantsView').then(m => ({ default: m.SuperAdminTenantsView })));
 const SuperAdminPricingView = React.lazy(() => import('./components/views/SuperAdminPricingView').then(m => ({ default: m.SuperAdminPricingView })));
@@ -101,6 +107,16 @@ const AppContent: React.FC = () => {
         return <AIAssistantView />;
       case 'interview_forms':
         return <InterviewFormsView />;
+      case 'employees':
+        return <EmployeesView />;
+      case 'vault':
+        return <DocumentVaultView />;
+      case 'onboarding':
+        return <OnboardingView />;
+      case 'operations':
+        return <OperationsView />;
+      case 'notes_queries':
+        return <InternalNotesView />;
       case 'ai_trainer':
         return <AITrainerView />;
       case 'scan_to_agreement':
@@ -143,6 +159,8 @@ const AppContent: React.FC = () => {
         return <LegalView mode="terms" />;
       case 'public_interview_form':
         return <PublicInterviewFormView />;
+      case 'public_onboarding':
+        return <PublicOnboardingPortalView />;
       default:
         return isRootAdmin ? <SuperAdminTenantsView /> : <DashboardView />;
     }
@@ -158,6 +176,7 @@ const AppContent: React.FC = () => {
     'privacy_policy',
     'terms_conditions',
     'public_interview_form',
+    'public_onboarding',
   ].includes(activeView);
 
   if (isStandaloneView) {

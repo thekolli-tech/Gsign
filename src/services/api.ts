@@ -2646,4 +2646,374 @@ export const api = {
     a.remove();
     window.URL.revokeObjectURL(url);
   },
+
+  // --- EMPLOYEES ---
+  async getEmployeeSettings() {
+    const res = await fetch(`${API_BASE}/employees/settings`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load employee settings.');
+    return data as { auto_create_employee_on_offer_sign: boolean };
+  },
+
+  async updateEmployeeSettings(autoCreate: boolean) {
+    const res = await fetch(`${API_BASE}/employees/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ auto_create_employee_on_offer_sign: autoCreate }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update employee settings.');
+    return data;
+  },
+
+  async listEmployees(params: { search?: string; status?: string; department?: string; sort?: string } = {}) {
+    const qs = new URLSearchParams();
+    if (params.search) qs.set('search', params.search);
+    if (params.status) qs.set('status', params.status);
+    if (params.department) qs.set('department', params.department);
+    if (params.sort) qs.set('sort', params.sort);
+    const res = await fetch(`${API_BASE}/employees${qs.toString() ? `?${qs}` : ''}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load employees.');
+    return data;
+  },
+
+  async getEmployee(id: string) {
+    const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(id)}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load employee profile.');
+    return data;
+  },
+
+  async createEmployee(payload: Record<string, any>) {
+    const res = await fetch(`${API_BASE}/employees`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to create employee.');
+    return data;
+  },
+
+  async createEmployeeFromOffer(agreementId: string) {
+    const res = await fetch(`${API_BASE}/employees/from-offer/${encodeURIComponent(agreementId)}`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to convert Offer Letter to Employee.');
+    return data;
+  },
+
+  async updateEmployee(id: string, payload: Record<string, any>) {
+    const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update employee.');
+    return data;
+  },
+
+  async archiveEmployee(id: string) {
+    const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(id)}/archive`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to archive employee.');
+    return data;
+  },
+
+  // --- DOCUMENT VAULT ---
+  async listVaultDocuments(params: Record<string, string> = {}) {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => Boolean(v)));
+    const res = await fetch(`${API_BASE}/vault/documents${qs.toString() ? `?${qs}` : ''}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load vault documents.');
+    return data;
+  },
+
+  async uploadVaultDocument(file: File, meta: Record<string, any>) {
+    const form = new FormData();
+    form.append('file', file);
+    Object.entries(meta).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') form.append(k, String(v));
+    });
+    const res = await fetch(`${API_BASE}/vault/documents`, {
+      method: 'POST',
+      credentials: 'include',
+      body: form,
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to upload document.');
+    return data;
+  },
+
+  async downloadVaultDocument(id: string, fileName: string, inline = false) {
+    const res = await fetch(
+      `${API_BASE}/vault/documents/${encodeURIComponent(id)}/download${inline ? '?inline=1' : ''}`,
+      { credentials: 'include' },
+    );
+    if (!res.ok) {
+      const data = await parseJsonSafe(res);
+      throw new Error(data.message || 'Failed to download document.');
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    if (inline) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } else {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    }
+  },
+
+  async verifyVaultDocument(id: string, status: 'verified' | 'rejected', comment?: string) {
+    const res = await fetch(`${API_BASE}/vault/documents/${encodeURIComponent(id)}/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ status, comment }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to verify document.');
+    return data;
+  },
+
+  async bulkVerifyVaultDocuments(ids: string[], status: 'verified' | 'rejected', comment?: string) {
+    const res = await fetch(`${API_BASE}/vault/documents/bulk-verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ ids, status, comment }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Bulk verification failed.');
+    return data;
+  },
+
+  async deleteVaultDocument(id: string) {
+    const res = await fetch(`${API_BASE}/vault/documents/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to delete document.');
+    return data;
+  },
+
+  // --- EMPLOYEE ONBOARDING ---
+  async listOnboardings(params: { status?: string; search?: string } = {}) {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set('status', params.status);
+    if (params.search) qs.set('search', params.search);
+    const res = await fetch(`${API_BASE}/onboarding${qs.toString() ? `?${qs}` : ''}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load onboarding records.');
+    return data;
+  },
+
+  async createOnboarding(payload: { employee_id: string; joining_date?: string; required_categories?: string[] }) {
+    const res = await fetch(`${API_BASE}/onboarding`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to start onboarding.');
+    return data;
+  },
+
+  async getOnboarding(id: string) {
+    const res = await fetch(`${API_BASE}/onboarding/${encodeURIComponent(id)}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load onboarding details.');
+    return data;
+  },
+
+  async updateOnboarding(id: string, payload: Record<string, any>) {
+    const res = await fetch(`${API_BASE}/onboarding/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update onboarding.');
+    return data;
+  },
+
+  async updateOnboardingTask(id: string, taskId: string, status: string) {
+    const res = await fetch(
+      `${API_BASE}/onboarding/${encodeURIComponent(id)}/tasks/${encodeURIComponent(taskId)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ status }),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update onboarding task.');
+    return data;
+  },
+
+  async revokeOnboardingToken(id: string) {
+    const res = await fetch(`${API_BASE}/onboarding/${encodeURIComponent(id)}/revoke-token`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to revoke onboarding token.');
+    return data;
+  },
+
+  async regenerateOnboardingToken(id: string) {
+    const res = await fetch(`${API_BASE}/onboarding/${encodeURIComponent(id)}/regenerate-token`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to regenerate onboarding token.');
+    return data;
+  },
+
+  async getPublicOnboardingPortal(token: string) {
+    const res = await fetch(`${API_BASE}/onboarding/portal/${encodeURIComponent(token)}`);
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Invalid or expired onboarding link.');
+    return data;
+  },
+
+  async uploadPublicOnboardingDocument(token: string, file: File, meta: Record<string, any>) {
+    const form = new FormData();
+    form.append('file', file);
+    Object.entries(meta).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') form.append(k, String(v));
+    });
+    const res = await fetch(`${API_BASE}/onboarding/portal/${encodeURIComponent(token)}/documents`, {
+      method: 'POST',
+      body: form,
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to upload onboarding document.');
+    return data;
+  },
+
+  async completePublicOnboardingTask(token: string, taskId: string) {
+    const res = await fetch(
+      `${API_BASE}/onboarding/portal/${encodeURIComponent(token)}/tasks/${encodeURIComponent(taskId)}/complete`,
+      { method: 'POST' },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to complete onboarding task.');
+    return data;
+  },
+
+  // --- OPERATIONAL TRACKING & NOTES ---
+  async getOperationsDashboard(params: { fromDate?: string; toDate?: string } = {}) {
+    const qs = new URLSearchParams();
+    if (params.fromDate) qs.set('fromDate', params.fromDate);
+    if (params.toDate) qs.set('toDate', params.toDate);
+    const res = await fetch(`${API_BASE}/operations/dashboard${qs.toString() ? `?${qs}` : ''}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load operations dashboard.');
+    return data;
+  },
+
+  async listOperationalTasks(params: Record<string, string> = {}) {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => Boolean(v)));
+    const res = await fetch(`${API_BASE}/operations/tasks${qs.toString() ? `?${qs}` : ''}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load operational tasks.');
+    return data;
+  },
+
+  async createOperationalTask(payload: Record<string, any>) {
+    const res = await fetch(`${API_BASE}/operations/tasks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to create operational task.');
+    return data;
+  },
+
+  async updateOperationalTask(id: string, payload: Record<string, any>) {
+    const res = await fetch(`${API_BASE}/operations/tasks/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update operational task.');
+    return data;
+  },
+
+  async exportOperationalTasksCsv() {
+    const res = await fetch(`${API_BASE}/operations/export/csv`, { credentials: 'include' });
+    if (!res.ok) throw new Error('Failed to export CSV.');
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'gsign-operational-tasks.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  async listOperationalNotes(params: Record<string, string> = {}) {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => Boolean(v)));
+    const res = await fetch(`${API_BASE}/operations/notes${qs.toString() ? `?${qs}` : ''}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load internal notes.');
+    return data;
+  },
+
+  async createOperationalNote(payload: Record<string, any>) {
+    const res = await fetch(`${API_BASE}/operations/notes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to create internal note.');
+    return data;
+  },
+
+  async updateOperationalNote(id: string, payload: Record<string, any>) {
+    const res = await fetch(`${API_BASE}/operations/notes/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update internal note.');
+    return data;
+  },
 };

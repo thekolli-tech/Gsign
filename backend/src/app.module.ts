@@ -21,6 +21,10 @@ import { CreditsModule } from './credits/credits.module';
 import { InterviewFormsModule } from './interview-forms/interview-forms.module';
 import { ReportsModule } from './reports/reports.module';
 import { SupportDeskModule } from './support-desk/support-desk.module';
+import { EmployeesModule } from './employees/employees.module';
+import { VaultModule } from './vault/vault.module';
+import { OnboardingModule } from './onboarding/onboarding.module';
+import { OperationsModule } from './operations/operations.module';
 
 @Module({
   imports: [
@@ -49,6 +53,10 @@ import { SupportDeskModule } from './support-desk/support-desk.module';
     InterviewFormsModule,
     ReportsModule,
     SupportDeskModule,
+    EmployeesModule,
+    VaultModule,
+    OnboardingModule,
+    OperationsModule,
   ],
 })
 export class AppModule {}

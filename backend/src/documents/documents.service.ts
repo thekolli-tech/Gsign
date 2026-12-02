@@ -835,6 +835,50 @@ export class DocumentsService {
                updated_at = NOW()`,
             [tenantId],
           );
+
+          // Auto-create Employee Record if tenant enabled auto_create_employee_on_offer_sign on Offer Letters
+          try {
+            const agrType = String(lockResult.agreement?.template_type || '').toLowerCase();
+            if (agrType.includes('offer')) {
+              const tRes = await client.query(
+                `SELECT auto_create_employee_on_offer_sign FROM tenants WHERE id = $1::uuid`,
+                [tenantId],
+              );
+              if (tRes.rows[0]?.auto_create_employee_on_offer_sign) {
+                const offer = lockResult.agreement.offer_details || {};
+                const empCode = `EMP-${new Date().getUTCFullYear()}-${String(lockResult.agreement.agreement_number || '').slice(-4).toUpperCase() || '0001'}`;
+                await client.query(
+                  `INSERT INTO employee_records (
+                     tenant_id, employee_code, offer_agreement_id, full_name, email, phone,
+                     department, designation, employment_type, employment_status,
+                     joining_date, reporting_manager, work_location, salary_compensation
+                   ) VALUES (
+                     $1::uuid, $2, $3::uuid, $4, $5, $6,
+                     $7, $8, $9, 'Offer Accepted',
+                     $10::date, $11, $12, $13
+                   )
+                   ON CONFLICT DO NOTHING`,
+                  [
+                    tenantId,
+                    empCode,
+                    agreementId,
+                    offer.candidate_name || lockResult.agreement.recipient_name,
+                    lockResult.agreement.recipient_email,
+                    lockResult.agreement.recipient_phone || null,
+                    lockResult.agreement.department || 'HR',
+                    offer.designation || 'Employee',
+                    offer.employment_type || 'Full-time',
+                    offer.joining_date || null,
+                    offer.reporting_manager || null,
+                    offer.work_location || null,
+                    offer.salary_compensation || null,
+                  ],
+                );
+              }
+            }
+          } catch {
+            // Non-blocking if employee_records table is absent in isolated mocks
+          }
         }
 
         await client.query(
