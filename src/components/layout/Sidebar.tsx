@@ -28,7 +28,10 @@ import {
   Webhook,
   QrCode,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  Plus,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { SecuritySettingsModal } from '../modals/SecuritySettingsModal';
@@ -46,8 +49,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     currentRole,
     currentUser,
     logout,
+    theme,
+    toggleTheme,
     branding, 
     agreements,
+    setNewAgreementModalOpen,
     setRecipientModalOpen,
     setSigningAgreement,
     addToast
@@ -195,6 +201,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
           </div>
         </div>
 
+        {/* Primary Action: New Agreement */}
+        {!isSuperAdmin && (
+          <div className="px-2.5 pt-1 pb-1">
+            <button
+              type="button"
+              onClick={() => {
+                setNewAgreementModalOpen(true);
+                onClose?.();
+              }}
+              title="New agreement"
+              className={`w-full glass-btn-primary ${collapsed ? 'px-2 justify-center' : 'px-3.5 justify-center'} py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer`}
+            >
+              <Plus size={15} strokeWidth={2.2} />
+              {!collapsed && <span>New agreement</span>}
+            </button>
+          </div>
+        )}
+
         {/* Navigation Menu */}
         <nav className="p-2.5 space-y-0.5 mt-1">
           {items.map(item => {
@@ -294,8 +318,29 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
         </nav>
       </div>
 
-      {/* User Profile Footer */}
-      <div className="relative p-3 border-t border-slate-200/60 dark:border-white/10 transition-colors">
+      {/* User Profile & Theme Footer */}
+      <div className="relative p-3 border-t border-slate-200/60 dark:border-white/10 transition-colors space-y-2">
+        <button
+          id="theme-toggle"
+          data-testid="theme-toggle"
+          type="button"
+          onClick={toggleTheme}
+          aria-label="Toggle Light/Dark Theme"
+          title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode (Ctrl+J)`}
+          className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2 rounded-xl glass-btn-secondary text-xs font-medium cursor-pointer`}
+        >
+          <span className="flex items-center gap-2">
+            {theme === 'dark' ? (
+              <Sun size={14} className="text-amber-400" />
+            ) : (
+              <Moon size={14} className="text-slate-600" />
+            )}
+            {!collapsed && <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>}
+          </span>
+          {!collapsed && (
+            <span className="text-[10px] text-slate-400">Ctrl+J</span>
+          )}
+        </button>
         {profileMenuOpen && (
           <div className="absolute bottom-full left-3 right-3 mb-2 p-2 rounded-2xl glass-panel-elevated border border-slate-200/80 dark:border-slate-700/70 shadow-lg space-y-1 z-50 text-xs">
             <div className="px-2.5 py-1.5 border-b border-slate-100 dark:border-slate-800">

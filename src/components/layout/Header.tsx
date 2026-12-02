@@ -1,18 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Search, 
-  Sun, 
-  Moon, 
-  Plus, 
   Command,
   FileCheck2,
-  LogOut,
   Menu,
-  Sparkles,
-  User
+  Sparkles
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { SecuritySettingsModal } from '../modals/SecuritySettingsModal';
 
 interface HeaderProps {
   onOpenMenu?: () => void;
@@ -23,15 +17,12 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
     theme, 
     toggleTheme, 
     activeView, 
-    setNewAgreementModalOpen, 
     branding,
     agreements,
     setSelectedAgreementId,
     setActiveView,
     currentRole,
-    currentUser,
-    logout,
-    addToast
+    currentUser
   } = useApp();
 
   const isRootAdmin = currentRole === 'platform_owner' || currentRole === 'super_admin';
@@ -106,9 +97,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
 
   const titleInfo = getTitle();
   const firstName = currentUser?.fullName?.split(' ')[0] || 'there';
-
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [showSecurityModal, setShowSecurityModal] = useState(false);
 
   return (
     <header className="w-full py-2 px-1 sm:px-2 flex flex-wrap items-center justify-between gap-3 transition-colors duration-200">
@@ -215,103 +203,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
             </div>
           )}
         </div>
-
-        {/* Theme Toggle Button (Light / Dark) */}
-        <button
-          id="theme-toggle"
-          data-testid="theme-toggle"
-          type="button"
-          onClick={toggleTheme}
-          aria-label="Toggle Light/Dark Theme"
-          title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode (Ctrl+J)`}
-          className="relative z-10 flex items-center gap-1.5 px-3 py-2 rounded-full glass-btn-secondary select-none text-xs font-medium"
-        >
-          {theme === 'dark' ? (
-            <>
-              <Sun size={14} className="text-amber-400" />
-              <span className="hidden xl:inline">Light</span>
-            </>
-          ) : (
-            <>
-              <Moon size={14} className="text-slate-600" />
-              <span className="hidden xl:inline">Dark</span>
-            </>
-          )}
-        </button>
-
-        {/* New Agreement Action Button (Tenant workspaces only) */}
-        {!isRootAdmin && (
-          <button
-            type="button"
-            onClick={() => setNewAgreementModalOpen(true)}
-            className="glass-btn-primary px-3.5 sm:px-4 py-2 rounded-full text-xs"
-          >
-            <Plus size={14} strokeWidth={2.2} />
-            <span className="hidden sm:inline">New agreement</span>
-          </button>
-        )}
-
-        {/* Profile Menu Button */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setShowProfileMenu((p) => !p)}
-            title="Profile & Account"
-            aria-label="Profile & Account"
-            className="flex items-center justify-center w-9 h-9 rounded-full glass-btn-secondary"
-          >
-            <User size={15} />
-          </button>
-
-          {showProfileMenu && (
-            <div className="absolute right-0 mt-2 w-56 rounded-2xl glass-panel-elevated border border-slate-200/80 dark:border-slate-700/70 shadow-lg p-2 z-50 text-xs space-y-1">
-              <div className="px-2.5 py-2 border-b border-slate-100 dark:border-slate-800">
-                <div className="font-semibold text-slate-900 dark:text-white truncate">
-                  {currentUser?.fullName || 'Workspace User'}
-                </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  {currentUser?.email || ''}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowProfileMenu(false);
-                  setShowSecurityModal(true);
-                }}
-                className="w-full text-left px-2.5 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 font-medium cursor-pointer"
-              >
-                Security: MFA &amp; Passkeys
-              </button>
-              {!isRootAdmin && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowProfileMenu(false);
-                    setActiveView('team_roles');
-                  }}
-                  className="w-full text-left px-2.5 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 font-medium cursor-pointer"
-                >
-                  Team &amp; Roles
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={async () => {
-                  setShowProfileMenu(false);
-                  await logout();
-                  addToast('Signed Out', 'Your session has been ended.', 'info');
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium"
-              >
-                <LogOut size={13} />
-                <span>Sign out</span>
-              </button>
-            </div>
-          )}
-        </div>
       </div>
-      <SecuritySettingsModal open={showSecurityModal} onClose={() => setShowSecurityModal(false)} />
     </header>
   );
 };

@@ -100,8 +100,8 @@ export const AgreementsView: React.FC = () => {
       />
 
       {/* Filter Toolbar */}
-      <GlassCard className="p-3 flex flex-wrap items-center gap-2.5">
-        <div className="flex-1 min-w-[200px] relative">
+      <GlassCard className="p-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
           <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
@@ -112,47 +112,49 @@ export const AgreementsView: React.FC = () => {
           />
         </div>
 
-        <select
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value)}
-          aria-label="Filter agreements by status"
-          className="glass-input !w-auto !py-2 !text-xs cursor-pointer"
-        >
-          <option value="All">Status: All</option>
-          <option value="Completed">Completed</option>
-          <option value="Awaiting OTP">Awaiting OTP</option>
-          <option value="Awaiting signature">Awaiting signature</option>
-          <option value="Expired">Expired</option>
-          <option value="Rejected">Rejected</option>
-          <option value="Cancelled">Cancelled</option>
-        </select>
+        <div className="grid grid-cols-3 sm:flex items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={e => setStatusFilter(e.target.value)}
+            aria-label="Filter agreements by status"
+            className="glass-input !w-full sm:!w-auto !py-2 !px-2 sm:!px-3 !text-[11px] sm:!text-xs cursor-pointer"
+          >
+            <option value="All">Status: All</option>
+            <option value="Completed">Completed</option>
+            <option value="Awaiting OTP">Awaiting OTP</option>
+            <option value="Awaiting signature">Awaiting signature</option>
+            <option value="Expired">Expired</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
 
-        <select
-          value={typeFilter}
-          onChange={e => setTypeFilter(e.target.value)}
-          aria-label="Filter agreements by document type"
-          className="glass-input !w-auto !py-2 !text-xs cursor-pointer"
-        >
-          <option value="All">Type: All</option>
-          <option value="Offer Letter">Offer Letter</option>
-          <option value="NDA">NDA</option>
-          <option value="Vendor Agreement">Vendor Agreement</option>
-          <option value="Franchise Agreement">Franchise Agreement</option>
-          <option value="Service Contract">Service Contract</option>
-        </select>
+          <select
+            value={typeFilter}
+            onChange={e => setTypeFilter(e.target.value)}
+            aria-label="Filter agreements by document type"
+            className="glass-input !w-full sm:!w-auto !py-2 !px-2 sm:!px-3 !text-[11px] sm:!text-xs cursor-pointer"
+          >
+            <option value="All">Type: All</option>
+            <option value="Offer Letter">Offer Letter</option>
+            <option value="NDA">NDA</option>
+            <option value="Vendor Agreement">Vendor Agreement</option>
+            <option value="Franchise Agreement">Franchise Agreement</option>
+            <option value="Service Contract">Service Contract</option>
+          </select>
 
-        <select
-          value={deptFilter}
-          onChange={e => setDeptFilter(e.target.value)}
-          aria-label="Filter agreements by department"
-          className="glass-input !w-auto !py-2 !text-xs cursor-pointer"
-        >
-          <option value="All">Department: All</option>
-          <option value="HR">HR</option>
-          <option value="Legal">Legal</option>
-          <option value="Ops">Ops</option>
-          <option value="Sales">Sales</option>
-        </select>
+          <select
+            value={deptFilter}
+            onChange={e => setDeptFilter(e.target.value)}
+            aria-label="Filter agreements by department"
+            className="glass-input !w-full sm:!w-auto !py-2 !px-2 sm:!px-3 !text-[11px] sm:!text-xs cursor-pointer"
+          >
+            <option value="All">Department: All</option>
+            <option value="HR">HR</option>
+            <option value="Legal">Legal</option>
+            <option value="Ops">Ops</option>
+            <option value="Sales">Sales</option>
+          </select>
+        </div>
       </GlassCard>
 
       {/* Agreements Table */}

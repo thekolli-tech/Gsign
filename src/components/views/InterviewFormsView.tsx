@@ -552,10 +552,10 @@ export const InterviewFormsView: React.FC = () => {
 
       {/* TAB 2: SUBMISSIONS */}
       {tab === 'submissions' && (
-        <div className="glass-panel rounded-2xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2 flex-nowrap">
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <div className="relative flex-1 max-w-xs min-w-[160px]">
+        <div className="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0 flex-1">
+              <div className="relative w-full sm:flex-1 sm:max-w-xs min-w-0">
                 <Search size={13} className="absolute left-3 top-2.5 text-slate-400" />
                 <input
                   type="text"
@@ -567,22 +567,24 @@ export const InterviewFormsView: React.FC = () => {
               </div>
 
               {/* Filters Dropdown (All Forms, All Statuses, Dates) */}
-              <div className="relative">
+              <div className="relative flex-1 sm:flex-initial">
                 <button
                   type="button"
                   onClick={() => {
                     setFiltersOpen((o) => !o);
                     setExportOpen(false);
                   }}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  className="w-full sm:w-auto px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium flex items-center justify-between sm:justify-start gap-1.5 whitespace-nowrap cursor-pointer"
                 >
-                  <Filter size={13} className="text-slate-500" />
-                  <span>
-                    {filterFormId || filterStatus !== 'All' || fromDate || toDate
-                      ? 'Filters (Active)'
-                      : 'All Forms & Statuses'}
+                  <span className="flex items-center gap-1.5 truncate">
+                    <Filter size={13} className="text-slate-500 shrink-0" />
+                    <span className="truncate">
+                      {filterFormId || filterStatus !== 'All' || fromDate || toDate
+                        ? 'Filters (Active)'
+                        : 'All Forms & Statuses'}
+                    </span>
                   </span>
-                  <ChevronDown size={13} className="text-slate-400" />
+                  <ChevronDown size={13} className="text-slate-400 shrink-0" />
                 </button>
 
                 {filtersOpen && (
@@ -674,7 +676,7 @@ export const InterviewFormsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-xs shrink-0">
+            <div className="flex items-center justify-end gap-2 text-xs shrink-0">
               {/* Export Dropdown */}
               <div className="relative">
                 <button
