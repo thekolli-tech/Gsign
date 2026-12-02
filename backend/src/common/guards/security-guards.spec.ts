@@ -6,6 +6,14 @@ import { PermissionsGuard } from './permissions.guard';
 import { SuperAdminGuard } from './super-admin.guard';
 import { SessionService, ActiveSession } from '../../auth/session.service';
 import { DatabaseService } from '../../database/database.service';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { SubscriptionGuard } from './subscription.guard';
+import { PlatformOwnerGuard } from './platform-owner.guard';
+import { IS_PUBLIC_KEY } from '../decorators/auth.decorators';
+import { WebhooksController } from '../../webhooks/webhooks.controller';
+import { PendingWorkController } from '../../pending-work/pending-work.controller';
+import { NotificationsController } from '../../notifications/notifications.controller';
+import { AiController } from '../../ai/ai.controller';
 import { TemplatesService } from '../../templates/templates.service';
 
 describe('Security Guards & RBAC Enforcement (Milestone 1)', () => {
@@ -213,6 +221,43 @@ describe('Security Guards & RBAC Enforcement (Milestone 1)', () => {
 
       const joined = executedSql.join('\n');
       expect(joined).not.toMatch(/CREATE TABLE|ALTER TABLE|DROP POLICY|CREATE POLICY/i);
+    });
+  });
+
+  describe('Controller Guard Ordering & Public Route Regression', () => {
+    it('WebhooksController applies AuthGuard before SubscriptionGuard on all tenant endpoints', () => {
+      const classGuards = Reflect.getMetadata(GUARDS_METADATA, WebhooksController) || [];
+      expect(classGuards[0]).toBe(AuthGuard);
+      expect(classGuards[1]).toBe(SubscriptionGuard);
+    });
+
+    it('PendingWorkController applies AuthGuard before SubscriptionGuard and PlatformOwnerGuard', () => {
+      const getSummaryGuards = Reflect.getMetadata(GUARDS_METADATA, PendingWorkController.prototype.getSummary) || [];
+      const getPrefGuards = Reflect.getMetadata(GUARDS_METADATA, PendingWorkController.prototype.getPreferences) || [];
+      const companyPrefGuards = Reflect.getMetadata(GUARDS_METADATA, PendingWorkController.prototype.updateCompanyPreferences) || [];
+      const userPrefGuards = Reflect.getMetadata(GUARDS_METADATA, PendingWorkController.prototype.updateUserPreferences) || [];
+      const runSweepGuards = Reflect.getMetadata(GUARDS_METADATA, PendingWorkController.prototype.runSweep) || [];
+
+      expect(getSummaryGuards).toEqual([AuthGuard, SubscriptionGuard]);
+      expect(getPrefGuards).toEqual([AuthGuard, SubscriptionGuard]);
+      expect(companyPrefGuards).toEqual([AuthGuard, SubscriptionGuard, PermissionsGuard]);
+      expect(userPrefGuards).toEqual([AuthGuard, SubscriptionGuard]);
+      expect(runSweepGuards).toEqual([AuthGuard, PlatformOwnerGuard]);
+    });
+
+    it('NotificationsController applies AuthGuard before PlatformOwnerGuard on admin routes and keeps cron/retry @Public()', () => {
+      const cronPublic = Reflect.getMetadata(IS_PUBLIC_KEY, NotificationsController.prototype.handleCronRetry);
+      const retryGuards = Reflect.getMetadata(GUARDS_METADATA, NotificationsController.prototype.triggerManualRetry) || [];
+      const statusGuards = Reflect.getMetadata(GUARDS_METADATA, NotificationsController.prototype.getOutboxStatus) || [];
+
+      expect(cronPublic).toBe(true);
+      expect(retryGuards).toEqual([AuthGuard, PlatformOwnerGuard]);
+      expect(statusGuards).toEqual([AuthGuard, PlatformOwnerGuard]);
+    });
+
+    it('AiController keeps Meta WhatsApp webhook endpoints @Public()', () => {
+      expect(Reflect.getMetadata(IS_PUBLIC_KEY, AiController.prototype.verifyWebhook)).toBe(true);
+      expect(Reflect.getMetadata(IS_PUBLIC_KEY, AiController.prototype.receiveWebhook)).toBe(true);
     });
   });
 });

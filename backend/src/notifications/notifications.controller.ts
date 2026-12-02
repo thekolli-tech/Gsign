@@ -12,6 +12,7 @@ import {
 import * as crypto from 'crypto';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public, SkipSubscription } from '../common/decorators/auth.decorators';
+import { AuthGuard } from '../common/guards/auth.guard';
 import { PlatformOwnerGuard } from '../common/guards/platform-owner.guard';
 import { EmailService } from './email.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
@@ -80,7 +81,7 @@ export class NotificationsController {
   }
 
   @SkipSubscription()
-  @UseGuards(PlatformOwnerGuard)
+  @UseGuards(AuthGuard, PlatformOwnerGuard)
   @Post('outbox/retry')
   @ApiOperation({ summary: 'Manually trigger notification outbox retry sweep (Platform Owner only)' })
   async triggerManualRetry(@Query('limit') limit?: string) {
@@ -111,7 +112,7 @@ export class NotificationsController {
   }
 
   @SkipSubscription()
-  @UseGuards(PlatformOwnerGuard)
+  @UseGuards(AuthGuard, PlatformOwnerGuard)
   @Get('outbox/status')
   @ApiOperation({ summary: 'Inspect aggregate notification outbox status (Platform Owner only)' })
   async getOutboxStatus() {

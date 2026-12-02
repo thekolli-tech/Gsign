@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentTenant, CurrentUser } from '../common/decorators/auth.decorators';
+import { AuthGuard } from '../common/guards/auth.guard';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import {
   CreateWebhookEndpointDto,
@@ -21,7 +22,7 @@ import {
 
 @ApiTags('webhooks')
 @ApiBearerAuth('bearer')
-@UseGuards(SubscriptionGuard)
+@UseGuards(AuthGuard, SubscriptionGuard)
 @Controller('webhooks')
 export class WebhooksController {
   constructor(private readonly webhooksService: WebhooksService) {}

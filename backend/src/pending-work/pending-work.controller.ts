@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentTenant, CurrentUser, Permissions, SkipSubscription } from '../common/decorators/auth.decorators';
+import { AuthGuard } from '../common/guards/auth.guard';
 import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { PlatformOwnerGuard } from '../common/guards/platform-owner.guard';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
@@ -27,21 +28,21 @@ export class PendingWorkController {
     return tenantId;
   }
 
-  @UseGuards(SubscriptionGuard)
+  @UseGuards(AuthGuard, SubscriptionGuard)
   @Get('summary')
   @ApiOperation({ summary: 'Get live pending work tasks and reminder status for current tenant' })
   async getSummary(@CurrentTenant() tenantId: string | null) {
     return this.pendingWorkService.getPendingWorkSummary(this.requireTenant(tenantId));
   }
 
-  @UseGuards(SubscriptionGuard)
+  @UseGuards(AuthGuard, SubscriptionGuard)
   @Get('preferences')
   @ApiOperation({ summary: 'Get company and user notification reminder preferences' })
   async getPreferences(@CurrentTenant() tenantId: string | null, @CurrentUser() user: any) {
     return this.pendingWorkService.getPreferences(this.requireTenant(tenantId), user?.id || null);
   }
 
-  @UseGuards(SubscriptionGuard, PermissionsGuard)
+  @UseGuards(AuthGuard, SubscriptionGuard, PermissionsGuard)
   @Permissions('team:manage')
   @Patch('preferences/company')
   @ApiOperation({ summary: 'Update company-wide default notification reminder preferences' })
@@ -57,7 +58,7 @@ export class PendingWorkController {
     );
   }
 
-  @UseGuards(SubscriptionGuard)
+  @UseGuards(AuthGuard, SubscriptionGuard)
   @Patch('preferences/user')
   @ApiOperation({ summary: 'Update personal notification reminder preferences' })
   async updateUserPreferences(
@@ -73,7 +74,7 @@ export class PendingWorkController {
   }
 
   @SkipSubscription()
-  @UseGuards(PlatformOwnerGuard)
+  @UseGuards(AuthGuard, PlatformOwnerGuard)
   @Post('run')
   @ApiOperation({ summary: 'Manually trigger pending work reminder sweep (Platform Owner only)' })
   async runSweep() {
