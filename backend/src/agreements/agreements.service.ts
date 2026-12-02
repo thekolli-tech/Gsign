@@ -14,6 +14,7 @@ import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../notifications/email.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { CreditsService } from '../credits/credits.service';
+import { CustomDomainsService } from '../tenants/custom-domains.service';
 import {
   AgreementStatusValue,
   CreateAgreementDto,
@@ -41,6 +42,7 @@ export class AgreementsService {
     @Optional() private readonly emailService?: EmailService,
     @Optional() private readonly webhooksService?: WebhooksService,
     @Optional() private readonly creditsService?: CreditsService,
+    @Optional() private readonly customDomains?: CustomDomainsService,
   ) {}
 
   private computeHash(payload: {
@@ -779,7 +781,9 @@ export class AgreementsService {
 
     const emailSvc = this.emailService ?? new EmailService(this.db, this.redis);
     const agreementTitle = `${context.agreement.template_type} (${context.agreement.department})`;
-    const cleanOrigin = originUrl.replace(/\/+$/, '');
+    const cleanOrigin = this.customDomains
+      ? await this.customDomains.getActiveSigningBaseUrl(tenantId, originUrl)
+      : originUrl.replace(/\/+$/, '');
     const deliveryResults = [];
 
     for (const r of context.recipients) {

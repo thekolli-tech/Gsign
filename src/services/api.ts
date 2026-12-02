@@ -1064,6 +1064,98 @@ export const api = {
     };
   },
 
+  async listCustomDomains() {
+    const res = await fetch(`${API_BASE}/tenants/current/domains`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load custom domains.');
+    return data as Array<any>;
+  },
+
+  async addCustomDomain(domain: string) {
+    const res = await fetch(`${API_BASE}/tenants/current/domains`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ domain }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to register custom domain.');
+    return data;
+  },
+
+  async verifyCustomDomain(id: string) {
+    const res = await fetch(`${API_BASE}/tenants/current/domains/${encodeURIComponent(id)}/verify`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to verify custom domain.');
+    return data;
+  },
+
+  async activateCustomDomain(id: string) {
+    const res = await fetch(`${API_BASE}/tenants/current/domains/${encodeURIComponent(id)}/activate`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to activate custom domain.');
+    return data;
+  },
+
+  async deactivateCustomDomain(id: string) {
+    const res = await fetch(`${API_BASE}/tenants/current/domains/${encodeURIComponent(id)}/deactivate`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to deactivate custom domain.');
+    return data;
+  },
+
+  async setDefaultCustomDomain(id: string) {
+    const res = await fetch(`${API_BASE}/tenants/current/domains/${encodeURIComponent(id)}/set-default`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to set default custom domain.');
+    return data;
+  },
+
+  async removeCustomDomain(id: string) {
+    const res = await fetch(`${API_BASE}/tenants/current/domains/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to remove custom domain.');
+    return data;
+  },
+
+  async listAdminCustomDomains() {
+    const res = await fetch(`${API_BASE}/tenants/admin/custom-domains`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load platform custom domains.');
+    return data as Array<any>;
+  },
+
+  async disableAdminCustomDomain(id: string, reason: string) {
+    const res = await fetch(`${API_BASE}/tenants/admin/custom-domains/${encodeURIComponent(id)}/disable`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ reason }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to disable custom domain.');
+    return data;
+  },
+
   async getPlatformIntegrations() {
     const res = await fetch(`${API_BASE}/tenants/platform/integrations`, {
       credentials: 'include',

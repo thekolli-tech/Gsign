@@ -7,7 +7,14 @@ import {
   Upload,
   Trash2,
   Lock,
-  Sparkles
+  Sparkles,
+  Globe,
+  Copy,
+  ShieldCheck,
+  AlertTriangle,
+  Power,
+  PowerOff,
+  Star
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
@@ -26,6 +33,24 @@ export const BrandingDomainView: React.FC = () => {
   const [customDomain, setCustomDomain] = useState(branding.customDomain);
   const [dnsStatus, setDnsStatus] = useState<'pending' | 'checking' | 'verified'>(branding.dnsVerified ? 'verified' : 'pending');
   const [, setSaving] = useState(false);
+
+  const [domains, setDomains] = useState<any[]>([]);
+  const [newDomainInput, setNewDomainInput] = useState('');
+  const [domainBusyId, setDomainBusyId] = useState<string | null>(null);
+  const [addingDomain, setAddingDomain] = useState(false);
+
+  const loadDomains = async () => {
+    try {
+      const list = await api.listCustomDomains();
+      setDomains(Array.isArray(list) ? list : []);
+    } catch {
+      // ignore if unauthenticated or unavailable
+    }
+  };
+
+  useEffect(() => {
+    void loadDomains();
+  }, []);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -467,8 +492,316 @@ export const BrandingDomainView: React.FC = () => {
                 Powered by Genemax Sign
               </div>
             </div>
+
+            {/* Custom Domain Signing Portal Preview */}
+            <div className="pt-2 space-y-2">
+              <div className="flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <span>Signing Portal URL Preview</span>
+                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                  <ShieldCheck size={12} />
+                  HTTPS
+                </span>
+              </div>
+              <div className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-[11px] text-slate-700 dark:text-slate-200 truncate">
+                https://
+                {(domains.find((d) => d.status === 'active' && d.is_default)?.domain ||
+                  domains.find((d) => d.status === 'active')?.domain ||
+                  (dnsStatus === 'verified' && customDomain) ||
+                  'www.gsign.in')}
+                /?token=secure_recipient_token
+              </div>
+            </div>
           </div>
         </div>
+      </div>
+
+      {/* Custom Domains & White-Label DNS Management */}
+      <div className="p-6 sm:p-7 rounded-2xl glass-panel space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <Globe size={16} />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Custom Signing Domains &amp; DNS Verification
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Register custom domains (e.g. sign.company.com), verify TXT ownership, configure CNAME/A DNS, and set your default signing domain.
+              </p>
+            </div>
+          </div>
+          {!canUseCustomDomain && (
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 px-2.5 py-1 rounded-lg border border-purple-200 dark:border-purple-800">
+              <Lock size={11} />
+              Enterprise Plan Required
+            </span>
+          )}
+        </div>
+
+        {/* Add Custom Domain Form */}
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <input
+            type="text"
+            value={newDomainInput}
+            disabled={!canUseCustomDomain || addingDomain}
+            onChange={(e) => setNewDomainInput(e.target.value)}
+            placeholder={canUseCustomDomain ? 'sign.yourcompany.com' : 'Upgrade to Enterprise to register custom domains'}
+            className="flex-1 px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-lg outline-none focus:border-brand-600 text-slate-800 dark:text-slate-100 font-mono disabled:opacity-60"
+          />
+          <button
+            type="button"
+            disabled={!canUseCustomDomain || addingDomain || !newDomainInput.trim()}
+            onClick={async () => {
+              setAddingDomain(true);
+              try {
+                const created = await api.addCustomDomain(newDomainInput.trim());
+                setNewDomainInput('');
+                addToast('Domain Registered', `Added ${created.domain}. Configure the TXT and CNAME records below, then click Verify DNS.`, 'success');
+                await loadDomains();
+              } catch (err: any) {
+                addToast('Registration Failed', err.message || 'Could not register custom domain.', 'error');
+              } finally {
+                setAddingDomain(false);
+              }
+            }}
+            className="px-4 py-2 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white transition-colors cursor-pointer"
+          >
+            {addingDomain ? 'Adding...' : 'Add Custom Domain'}
+          </button>
+        </div>
+
+        {/* Registered Domains List */}
+        {domains.length === 0 ? (
+          <div className="p-6 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+            No custom domains registered yet. Signing links currently use <code className="font-mono">https://www.gsign.in</code>.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {domains.map((d) => {
+              const busy = domainBusyId === d.id;
+              const copyValue = (label: string, val: string) => {
+                navigator.clipboard?.writeText(val);
+                addToast('Copied', `${label} copied to clipboard.`, 'info');
+              };
+              return (
+                <div
+                  key={d.id}
+                  className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
+                        {d.domain}
+                      </span>
+                      {d.is_default && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+                          <Star size={10} />
+                          Default Signing Domain
+                        </span>
+                      )}
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize ${
+                          d.status === 'active'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : d.status === 'disabled'
+                              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                              : d.status === 'verified'
+                                ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                        }`}
+                      >
+                        {String(d.status).replace('_', ' ')}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 capitalize">
+                        SSL: {d.ssl_status}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busy || d.status === 'disabled'}
+                        onClick={async () => {
+                          setDomainBusyId(d.id);
+                          try {
+                            const res = await api.verifyCustomDomain(d.id);
+                            addToast(
+                              res.dns?.ownershipVerified ? 'DNS Check Complete' : 'Verification Pending',
+                              res.domain?.last_error || `TXT & DNS verified for ${d.domain}.`,
+                              res.dns?.ownershipVerified && res.dns?.dnsConfigured ? 'success' : 'info',
+                            );
+                            await loadDomains();
+                          } catch (err: any) {
+                            addToast('Verification Error', err.message || 'DNS verification failed.', 'error');
+                          } finally {
+                            setDomainBusyId(null);
+                          }
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <RefreshCw size={11} className={busy ? 'animate-spin' : ''} />
+                        <span>Verify DNS</span>
+                      </button>
+
+                      {d.status !== 'active' && d.status !== 'disabled' && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={async () => {
+                            setDomainBusyId(d.id);
+                            try {
+                              await api.activateCustomDomain(d.id);
+                              addToast('Domain Activated', `${d.domain} is now active for signing links.`, 'success');
+                              await loadDomains();
+                            } catch (err: any) {
+                              addToast('Activation Failed', err.message || 'Could not activate domain.', 'error');
+                            } finally {
+                              setDomainBusyId(null);
+                            }
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        >
+                          <Power size={11} />
+                          <span>Activate</span>
+                        </button>
+                      )}
+
+                      {d.status === 'active' && !d.is_default && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={async () => {
+                            setDomainBusyId(d.id);
+                            try {
+                              await api.setDefaultCustomDomain(d.id);
+                              addToast('Default Updated', `${d.domain} is now your default signing domain.`, 'success');
+                              await loadDomains();
+                            } catch (err: any) {
+                              addToast('Update Failed', err.message || 'Could not set default domain.', 'error');
+                            } finally {
+                              setDomainBusyId(null);
+                            }
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        >
+                          <Star size={11} />
+                          <span>Set Default</span>
+                        </button>
+                      )}
+
+                      {d.status === 'active' && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={async () => {
+                            setDomainBusyId(d.id);
+                            try {
+                              await api.deactivateCustomDomain(d.id);
+                              addToast('Domain Deactivated', `${d.domain} deactivated. Signing links fall back to www.gsign.in.`, 'info');
+                              await loadDomains();
+                            } catch (err: any) {
+                              addToast('Deactivate Failed', err.message || 'Could not deactivate domain.', 'error');
+                            } finally {
+                              setDomainBusyId(null);
+                            }
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        >
+                          <PowerOff size={11} />
+                          <span>Deactivate</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={async () => {
+                          setDomainBusyId(d.id);
+                          try {
+                            await api.removeCustomDomain(d.id);
+                            addToast('Domain Removed', `${d.domain} removed. Existing agreements continue using www.gsign.in.`, 'info');
+                            await loadDomains();
+                          } catch (err: any) {
+                            addToast('Remove Failed', err.message || 'Could not remove domain.', 'error');
+                          } finally {
+                            setDomainBusyId(null);
+                          }
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <Trash2 size={11} />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* DNS Instructions Table */}
+                  <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/70">
+                    <table className="w-full text-left text-[11px]">
+                      <thead>
+                        <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-500">
+                          <th className="py-2 px-3">Type</th>
+                          <th className="py-2 px-3">Host / Name</th>
+                          <th className="py-2 px-3">Value / Target</th>
+                          <th className="py-2 px-3">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 font-mono">
+                        <tr>
+                          <td className="py-2 px-3 font-semibold text-indigo-600 dark:text-indigo-400">TXT</td>
+                          <td className="py-2 px-3">
+                            <button type="button" onClick={() => copyValue('TXT Host', d.txt_record_name)} className="inline-flex items-center gap-1 hover:underline cursor-pointer">
+                              <span>{d.txt_record_name}</span>
+                              <Copy size={10} />
+                            </button>
+                          </td>
+                          <td className="py-2 px-3">
+                            <button type="button" onClick={() => copyValue('TXT Value', d.verification_token)} className="inline-flex items-center gap-1 hover:underline cursor-pointer">
+                              <span>{d.verification_token}</span>
+                              <Copy size={10} />
+                            </button>
+                          </td>
+                          <td className="py-2 px-3 font-sans">
+                            {d.ownership_verified ? (
+                              <span className="text-emerald-600 dark:text-emerald-400 font-medium">Verified</span>
+                            ) : (
+                              <span className="text-amber-600 dark:text-amber-400">Pending</span>
+                            )}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="py-2 px-3 font-semibold text-sky-600 dark:text-sky-400">CNAME</td>
+                          <td className="py-2 px-3">{d.domain}</td>
+                          <td className="py-2 px-3">
+                            <button type="button" onClick={() => copyValue('CNAME Target', d.cname_target)} className="inline-flex items-center gap-1 hover:underline cursor-pointer">
+                              <span>{d.cname_target}</span>
+                              <Copy size={10} />
+                            </button>
+                          </td>
+                          <td className="py-2 px-3 font-sans">
+                            {d.dns_configured ? (
+                              <span className="text-emerald-600 dark:text-emerald-400 font-medium">Resolving</span>
+                            ) : (
+                              <span className="text-slate-500">Or use A: {d.a_record_target}</span>
+                            )}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {d.last_error && (
+                    <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-[11px] text-amber-800 dark:text-amber-300">
+                      <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                      <span>{d.last_error}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

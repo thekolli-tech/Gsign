@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { DocumentsModule } from '../documents/documents.module';
+import { TenantsModule } from '../tenants/tenants.module';
 import { SigningController } from './signing.controller';
 import { SigningService } from './signing.service';
 import {
@@ -11,7 +12,7 @@ import {
 } from './biometric.provider';
 
 @Module({
-  imports: [AuthModule, DocumentsModule],
+  imports: [AuthModule, DocumentsModule, TenantsModule],
   controllers: [SigningController],
   providers: [
     SigningService,

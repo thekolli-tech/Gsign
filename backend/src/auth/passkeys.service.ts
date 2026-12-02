@@ -60,11 +60,15 @@ export class PasskeysService {
         rpID = 'gsign.in';
       } else if (hostOnly.endsWith('.vercel.app')) {
         rpID = hostOnly;
+      } else if (/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(hostOnly)) {
+        rpID = hostOnly;
       }
     }
 
     if (requestOrigin && !expectedOrigins.includes(requestOrigin)) {
       if (process.env.NODE_ENV !== 'production' && requestOrigin.startsWith('http://localhost:')) {
+        expectedOrigins.push(requestOrigin);
+      } else if (requestOrigin === `https://${rpID}`) {
         expectedOrigins.push(requestOrigin);
       }
     }

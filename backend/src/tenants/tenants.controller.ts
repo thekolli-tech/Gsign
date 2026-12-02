@@ -41,6 +41,7 @@ import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import { CurrentTenant, CurrentUser, Public, RequireFeature } from '../common/decorators/auth.decorators';
 import { PlatformAnalyticsService } from './platform-analytics.service';
 import { SalesInquiriesService } from './sales-inquiries.service';
+import { CustomDomainsService } from './custom-domains.service';
 import { CreateSalesInquiryDto, UpdateSalesInquiryDto } from './dto/sales-inquiry.dto';
 
 export class CreateTenantByOwnerDto {
@@ -133,6 +134,7 @@ export class TenantsController {
     private readonly cryptoService: CryptoService,
     @Optional() private readonly platformAnalytics?: PlatformAnalyticsService,
     @Optional() private readonly salesInquiries?: SalesInquiriesService,
+    @Optional() private readonly customDomains?: CustomDomainsService,
   ) {}
 
   @Get('current')
@@ -301,6 +303,131 @@ export class TenantsController {
         ? `DNS verified for ${domain} (${cnameRecords[0] || aRecords[0] || aaaaRecords[0] || 'active DNS'}).`
         : `No active DNS records found for ${domain}. Ensure the domain exists and has valid DNS records, then retry.`,
     };
+  }
+
+  // ---- Custom Domains & White-Label Management ----
+
+  @Get('current/domains')
+  @ApiOperation({ summary: 'List custom domains configured for the current tenant' })
+  async listCurrentDomains(@CurrentTenant() tenantId: string | null) {
+    if (!tenantId || !this.customDomains) return [];
+    return this.customDomains.listTenantDomains(tenantId);
+  }
+
+  @UseGuards(SubscriptionGuard)
+  @RequireFeature('custom_domain')
+  @Post('current/domains')
+  @ApiOperation({ summary: 'Register a new custom domain and generate DNS TXT verification token' })
+  async addCurrentDomain(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: any,
+    @Body() dto: VerifyDomainDto,
+  ) {
+    if (!tenantId || !this.customDomains) {
+      throw new BadRequestException('Tenant context is required to register a custom domain.');
+    }
+    return this.customDomains.addTenantDomain(tenantId, user?.userId || user?.id || null, dto.domain);
+  }
+
+  @UseGuards(SubscriptionGuard)
+  @RequireFeature('custom_domain')
+  @Post('current/domains/:id/verify')
+  @ApiOperation({ summary: 'Verify TXT ownership, CNAME/A DNS routing, and SSL provisioning status' })
+  async verifyTenantCustomDomain(
+    @CurrentTenant() tenantId: string | null,
+    @Param('id') id: string,
+  ) {
+    if (!tenantId || !this.customDomains) {
+      throw new BadRequestException('Tenant context is required.');
+    }
+    return this.customDomains.verifyDomain(tenantId, id);
+  }
+
+  @UseGuards(SubscriptionGuard)
+  @RequireFeature('custom_domain')
+  @Post('current/domains/:id/activate')
+  @ApiOperation({ summary: 'Reverify DNS and activate custom domain for signing links' })
+  async activateTenantCustomDomain(
+    @CurrentTenant() tenantId: string | null,
+    @Param('id') id: string,
+  ) {
+    if (!tenantId || !this.customDomains) {
+      throw new BadRequestException('Tenant context is required.');
+    }
+    return this.customDomains.activateDomain(tenantId, id);
+  }
+
+  @Post('current/domains/:id/deactivate')
+  @ApiOperation({ summary: 'Deactivate a custom domain without deleting DNS records' })
+  async deactivateTenantCustomDomain(
+    @CurrentTenant() tenantId: string | null,
+    @Param('id') id: string,
+  ) {
+    if (!tenantId || !this.customDomains) {
+      throw new BadRequestException('Tenant context is required.');
+    }
+    return this.customDomains.deactivateDomain(tenantId, id);
+  }
+
+  @UseGuards(SubscriptionGuard)
+  @RequireFeature('custom_domain')
+  @Post('current/domains/:id/set-default')
+  @ApiOperation({ summary: 'Set an active verified domain as default signing domain' })
+  async setDefaultTenantCustomDomain(
+    @CurrentTenant() tenantId: string | null,
+    @Param('id') id: string,
+  ) {
+    if (!tenantId || !this.customDomains) {
+      throw new BadRequestException('Tenant context is required.');
+    }
+    return this.customDomains.setDefaultDomain(tenantId, id);
+  }
+
+  @Delete('current/domains/:id')
+  @ApiOperation({ summary: 'Remove a custom domain from the current tenant' })
+  async removeTenantCustomDomain(
+    @CurrentTenant() tenantId: string | null,
+    @Param('id') id: string,
+  ) {
+    if (!tenantId || !this.customDomains) {
+      throw new BadRequestException('Tenant context is required.');
+    }
+    return this.customDomains.removeDomain(tenantId, id);
+  }
+
+  @Public()
+  @Get('public/domain-branding')
+  @ApiOperation({ summary: 'Resolve public white-label branding for an active custom domain host' })
+  async getPublicDomainBranding(@Query('host') host: string | undefined, @Req() req: Request) {
+    if (!this.customDomains) return null;
+    const effectiveHost = host || (req.headers['x-forwarded-host'] as string) || (req.headers.host as string) || '';
+    return this.customDomains.getPublicBrandingByHost(effectiveHost);
+  }
+
+  @UseGuards(SuperAdminGuard)
+  @Get('admin/custom-domains')
+  @ApiOperation({ summary: 'List all tenant custom domains across the platform (Platform Owner)' })
+  async listAllCustomDomainsAdmin() {
+    if (!this.customDomains) return [];
+    return this.customDomains.listAllCustomDomainsAdmin();
+  }
+
+  @UseGuards(SuperAdminGuard)
+  @Post('admin/custom-domains/:id/disable')
+  @ApiOperation({ summary: 'Disable a tenant custom domain (Platform Owner)' })
+  async disableCustomDomainAdmin(
+    @Param('id') id: string,
+    @CurrentUser() user: any,
+    @Body() body: { reason?: string },
+  ) {
+    if (!this.customDomains) {
+      throw new BadRequestException('Custom domain service unavailable.');
+    }
+    return this.customDomains.disableDomainAdmin(
+      id,
+      user?.userId || user?.id || null,
+      body?.reason || 'Disabled by Platform Owner',
+    );
   }
 
   @UseGuards(SuperAdminGuard)

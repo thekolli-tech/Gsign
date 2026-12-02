@@ -17,6 +17,7 @@ import { DocumentsService } from '../documents/documents.service';
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../notifications/email.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
+import { CustomDomainsService } from '../tenants/custom-domains.service';
 import {
   CreateSigningRequestDto,
   RejectSigningDto,
@@ -52,7 +53,15 @@ export class SigningService {
     @Optional() private readonly approvedBiometricAdapter?: ApprovedBiometricServiceAdapter,
     @Optional() private readonly credentialStore?: InMemoryTrustedCredentialStore,
     @Optional() private readonly webhooksService?: WebhooksService,
+    @Optional() private readonly customDomains?: CustomDomainsService,
   ) {}
+
+  private async resolveSigningBaseUrl(tenantId: string, fallbackOrigin?: string): Promise<string> {
+    if (this.customDomains) {
+      return this.customDomains.getActiveSigningBaseUrl(tenantId, fallbackOrigin);
+    }
+    return (fallbackOrigin || process.env.FRONTEND_URL || 'https://www.gsign.in').replace(/\/+$/, '');
+  }
 
   private readonly fallbackCredentialStore = new InMemoryTrustedCredentialStore();
 
@@ -314,7 +323,7 @@ export class SigningService {
           ],
         );
 
-        const cleanBase = originUrl.replace(/\/+$/, '');
+        const cleanBase = await this.resolveSigningBaseUrl(tenantId, originUrl);
         recipientsWithTokens.push({
           recipient: recRes.rows[0],
           rawToken,
@@ -625,7 +634,7 @@ export class SigningService {
         ],
       );
 
-      const cleanBase = originUrl.replace(/\/+$/, '');
+      const cleanBase = await this.resolveSigningBaseUrl(tenantId, originUrl);
       return {
         recipient_id: rec.id,
         recipient_name: rec.name,
@@ -1524,7 +1533,7 @@ export class SigningService {
           [request.id, nextSigner.signing_order],
         );
 
-        const baseAppUrl = (process.env.FRONTEND_URL || 'https://www.gsign.in').replace(/\/+$/, '');
+        const baseAppUrl = await this.resolveSigningBaseUrl(ctx.tenantId);
         for (const nr of nextOrderRows.rows) {
           const freshToken = crypto.randomBytes(32).toString('base64url');
           const freshHash = this.hashValue(freshToken);
