@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Plus, Trash2, ShieldOff, ShieldCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { Tenant } from '../../types';
+import { PlatformOpsPanels, OpsTab } from '../superadmin/PlatformOpsPanels';
 
 export const SuperAdminTenantsView: React.FC = () => {
   const { tenants, setTenants, addToast } = useApp();
@@ -19,6 +20,7 @@ export const SuperAdminTenantsView: React.FC = () => {
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [confirmArchiveTenant, setConfirmArchiveTenant] = useState<Tenant | null>(null);
   const [viewTab, setViewTab] = useState<'active' | 'archived'>('active');
+  const [opsSection, setOpsSection] = useState<'tenants' | OpsTab>('tenants');
   const [archivedTenants, setArchivedTenants] = useState<any[]>([]);
   const [loadingArchived, setLoadingArchived] = useState(false);
 
@@ -175,7 +177,36 @@ export const SuperAdminTenantsView: React.FC = () => {
         </div>
       </div>
 
-      {viewTab === 'archived' ? (
+      {/* Platform Owner Operations Center Navigation */}
+      <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl glass-panel">
+        {(
+          [
+            { id: 'tenants', label: 'Tenants' },
+            { id: 'overview', label: 'Overview & Alerts' },
+            { id: 'users', label: 'User Administration' },
+            { id: 'billing', label: 'Subscriptions & Billing' },
+            { id: 'health', label: 'System Health' },
+            { id: 'audit', label: 'Audit Logs' },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setOpsSection(tab.id)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+              opsSection === tab.id
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {opsSection !== 'tenants' ? (
+        <PlatformOpsPanels activeTab={opsSection} />
+      ) : viewTab === 'archived' ? (
         <div className="rounded-2xl glass-panel overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -257,7 +288,32 @@ export const SuperAdminTenantsView: React.FC = () => {
                   <td className="py-3.5 px-6 font-mono text-slate-500 dark:text-slate-400">
                     {t.domain}
                   </td>
-                  <td className="py-3.5 px-6 text-right">
+                  <td className="py-3.5 px-6 text-right space-x-1.5">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const isSuspended = String(t.status) === 'Suspended';
+                        const next = isSuspended ? 'Active' : 'Suspended';
+                        const reason = window.prompt(
+                          `Mandatory audit reason to ${isSuspended ? 'reactivate' : 'suspend'} ${t.company}:`,
+                          isSuspended ? 'Resolved review' : 'Platform Owner policy suspension',
+                        );
+                        if (!reason) return;
+                        try {
+                          await api.updatePlatformOpsTenantStatus(t.id, next, reason);
+                          setTenants((prev) =>
+                            prev.map((item) => (item.id === t.id ? { ...item, status: next as any } : item)),
+                          );
+                          addToast('Tenant Updated', `${t.company} is now ${next}.`, 'success');
+                        } catch (err: any) {
+                          addToast('Status Update Failed', err.message, 'error');
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors cursor-pointer"
+                    >
+                      {String(t.status) === 'Suspended' ? <ShieldCheck size={12} /> : <ShieldOff size={12} />}
+                      <span>{String(t.status) === 'Suspended' ? 'Reactivate' : 'Suspend'}</span>
+                    </button>
                     <button
                       type="button"
                       disabled={removingId === t.id}

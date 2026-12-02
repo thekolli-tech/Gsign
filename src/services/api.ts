@@ -1156,6 +1156,113 @@ export const api = {
     return data;
   },
 
+  // ---- Platform Owner Operations Center ----
+
+  async getPlatformOpsOverview() {
+    const res = await fetch(`${API_BASE}/tenants/platform/ops/overview`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load platform overview.');
+    return data;
+  },
+
+  async getPlatformOpsTenantDetail(id: string) {
+    const res = await fetch(`${API_BASE}/tenants/platform/ops/tenants/${encodeURIComponent(id)}/detail`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load tenant details.');
+    return data;
+  },
+
+  async updatePlatformOpsTenantStatus(id: string, status: 'Active' | 'Suspended', reason: string) {
+    const res = await fetch(`${API_BASE}/tenants/platform/ops/tenants/${encodeURIComponent(id)}/status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ status, reason }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update tenant status.');
+    return data;
+  },
+
+  async listPlatformOpsUsers(q?: string, status?: string) {
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (status) params.set('status', status);
+    const res = await fetch(`${API_BASE}/tenants/platform/ops/users?${params.toString()}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load platform users.');
+    return data as Array<any>;
+  },
+
+  async updatePlatformOpsUserStatus(id: string, status: 'Active' | 'Suspended', reason: string) {
+    const res = await fetch(`${API_BASE}/tenants/platform/ops/users/${encodeURIComponent(id)}/status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ status, reason }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update user status.');
+    return data;
+  },
+
+  async revokePlatformOpsUserSessions(id: string, reason: string) {
+    const res = await fetch(`${API_BASE}/tenants/platform/ops/users/${encodeURIComponent(id)}/revoke-sessions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ reason }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to revoke user sessions.');
+    return data;
+  },
+
+  async getPlatformOpsBilling() {
+    const res = await fetch(`${API_BASE}/tenants/platform/ops/billing`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load billing operations.');
+    return data;
+  },
+
+  async adjustPlatformOpsSubscription(
+    tenantId: string,
+    payload: { status?: 'ACTIVE' | 'EXPIRED' | 'SUSPENDED'; extendDays?: number; reason: string },
+  ) {
+    const res = await fetch(`${API_BASE}/tenants/platform/ops/subscriptions/${encodeURIComponent(tenantId)}/adjust`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to adjust subscription.');
+    return data;
+  },
+
+  async getPlatformOpsSystemHealth() {
+    const res = await fetch(`${API_BASE}/tenants/platform/ops/system-health`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load system health.');
+    return data;
+  },
+
+  async searchPlatformOpsAuditLogs(q?: string, action?: string) {
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (action) params.set('action', action);
+    const res = await fetch(`${API_BASE}/tenants/platform/ops/audit-logs?${params.toString()}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load audit logs.');
+    return data as Array<any>;
+  },
+
   async getPlatformIntegrations() {
     const res = await fetch(`${API_BASE}/tenants/platform/integrations`, {
       credentials: 'include',

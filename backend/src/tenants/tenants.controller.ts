@@ -42,6 +42,7 @@ import { CurrentTenant, CurrentUser, Public, RequireFeature } from '../common/de
 import { PlatformAnalyticsService } from './platform-analytics.service';
 import { SalesInquiriesService } from './sales-inquiries.service';
 import { CustomDomainsService } from './custom-domains.service';
+import { PlatformOpsService } from './platform-ops.service';
 import { CreateSalesInquiryDto, UpdateSalesInquiryDto } from './dto/sales-inquiry.dto';
 
 export class CreateTenantByOwnerDto {
@@ -135,6 +136,7 @@ export class TenantsController {
     @Optional() private readonly platformAnalytics?: PlatformAnalyticsService,
     @Optional() private readonly salesInquiries?: SalesInquiriesService,
     @Optional() private readonly customDomains?: CustomDomainsService,
+    @Optional() private readonly platformOps?: PlatformOpsService,
   ) {}
 
   @Get('current')
@@ -1051,5 +1053,109 @@ export class TenantsController {
   ) {
     const svc = this.salesInquiries ?? new SalesInquiriesService(this.db, this.redis);
     return svc.updateInquiry(id, dto, user, req.ip);
+  }
+
+  // ---- Platform Owner Operations Center ----
+
+  private getOpsService(): PlatformOpsService {
+    return this.platformOps ?? new PlatformOpsService(this.db, this.redis);
+  }
+
+  @UseGuards(AuthGuard, PlatformOwnerGuard)
+  @Get('platform/ops/overview')
+  @ApiOperation({ summary: 'Platform Owner overview metrics across tenants, billing, integrations, and support' })
+  async getPlatformOpsOverview() {
+    return this.getOpsService().getOverview();
+  }
+
+  @UseGuards(AuthGuard, PlatformOwnerGuard)
+  @Get('platform/ops/tenants/:id/detail')
+  @ApiOperation({ summary: 'Get detailed tenant profile, users, subscription, domains, and recent audit' })
+  async getPlatformOpsTenantDetail(@Param('id') id: string) {
+    return this.getOpsService().getTenantDetail(id);
+  }
+
+  @UseGuards(AuthGuard, PlatformOwnerGuard)
+  @Post('platform/ops/tenants/:id/status')
+  @ApiOperation({ summary: 'Suspend or reactivate a tenant with mandatory reason and audit trail' })
+  async updatePlatformOpsTenantStatus(
+    @Param('id') id: string,
+    @Body() body: { status: 'Active' | 'Suspended'; reason: string },
+    @CurrentUser() user: any,
+  ) {
+    return this.getOpsService().updateTenantStatus(id, body.status, body.reason, {
+      userId: user?.userId || user?.id,
+      email: user?.email,
+    });
+  }
+
+  @UseGuards(AuthGuard, PlatformOwnerGuard)
+  @Get('platform/ops/users')
+  @ApiOperation({ summary: 'Search users across tenants (safe fields only)' })
+  async listPlatformOpsUsers(@Query('q') q?: string, @Query('status') status?: string) {
+    return this.getOpsService().listUsers(q, status);
+  }
+
+  @UseGuards(AuthGuard, PlatformOwnerGuard)
+  @Post('platform/ops/users/:id/status')
+  @ApiOperation({ summary: 'Suspend or reactivate a user with mandatory reason and audit trail' })
+  async updatePlatformOpsUserStatus(
+    @Param('id') id: string,
+    @Body() body: { status: 'Active' | 'Suspended'; reason: string },
+    @CurrentUser() user: any,
+  ) {
+    return this.getOpsService().updateUserStatus(id, body.status, body.reason, {
+      userId: user?.userId || user?.id,
+      email: user?.email,
+    });
+  }
+
+  @UseGuards(AuthGuard, PlatformOwnerGuard)
+  @Post('platform/ops/users/:id/revoke-sessions')
+  @ApiOperation({ summary: 'Revoke active authentication sessions for a user' })
+  async revokePlatformOpsUserSessions(
+    @Param('id') id: string,
+    @Body() body: { reason?: string },
+    @CurrentUser() user: any,
+  ) {
+    return this.getOpsService().revokeUserSessions(id, body?.reason || 'Platform Owner session reset', {
+      userId: user?.userId || user?.id,
+      email: user?.email,
+    });
+  }
+
+  @UseGuards(AuthGuard, PlatformOwnerGuard)
+  @Get('platform/ops/billing')
+  @ApiOperation({ summary: 'List subscriptions, payment transactions, and invoices (read-only)' })
+  async getPlatformOpsBilling() {
+    return this.getOpsService().getBillingOperations();
+  }
+
+  @UseGuards(AuthGuard, PlatformOwnerGuard)
+  @Post('platform/ops/subscriptions/:tenantId/adjust')
+  @ApiOperation({ summary: 'Manual subscription adjustment with mandatory reason and audit trail' })
+  async adjustPlatformOpsSubscription(
+    @Param('tenantId') tenantId: string,
+    @Body() body: { status?: 'ACTIVE' | 'EXPIRED' | 'SUSPENDED'; extendDays?: number; reason: string },
+    @CurrentUser() user: any,
+  ) {
+    return this.getOpsService().adjustSubscription(tenantId, body, {
+      userId: user?.userId || user?.id,
+      email: user?.email,
+    });
+  }
+
+  @UseGuards(AuthGuard, PlatformOwnerGuard)
+  @Get('platform/ops/system-health')
+  @ApiOperation({ summary: 'View email, WhatsApp, webhook, and custom-domain operational failures' })
+  async getPlatformOpsSystemHealth() {
+    return this.getOpsService().getSystemOperations();
+  }
+
+  @UseGuards(AuthGuard, PlatformOwnerGuard)
+  @Get('platform/ops/audit-logs')
+  @ApiOperation({ summary: 'Search platform audit logs across tenants' })
+  async searchPlatformOpsAuditLogs(@Query('q') q?: string, @Query('action') action?: string) {
+    return this.getOpsService().searchAuditLogs(q, action);
   }
 }
