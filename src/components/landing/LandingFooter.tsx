@@ -8,67 +8,14 @@ interface LandingFooterProps {
   onNavigate: (view: ActiveView) => void;
 }
 
-const TESTIMONIALS = [
-  {
-    quote: '"GSign made our HR processes so easy. Highly recommended!"',
-    name: 'Priya Sharma',
-    role: 'HR Manager',
-    initials: 'PS',
-  },
-  {
-    quote: '"Fast, secure and very easy to use."',
-    name: 'Rohit Mehta',
-    role: 'Business Owner',
-    initials: 'RM',
-  },
-  {
-    quote: '"Excellent platform for digital agreements."',
-    name: 'Anjali Verma',
-    role: 'Legal Consultant',
-    initials: 'AV',
-  },
-];
-
 export const LandingFooter: React.FC<LandingFooterProps> = ({
   onScrollToSection,
   onNavigate,
 }) => {
   return (
     <>
-      {/* Testimonials */}
-      <section className="py-14">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="text-center">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">
-              TESTIMONIALS
-            </p>
-            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-950">
-              Trusted by Businesses Across India
-            </h2>
-          </div>
-
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
-            {TESTIMONIALS.map((t) => (
-              <div
-                key={t.name}
-                className="flex items-start gap-3.5 rounded-2xl liquid-glass p-5"
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700">
-                  {t.initials}
-                </div>
-                <div>
-                  <p className="text-xs leading-relaxed text-slate-600">{t.quote}</p>
-                  <div className="mt-2.5 text-xs font-bold text-slate-950">{t.name}</div>
-                  <div className="text-[11px] text-slate-500">{t.role}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Cosmic Bottom CTA Banner */}
-      <div className="pb-10">
+      <div className="pt-4 pb-10">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex flex-col items-center justify-between gap-4 rounded-3xl bg-gradient-to-r from-[#170936] via-[#341174] to-[#230b52] px-6 py-8 text-center text-white shadow-xl sm:flex-row sm:px-10 sm:text-left">
             <div>
