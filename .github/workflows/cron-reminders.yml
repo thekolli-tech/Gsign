@@ -1,0 +1,25 @@
+name: GSIGN Interview Reminders & Outbox Cron
+
+on:
+  schedule:
+    # Runs every 10 minutes because Vercel Hobby plan limits vercel.json crons to once daily.
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger-cron:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Trigger GSIGN cron endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET repository secret is not configured." >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 30 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://www.gsign.in/api/v1/notifications/cron/retry" \
+            | sed 's/"messageId":"[^"]*"/"messageId":"[redacted]"/g'
