@@ -194,10 +194,10 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen glass-canvas text-slate-900 dark:text-slate-100 antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-200 overflow-x-hidden p-0 sm:p-3 lg:p-5">
+    <div className="min-h-screen glass-canvas text-slate-900 dark:text-slate-100 antialiased selection:bg-violet-500 selection:text-white transition-colors duration-200 overflow-x-hidden p-0 sm:p-3 lg:p-5">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-indigo-600 focus:text-white focus:text-xs focus:font-medium"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-violet-600 focus:text-white focus:text-xs focus:font-medium"
       >
         Skip to main content
       </a>

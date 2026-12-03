@@ -650,7 +650,7 @@ export const RegisterCompanyView: React.FC = () => {
           {/* STEP 2: Email Verification */}
           {step === 2 && (
             <div className="space-y-4 text-xs">
-              <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 text-blue-900 dark:text-blue-300 space-y-1">
+              <div className="p-4 rounded-xl bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800/60 text-violet-900 dark:text-violet-300 space-y-1">
                 <p className="font-semibold text-sm">Verification Link Sent!</p>
                 <p className="text-xs opacity-90">
                   We have sent a secure, single-use verification token to <strong>{adminEmail}</strong>.

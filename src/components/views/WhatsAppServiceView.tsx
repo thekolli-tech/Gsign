@@ -197,7 +197,7 @@ export const WhatsAppServiceView: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form onSubmit={handleSaveConfig} className="lg:col-span-7 glass-panel rounded-2xl p-6 space-y-4 text-xs">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <Shield size={15} className="text-sky-600" />
+              <Shield size={15} className="text-violet-600" />
               <span>Meta Cloud API Credentials &amp; Preferences</span>
             </h3>
 
@@ -276,7 +276,7 @@ export const WhatsAppServiceView: React.FC = () => {
                     navigator.clipboard.writeText(webhookUrl);
                     addToast('Copied', 'Webhook callback URL copied.', 'info');
                   }}
-                  className="p-1.5 text-slate-500 hover:text-sky-600"
+                  className="p-1.5 text-slate-500 hover:text-violet-600"
                 >
                   <Copy size={14} />
                 </button>
@@ -359,7 +359,7 @@ export const WhatsAppServiceView: React.FC = () => {
         <div className="glass-panel rounded-2xl p-6 space-y-4 text-xs">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <FileText size={15} className="text-sky-600" />
+              <FileText size={15} className="text-violet-600" />
               <span>Meta Approved Message Templates</span>
             </h3>
             <span className="text-[11px] text-slate-500">
@@ -408,7 +408,7 @@ export const WhatsAppServiceView: React.FC = () => {
         <div className="glass-panel rounded-2xl p-6 space-y-4 text-xs">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <Clock size={15} className="text-indigo-600" />
+              <Clock size={15} className="text-violet-600" />
               <span>WhatsApp Delivery History ({messages.length})</span>
             </h3>
             <button
@@ -456,7 +456,7 @@ export const WhatsAppServiceView: React.FC = () => {
                               await api.retryWhatsAppMessage(m.id);
                               await loadAll();
                             }}
-                            className="text-sky-600 hover:underline font-medium"
+                            className="text-violet-600 hover:underline font-medium"
                           >
                             Retry
                           </button>

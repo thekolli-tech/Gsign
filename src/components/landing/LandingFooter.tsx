@@ -36,7 +36,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
   return (
     <>
       {/* Testimonials */}
-      <section className="bg-white py-14">
+      <section className="py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="text-center">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">
@@ -51,7 +51,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             {TESTIMONIALS.map((t) => (
               <div
                 key={t.name}
-                className="flex items-start gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs"
+                className="flex items-start gap-3.5 rounded-2xl liquid-glass p-5"
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700">
                   {t.initials}
@@ -68,7 +68,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
       </section>
 
       {/* Cosmic Bottom CTA Banner */}
-      <div className="bg-white pb-10">
+      <div className="pb-10">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex flex-col items-center justify-between gap-4 rounded-3xl bg-gradient-to-r from-[#170936] via-[#341174] to-[#230b52] px-6 py-8 text-center text-white shadow-xl sm:flex-row sm:px-10 sm:text-left">
             <div>

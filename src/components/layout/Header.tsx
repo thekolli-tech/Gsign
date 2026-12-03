@@ -124,7 +124,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
       <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
         {/* Search Pill matching reference */}
         <div className="hidden md:block relative w-64 lg:w-80">
-          <div className="flex items-center glass-panel rounded-full pl-3.5 pr-1.5 py-1 text-sm focus-within:ring-2 focus-within:ring-indigo-400/30 transition-all">
+          <div className="flex items-center glass-panel rounded-full pl-3.5 pr-1.5 py-1 text-sm focus-within:ring-2 focus-within:ring-violet-400/30 transition-all">
             <Search size={14} className="text-slate-400 mr-2 flex-shrink-0" />
             <input
               type="text"

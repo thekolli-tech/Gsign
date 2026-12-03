@@ -633,9 +633,9 @@ export const SubscriptionView: React.FC = () => {
                   {creditSummary?.wallet?.credits_consumed ?? entitlements?.credits_consumed ?? 0}
                 </div>
               </div>
-              <div className="p-2.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/60">
-                <div className="text-[11px] text-sky-700 dark:text-sky-300">Credits Remaining</div>
-                <div className="mt-0.5 text-sm font-bold text-sky-800 dark:text-sky-200">
+              <div className="p-2.5 rounded-xl bg-violet-50/80 dark:bg-violet-950/30 border border-violet-200/70 dark:border-violet-800/60">
+                <div className="text-[11px] text-violet-700 dark:text-violet-300">Credits Remaining</div>
+                <div className="mt-0.5 text-sm font-bold text-violet-800 dark:text-violet-200">
                   {creditSummary?.wallet?.credits_remaining ?? entitlements?.credits_remaining ?? 0}
                 </div>
               </div>
@@ -650,7 +650,7 @@ export const SubscriptionView: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <Coins size={16} className="text-sky-600 dark:text-sky-400" />
+                <Coins size={16} className="text-violet-600 dark:text-violet-400" />
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                   Pay-As-You-Go Document Credits
                 </h3>
@@ -659,7 +659,7 @@ export const SubscriptionView: React.FC = () => {
                 Purchase additional document credits anytime without upgrading or modifying your existing subscription. Monthly plan allowance is always consumed first.
               </p>
             </div>
-            <div className="px-3 py-1.5 rounded-xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800 text-xs font-semibold text-sky-800 dark:text-sky-200 shrink-0">
+            <div className="px-3 py-1.5 rounded-xl bg-violet-50/90 dark:bg-violet-950/40 border border-violet-200/80 dark:border-violet-800 text-xs font-semibold text-violet-800 dark:text-violet-200 shrink-0">
               Balance: {creditSummary?.wallet?.credits_remaining ?? entitlements?.credits_remaining ?? 0} credits
             </div>
           </div>

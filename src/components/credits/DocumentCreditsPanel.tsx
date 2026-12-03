@@ -196,14 +196,14 @@ export const DocumentCreditsPanel: React.FC<DocumentCreditsPanelProps> = ({
                 compact ? 'p-3.5' : 'p-5'
               } ${
                 isBestValue
-                  ? 'bg-gradient-to-br from-sky-50/90 via-white/85 to-indigo-50/85 dark:from-sky-950/50 dark:via-slate-900/70 dark:to-indigo-950/40 border-sky-300/80 dark:border-sky-700/70 shadow-subtle'
+                  ? 'bg-gradient-to-br from-violet-50/90 via-white/85 to-violet-50/85 dark:from-violet-950/50 dark:via-slate-900/70 dark:to-violet-950/40 border-violet-300/80 dark:border-violet-700/70 shadow-subtle'
                   : 'bg-white/75 dark:bg-slate-900/55 border-slate-200/80 dark:border-slate-700/70 backdrop-blur-md'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
-                    <Coins size={compact ? 14 : 16} className="text-sky-600 dark:text-sky-400" />
+                    <Coins size={compact ? 14 : 16} className="text-violet-600 dark:text-violet-400" />
                     <span className="font-semibold text-slate-900 dark:text-white text-sm">
                       {pkg.name}
                     </span>
@@ -212,9 +212,9 @@ export const DocumentCreditsPanel: React.FC<DocumentCreditsPanelProps> = ({
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                         isBestValue
-                          ? 'bg-sky-100/90 text-sky-700 border-sky-200 dark:bg-sky-900/60 dark:text-sky-300 dark:border-sky-700'
+                          ? 'bg-violet-100/90 text-violet-700 border-violet-200 dark:bg-violet-900/60 dark:text-violet-300 dark:border-violet-700'
                           : isPopular
-                          ? 'bg-indigo-100/90 text-indigo-700 border-indigo-200 dark:bg-indigo-900/60 dark:text-indigo-300 dark:border-indigo-700'
+                          ? 'bg-violet-100/90 text-violet-700 border-violet-200 dark:bg-violet-900/60 dark:text-violet-300 dark:border-violet-700'
                           : 'bg-slate-100 text-slate-700 border-slate-200'
                       }`}
                     >
@@ -232,7 +232,7 @@ export const DocumentCreditsPanel: React.FC<DocumentCreditsPanelProps> = ({
                   </span>
                 </div>
 
-                <div className="mt-1 text-xs font-medium text-sky-700 dark:text-sky-300 flex items-center gap-1">
+                <div className="mt-1 text-xs font-medium text-violet-700 dark:text-violet-300 flex items-center gap-1">
                   <Sparkles size={12} />
                   <span>
                     {pkg.credits} Document Credit{pkg.credits > 1 ? 's' : ''} (₹{pkg.per_credit_base_amount.toFixed(pkg.per_credit_base_amount % 1 === 0 ? 0 : 2)}/doc)
@@ -259,7 +259,7 @@ export const DocumentCreditsPanel: React.FC<DocumentCreditsPanelProps> = ({
                 onClick={() => handleBuy(pkg)}
                 className={`mt-3 w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all disabled:opacity-60 ${
                   isBestValue
-                    ? 'bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white shadow-sm'
+                    ? 'bg-gradient-to-r from-violet-600 to-violet-600 hover:from-violet-700 hover:to-violet-700 text-white shadow-sm'
                     : 'bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900'
                 }`}
               >

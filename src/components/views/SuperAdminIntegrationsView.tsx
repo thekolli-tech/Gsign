@@ -120,7 +120,7 @@ export const SuperAdminIntegrationsView: React.FC = () => {
       <div className="p-5 rounded-2xl glass-panel space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Globe size={16} className="text-indigo-500" />
+            <Globe size={16} className="text-violet-500" />
             <div>
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Tenant Custom Domains ({domains.length})
@@ -156,7 +156,7 @@ export const SuperAdminIntegrationsView: React.FC = () => {
                     <td className="py-2.5 pr-3 font-mono font-medium text-slate-900 dark:text-white">
                       {d.domain}
                       {d.is_default && (
-                        <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] bg-violet-500/15 text-violet-600 dark:text-violet-300">
                           Default
                         </span>
                       )}

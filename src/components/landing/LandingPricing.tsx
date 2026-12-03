@@ -53,7 +53,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
   const displayedPlans = plans.slice(0, 3);
 
   return (
-    <section id="pricing" className="bg-[#faf8ff] py-14 sm:py-18">
+    <section id="pricing" className="py-14 sm:py-18">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
           {/* Left: Security Dark Cosmic Card */}
@@ -178,10 +178,10 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
                   return (
                     <div
                       key={plan.id}
-                      className={`relative flex flex-col justify-between rounded-2xl bg-white p-5 transition-all ${
+                      className={`relative flex flex-col justify-between rounded-2xl liquid-glass p-5 transition-all ${
                         highlighted
-                          ? 'border-2 border-violet-600 shadow-lg shadow-violet-200/60'
-                          : 'border border-slate-200 shadow-xs'
+                          ? 'ring-2 ring-violet-600/80 shadow-lg shadow-violet-300/50'
+                          : ''
                       }`}
                     >
                       {highlighted && (

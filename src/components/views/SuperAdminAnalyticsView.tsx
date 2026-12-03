@@ -238,7 +238,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
             <div className="p-5 rounded-2xl glass-panel space-y-2">
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <span>Registered Users</span>
-                <Users size={15} className="text-indigo-600" />
+                <Users size={15} className="text-violet-600" />
               </div>
               <div className="text-2xl font-bold text-slate-900 dark:text-white">
                 {data.users.total}
@@ -429,7 +429,7 @@ export const SuperAdminAnalyticsView: React.FC = () => {
             <div className="p-6 rounded-2xl glass-panel space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Coins size={16} className="text-sky-600 dark:text-sky-400" />
+                  <Coins size={16} className="text-violet-600 dark:text-violet-400" />
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                     Pay-As-You-Go Document Credits
                   </h3>
@@ -458,9 +458,9 @@ export const SuperAdminAnalyticsView: React.FC = () => {
                     {creditAnalytics.summary.total_credits_consumed}
                   </div>
                 </div>
-                <div className="p-3.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/60">
-                  <div className="text-sky-700 dark:text-sky-300">Active Credits Remaining</div>
-                  <div className="mt-1 text-lg font-bold text-sky-800 dark:text-sky-200">
+                <div className="p-3.5 rounded-xl bg-violet-50/80 dark:bg-violet-950/30 border border-violet-200/70 dark:border-violet-800/60">
+                  <div className="text-violet-700 dark:text-violet-300">Active Credits Remaining</div>
+                  <div className="mt-1 text-lg font-bold text-violet-800 dark:text-violet-200">
                     {creditAnalytics.summary.total_credits_remaining}
                   </div>
                 </div>

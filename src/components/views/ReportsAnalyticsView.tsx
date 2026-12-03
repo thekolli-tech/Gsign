@@ -126,7 +126,7 @@ export const ReportsAnalyticsView: React.FC = () => {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <BarChart3 size={20} className="text-sky-600 dark:text-sky-400" />
+            <BarChart3 size={20} className="text-violet-600 dark:text-violet-400" />
             <span>Reports &amp; Analytics</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -162,7 +162,7 @@ export const ReportsAnalyticsView: React.FC = () => {
               onClick={() => handleExport('csv')}
               className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 hover:bg-slate-50 font-medium flex items-center gap-1.5"
             >
-              <Download size={13} className="text-sky-600" />
+              <Download size={13} className="text-violet-600" />
               <span>{exporting === 'csv' ? 'Exporting...' : 'CSV'}</span>
             </button>
             <button
@@ -185,7 +185,7 @@ export const ReportsAnalyticsView: React.FC = () => {
               key={d}
               type="button"
               onClick={() => applyPresetDays(d)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-sky-50 font-medium"
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-violet-50 font-medium"
             >
               Last {d}d
             </button>
@@ -305,7 +305,7 @@ export const ReportsAnalyticsView: React.FC = () => {
               <div className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
                 {platformReport.credits?.credits_purchased ?? 0}
               </div>
-              <div className="text-[11px] text-sky-600 mt-1">
+              <div className="text-[11px] text-violet-600 mt-1">
                 {platformReport.credits?.credits_consumed ?? 0} used · {platformReport.credits?.credits_remaining ?? 0} remaining
               </div>
             </div>
@@ -350,7 +350,7 @@ export const ReportsAnalyticsView: React.FC = () => {
             <div className="glass-panel rounded-2xl p-5 space-y-1">
               <div className="flex items-center justify-between text-slate-500">
                 <span>Total Agreements</span>
-                <BarChart3 size={14} className="text-sky-600" />
+                <BarChart3 size={14} className="text-violet-600" />
               </div>
               <div className="text-2xl font-bold text-slate-900 dark:text-white">
                 {summary.total_created ?? 0}
@@ -376,7 +376,7 @@ export const ReportsAnalyticsView: React.FC = () => {
             <div className="glass-panel rounded-2xl p-5 space-y-1">
               <div className="flex items-center justify-between text-slate-500">
                 <span>Avg Completion Time</span>
-                <Clock size={14} className="text-indigo-600" />
+                <Clock size={14} className="text-violet-600" />
               </div>
               <div className="text-2xl font-bold text-slate-900 dark:text-white">
                 {summary.avg_completion_hours ? `${summary.avg_completion_hours}h` : '—'}
@@ -389,7 +389,7 @@ export const ReportsAnalyticsView: React.FC = () => {
             <div className="glass-panel rounded-2xl p-5 space-y-1">
               <div className="flex items-center justify-between text-slate-500">
                 <span>Credits &amp; Plan Quota</span>
-                <Coins size={14} className="text-sky-600" />
+                <Coins size={14} className="text-violet-600" />
               </div>
               <div className="text-2xl font-bold text-slate-900 dark:text-white">
                 {dashboard?.credits?.credits_remaining ?? 0} credits
@@ -443,7 +443,7 @@ export const ReportsAnalyticsView: React.FC = () => {
                         </span>
                         <div className="w-full max-w-[32px] flex-1 flex items-end justify-center">
                           <div
-                            className="w-full rounded-full bg-gradient-to-b from-sky-400 to-indigo-400"
+                            className="w-full rounded-full bg-gradient-to-b from-violet-400 to-violet-400"
                             style={{ height: `${pct}%` }}
                             title={`${t.period}: ${t.created} created, ${t.completed} completed`}
                           />
@@ -460,7 +460,7 @@ export const ReportsAnalyticsView: React.FC = () => {
 
             <div className="lg:col-span-4 glass-panel rounded-2xl p-5 space-y-3 text-xs">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <Users size={14} className="text-indigo-500" />
+                <Users size={14} className="text-violet-500" />
                 <span>Team &amp; Billing Snapshot</span>
               </h3>
               <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
@@ -497,7 +497,7 @@ export const ReportsAnalyticsView: React.FC = () => {
                   onClick={() => setReportType(t.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
                     reportType === t.id
-                      ? 'bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800'
+                      ? 'bg-violet-50 text-violet-700 border border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800'
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
                   }`}
                 >

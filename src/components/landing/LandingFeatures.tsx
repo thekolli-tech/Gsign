@@ -21,7 +21,7 @@ const FEATURES = [
     icon: PenTool,
     title: 'E-Signature',
     description: 'Sign documents electronically.',
-    tone: 'bg-indigo-50 text-indigo-700',
+    tone: 'bg-violet-50 text-violet-700',
   },
   {
     icon: ScanText,
@@ -51,7 +51,7 @@ const FEATURES = [
 
 export const LandingFeatures: React.FC = () => {
   return (
-    <section id="features" className="bg-[#faf8ff] py-16 sm:py-20">
+    <section id="features" className="py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">
@@ -84,7 +84,7 @@ export const LandingFeatures: React.FC = () => {
             return (
               <div
                 key={item.title}
-                className="group flex items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all hover:border-violet-200 hover:shadow-md"
+                className="group flex items-center justify-between gap-4 rounded-2xl liquid-glass p-5 transition-all hover:-translate-y-0.5 hover:border-violet-300"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${item.tone}`}>

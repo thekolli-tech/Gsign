@@ -227,7 +227,7 @@ export const AITrainerView: React.FC = () => {
                       <span className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
                         item.metadata.enforcementLevel.includes('Mandatory')
                           ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                          : 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
+                          : 'bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800'
                       }`}>
                         {item.metadata.enforcementLevel}
                       </span>

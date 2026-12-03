@@ -519,7 +519,7 @@ export const BrandingDomainView: React.FC = () => {
       <div className="p-6 sm:p-7 rounded-2xl glass-panel space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
               <Globe size={16} />
             </div>
             <div>
@@ -565,7 +565,7 @@ export const BrandingDomainView: React.FC = () => {
                 setAddingDomain(false);
               }
             }}
-            className="px-4 py-2 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg text-xs font-medium bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white transition-colors cursor-pointer"
           >
             {addingDomain ? 'Adding...' : 'Add Custom Domain'}
           </button>
@@ -595,7 +595,7 @@ export const BrandingDomainView: React.FC = () => {
                         {d.domain}
                       </span>
                       {d.is_default && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-500/15 text-violet-700 dark:text-violet-300">
                           <Star size={10} />
                           Default Signing Domain
                         </span>
@@ -607,7 +607,7 @@ export const BrandingDomainView: React.FC = () => {
                             : d.status === 'disabled'
                               ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                               : d.status === 'verified'
-                                ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                                ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
                                 : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                         }`}
                       >
@@ -683,7 +683,7 @@ export const BrandingDomainView: React.FC = () => {
                               setDomainBusyId(null);
                             }
                           }}
-                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-violet-600 hover:bg-violet-500 text-white flex items-center gap-1 cursor-pointer disabled:opacity-50"
                         >
                           <Star size={11} />
                           <span>Set Default</span>
@@ -749,7 +749,7 @@ export const BrandingDomainView: React.FC = () => {
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 font-mono">
                         <tr>
-                          <td className="py-2 px-3 font-semibold text-indigo-600 dark:text-indigo-400">TXT</td>
+                          <td className="py-2 px-3 font-semibold text-violet-600 dark:text-violet-400">TXT</td>
                           <td className="py-2 px-3">
                             <button type="button" onClick={() => copyValue('TXT Host', d.txt_record_name)} className="inline-flex items-center gap-1 hover:underline cursor-pointer">
                               <span>{d.txt_record_name}</span>
@@ -771,7 +771,7 @@ export const BrandingDomainView: React.FC = () => {
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-2 px-3 font-semibold text-sky-600 dark:text-sky-400">CNAME</td>
+                          <td className="py-2 px-3 font-semibold text-violet-600 dark:text-violet-400">CNAME</td>
                           <td className="py-2 px-3">{d.domain}</td>
                           <td className="py-2 px-3">
                             <button type="button" onClick={() => copyValue('CNAME Target', d.cname_target)} className="inline-flex items-center gap-1 hover:underline cursor-pointer">

@@ -81,7 +81,7 @@ export const PlatformOpsPanels: React.FC<{ activeTab: OpsTab }> = ({ activeTab }
               <div className="p-4 rounded-xl glass-panel space-y-1">
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span>Companies</span>
-                  <Building2 size={14} className="text-indigo-500" />
+                  <Building2 size={14} className="text-violet-500" />
                 </div>
                 <div className="text-xl font-bold text-slate-900 dark:text-white">{o.tenants.total}</div>
                 <div className="text-[11px] text-slate-500">
@@ -116,7 +116,7 @@ export const PlatformOpsPanels: React.FC<{ activeTab: OpsTab }> = ({ activeTab }
               <div className="p-4 rounded-xl glass-panel space-y-1">
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span>Agreements &amp; Credits</span>
-                  <FileSignature size={14} className="text-sky-500" />
+                  <FileSignature size={14} className="text-violet-500" />
                 </div>
                 <div className="text-xl font-bold text-slate-900 dark:text-white">
                   {o.agreements.completed} / {o.agreements.total}
@@ -143,7 +143,7 @@ export const PlatformOpsPanels: React.FC<{ activeTab: OpsTab }> = ({ activeTab }
 
               <div className="p-4 rounded-xl glass-panel space-y-1.5 text-xs">
                 <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <Globe size={13} className="text-indigo-500" />
+                  <Globe size={13} className="text-violet-500" />
                   <span>Channels &amp; Domains</span>
                 </div>
                 <p className="text-slate-600 dark:text-slate-300">
@@ -197,7 +197,7 @@ export const PlatformOpsPanels: React.FC<{ activeTab: OpsTab }> = ({ activeTab }
             <button
               type="button"
               onClick={loadTab}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white cursor-pointer"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-600 text-white cursor-pointer"
             >
               Search
             </button>
@@ -330,7 +330,7 @@ export const PlatformOpsPanels: React.FC<{ activeTab: OpsTab }> = ({ activeTab }
                             addToast('Adjustment Failed', err.message, 'error');
                           }
                         }}
-                        className="px-2.5 py-1 rounded border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-300 text-[11px] cursor-pointer"
+                        className="px-2.5 py-1 rounded border border-violet-200 dark:border-violet-800 text-violet-600 dark:text-violet-300 text-[11px] cursor-pointer"
                       >
                         Extend / Activate
                       </button>
@@ -415,7 +415,7 @@ export const PlatformOpsPanels: React.FC<{ activeTab: OpsTab }> = ({ activeTab }
 
         <div className="p-4 rounded-xl glass-panel space-y-2 text-xs">
           <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-            <Webhook size={14} className="text-indigo-500" />
+            <Webhook size={14} className="text-violet-500" />
             <span>Outbound Webhook Failures ({(h.webhook_failures || []).length})</span>
           </div>
           {(h.webhook_failures || []).length === 0 ? (
@@ -454,7 +454,7 @@ export const PlatformOpsPanels: React.FC<{ activeTab: OpsTab }> = ({ activeTab }
     <div className="p-5 rounded-2xl glass-panel space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-          <ShieldAlert size={15} className="text-indigo-500" />
+          <ShieldAlert size={15} className="text-violet-500" />
           <span>Searchable Platform Audit Logs</span>
         </h3>
         <div className="flex items-center gap-2">
@@ -471,7 +471,7 @@ export const PlatformOpsPanels: React.FC<{ activeTab: OpsTab }> = ({ activeTab }
           <button
             type="button"
             onClick={loadTab}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white cursor-pointer"
+            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-600 text-white cursor-pointer"
           >
             Search
           </button>
@@ -495,7 +495,7 @@ export const PlatformOpsPanels: React.FC<{ activeTab: OpsTab }> = ({ activeTab }
                 <td className="py-2 pr-3 whitespace-nowrap text-[11px] text-slate-500">
                   {new Date(l.created_at).toLocaleString()}
                 </td>
-                <td className="py-2 pr-3 font-mono text-[11px] font-medium text-indigo-600 dark:text-indigo-400">
+                <td className="py-2 pr-3 font-mono text-[11px] font-medium text-violet-600 dark:text-violet-400">
                   {l.action}
                 </td>
                 <td className="py-2 pr-3 text-[11px]">{l.actor_email || l.details_json?.actor_email || 'System'}</td>

@@ -195,7 +195,7 @@ export const SuperAdminTenantsView: React.FC = () => {
             onClick={() => setOpsSection(tab.id)}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               opsSection === tab.id
-                ? 'bg-indigo-600 text-white shadow-xs'
+                ? 'bg-violet-600 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
             }`}
           >

@@ -1178,13 +1178,13 @@ export const RecipientPortalModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowModForm(true)}
-                    className="w-full py-1.5 text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+                    className="w-full py-1.5 text-[11px] font-medium text-violet-600 dark:text-violet-400 hover:underline"
                   >
                     Request Modification / Correction
                   </button>
                 ) : (
-                  <div className="p-3 rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-2 text-xs">
-                    <div className="font-semibold text-indigo-900 dark:text-indigo-200">
+                  <div className="p-3 rounded-xl border border-violet-200 dark:border-violet-800/60 bg-violet-50/40 dark:bg-violet-950/20 space-y-2 text-xs">
+                    <div className="font-semibold text-violet-900 dark:text-violet-200">
                       Request Pre-Signing Modification (v{portalData?.agreement?.current_version || 1})
                     </div>
                     <input
@@ -1249,7 +1249,7 @@ export const RecipientPortalModal: React.FC = () => {
                             setModBusy(false);
                           }
                         }}
-                        className="flex-1 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-medium"
+                        className="flex-1 py-1.5 rounded bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-medium"
                       >
                         {modBusy ? 'Sending...' : 'Submit Request'}
                       </button>

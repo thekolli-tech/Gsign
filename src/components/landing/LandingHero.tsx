@@ -23,7 +23,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
           <div className="grid items-center gap-10 lg:grid-cols-12">
             {/* Left Copy */}
             <div className="text-center lg:col-span-6 lg:text-left">
-              <div className="inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/15 px-3.5 py-1 text-xs font-semibold text-violet-200 backdrop-blur-sm">
+              <div className="inline-flex items-center gap-2 rounded-full liquid-glass-dark px-3.5 py-1 text-xs font-semibold text-violet-100">
                 <Sparkles size={13} className="text-violet-300" />
                 <span>AI Powered Platform</span>
               </div>
@@ -56,7 +56,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 <button
                   type="button"
                   onClick={onExploreFeatures}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/15 sm:w-auto cursor-pointer"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full liquid-glass-dark px-6 text-sm font-semibold text-white transition-all hover:bg-white/20 sm:w-auto cursor-pointer"
                 >
                   <span>Explore Features</span>
                   <Play size={13} className="fill-current" />
@@ -70,7 +70,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                     <div
                       key={initials}
                       className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#1f0948] text-[10px] font-bold text-white ${
-                        ['bg-violet-500', 'bg-indigo-500', 'bg-fuchsia-500', 'bg-emerald-500'][i]
+                        ['bg-violet-500', 'bg-violet-500', 'bg-fuchsia-500', 'bg-emerald-500'][i]
                       }`}
                     >
                       {initials}
@@ -85,11 +85,11 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
 
             {/* Right Illustration */}
             <div className="lg:col-span-6">
-              <div className="relative mx-auto max-w-xl overflow-hidden rounded-3xl border border-violet-400/25 bg-[#1b083c]/60 shadow-2xl shadow-violet-950/70">
+              <div className="relative mx-auto max-w-xl overflow-hidden rounded-3xl liquid-glass-dark p-1.5">
                 <img
                   src={heroRobotImg}
                   alt="GSign AI Assistant creating and signing an Employment Agreement"
-                  className="h-auto w-full object-cover"
+                  className="h-auto w-full rounded-[20px] object-cover"
                 />
               </div>
             </div>
@@ -97,8 +97,8 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
         </div>
       </section>
 
-      {/* White Trust Strip */}
-      <div className="border-b border-slate-200/80 bg-white">
+      {/* Liquid Glass Trust Strip */}
+      <div className="border-b border-white/70 bg-white/70 backdrop-blur-2xl">
         <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-4 py-4 sm:grid-cols-4 sm:px-6">
           {[
             { icon: ShieldCheck, label: 'Bank-Grade Security' },

@@ -26,7 +26,7 @@ const STEPS = [
 
 export const LandingHowItWorks: React.FC = () => {
   return (
-    <section id="how-it-works" className="bg-[#f3eeff] py-14 sm:py-18">
+    <section id="how-it-works" className="bg-violet-100/45 backdrop-blur-md border-y border-white/60 py-14 sm:py-18">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">

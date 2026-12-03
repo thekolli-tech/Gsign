@@ -309,9 +309,9 @@ export const WebhooksView: React.FC = () => {
 
       {/* One-Time Signing Secret Reveal Banner */}
       {revealedSecret && (
-        <GlassCard elevated className="p-4 border-indigo-400/50 space-y-2">
+        <GlassCard elevated className="p-4 border-violet-400/50 space-y-2">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-indigo-700 dark:text-indigo-300">
+            <div className="flex items-center gap-2 text-xs font-bold text-violet-700 dark:text-violet-300">
               <KeyRound size={15} />
               <span>Signing Secret for {revealedSecret.endpointUrl}</span>
             </div>
@@ -589,7 +589,7 @@ export const WebhooksView: React.FC = () => {
                                 type="button"
                                 disabled={busyId === d.id}
                                 onClick={() => void handleRetryDelivery(d.id)}
-                                className="px-2 py-1 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                                className="px-2 py-1 rounded-lg bg-violet-500/10 text-violet-700 dark:text-violet-300 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <RotateCcw size={11} />
                                 <span>Retry</span>
@@ -625,7 +625,7 @@ export const WebhooksView: React.FC = () => {
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               Every outbound webhook request is signed using your endpoint&apos;s secret key. Verify the{' '}
-              <code className="font-mono text-indigo-600 dark:text-indigo-400">X-GSIGN-Signature</code>{' '}
+              <code className="font-mono text-violet-600 dark:text-violet-400">X-GSIGN-Signature</code>{' '}
               header against the raw JSON body and reject timestamps older than 5 minutes to prevent replay attacks.
             </p>
             <div className="space-y-1.5 text-xs">
@@ -725,7 +725,7 @@ export const WebhooksView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedEvents(eventsList.map((e) => e.event))}
-                    className="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                    className="text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
                   >
                     Select All
                   </button>
@@ -754,7 +754,7 @@ export const WebhooksView: React.FC = () => {
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleEvent(ev.event)}
-                        className="mt-0.5 accent-indigo-600"
+                        className="mt-0.5 accent-violet-600"
                       />
                       <span className="min-w-0">
                         <span className="block font-mono font-semibold truncate">{ev.event}</span>
@@ -773,7 +773,7 @@ export const WebhooksView: React.FC = () => {
                 type="checkbox"
                 checked={isEnabled}
                 onChange={(e) => setIsEnabled(e.target.checked)}
-                className="accent-indigo-600"
+                className="accent-violet-600"
               />
               <span>Enable endpoint immediately</span>
             </label>

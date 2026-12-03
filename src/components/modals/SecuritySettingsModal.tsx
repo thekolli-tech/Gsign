@@ -191,7 +191,7 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({ op
       <div className="w-full max-w-2xl rounded-2xl glass-panel-elevated border border-slate-200/80 dark:border-slate-700/70 shadow-2xl overflow-hidden my-auto">
         <div className="px-6 py-4 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-violet-500/15 text-violet-600 dark:text-violet-400 flex items-center justify-center">
               <ShieldCheck size={17} />
             </div>
             <div>
@@ -222,7 +222,7 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({ op
           <section className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Smartphone size={16} className="text-indigo-500" />
+                <Smartphone size={16} className="text-violet-500" />
                 <div>
                   <h3 className="text-xs font-semibold text-slate-900 dark:text-white">
                     Authenticator App (TOTP MFA)
@@ -249,7 +249,7 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({ op
                 type="button"
                 disabled={mfaBusy}
                 onClick={handleStartMfaEnroll}
-                className="px-3.5 py-2 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50 cursor-pointer"
+                className="px-3.5 py-2 rounded-lg text-xs font-medium bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-50 cursor-pointer"
               >
                 {mfaBusy ? 'Generating QR...' : 'Enable Authenticator MFA'}
               </button>
@@ -381,7 +381,7 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({ op
           <section className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Fingerprint size={16} className="text-sky-500" />
+                <Fingerprint size={16} className="text-violet-500" />
                 <div>
                   <h3 className="text-xs font-semibold text-slate-900 dark:text-white">
                     Passkeys (Windows Hello, Touch ID &amp; Security Keys)
@@ -415,7 +415,7 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({ op
                 type="button"
                 disabled={!supportsPasskeys || passkeyBusy}
                 onClick={handleRegisterPasskey}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-sky-600 hover:bg-sky-500 text-white disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-50 cursor-pointer"
               >
                 <KeyRound size={13} />
                 <span>{passkeyBusy ? 'Waiting for device...' : 'Register Passkey'}</span>
@@ -445,7 +445,7 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({ op
                           <button
                             type="button"
                             onClick={() => handleRenamePasskey(pk.id)}
-                            className="px-2 py-1 rounded bg-indigo-600 text-white text-[11px] cursor-pointer"
+                            className="px-2 py-1 rounded bg-violet-600 text-white text-[11px] cursor-pointer"
                           >
                             Save
                           </button>
@@ -461,7 +461,7 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({ op
                         <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                           <span>{pk.device_name || 'Passkey'}</span>
                           {pk.backed_up && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-violet-500/10 text-violet-600 dark:text-violet-300">
                               Synced
                             </span>
                           )}

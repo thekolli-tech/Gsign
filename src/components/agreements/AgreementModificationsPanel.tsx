@@ -146,8 +146,8 @@ export const AgreementModificationsPanel: React.FC<AgreementModificationsPanelPr
                   <div className="font-semibold text-slate-500">Current Value</div>
                   <div>{req.current_value || '—'}</div>
                 </div>
-                <div className="p-2 rounded-lg bg-indigo-50/60 dark:bg-indigo-950/30">
-                  <div className="font-semibold text-indigo-700 dark:text-indigo-300">Requested Value</div>
+                <div className="p-2 rounded-lg bg-violet-50/60 dark:bg-violet-950/30">
+                  <div className="font-semibold text-violet-700 dark:text-violet-300">Requested Value</div>
                   <div>{req.requested_value}</div>
                 </div>
               </div>

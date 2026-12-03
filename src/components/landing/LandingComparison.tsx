@@ -18,7 +18,7 @@ const SIGNING_METHODS = [
     icon: ShieldCheck,
     title: 'Digital Signature (DSC)',
     subtitle: 'Certificate-based',
-    tone: 'bg-indigo-50 text-indigo-700',
+    tone: 'bg-violet-50 text-violet-700',
   },
 ];
 
@@ -32,7 +32,7 @@ const SOLUTIONS = [
 
 export const LandingComparison: React.FC = () => {
   return (
-    <section id="solutions" className="bg-white py-14 sm:py-16">
+    <section id="solutions" className="py-14 sm:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
           {/* Left: Signing Methods */}
@@ -47,7 +47,7 @@ export const LandingComparison: React.FC = () => {
               {SIGNING_METHODS.map(({ icon: Icon, title, subtitle, tone }) => (
                 <div
                   key={title}
-                  className="flex items-center gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:flex-col sm:text-center"
+                  className="flex items-center gap-3 rounded-2xl liquid-glass p-4 sm:flex-col sm:text-center"
                 >
                   <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}>
                     <Icon size={18} />

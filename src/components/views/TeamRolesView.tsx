@@ -664,7 +664,7 @@ export const TeamRolesView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <KeyRound size={15} className="text-sky-600 dark:text-sky-400" />
+              <KeyRound size={15} className="text-violet-600 dark:text-violet-400" />
               <span>My Passkeys & Security Keys</span>
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -684,7 +684,7 @@ export const TeamRolesView: React.FC = () => {
                 type="button"
                 disabled={passkeyBusy}
                 onClick={handleRegisterPasskey}
-                className="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold disabled:opacity-60 shrink-0"
+                className="px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold disabled:opacity-60 shrink-0"
               >
                 {passkeyBusy ? 'Registering...' : 'Register Passkey'}
               </button>

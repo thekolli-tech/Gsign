@@ -185,7 +185,7 @@ export const PublicInterviewFormView: React.FC = () => {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="glass-panel-elevated rounded-2xl px-6 py-4 flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-          <Loader2 size={18} className="animate-spin text-sky-600" />
+          <Loader2 size={18} className="animate-spin text-violet-600" />
           <span>Loading interview application form...</span>
         </div>
       </div>
@@ -242,7 +242,7 @@ export const PublicInterviewFormView: React.FC = () => {
           </div>
 
           <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1.5">
-            <ShieldCheck size={14} className="text-sky-600" />
+            <ShieldCheck size={14} className="text-violet-600" />
             <span>Powered by GSIGN Secure Submissions</span>
           </div>
         </div>
@@ -264,12 +264,12 @@ export const PublicInterviewFormView: React.FC = () => {
                   className="h-11 w-11 rounded-xl object-contain bg-white p-1 border border-slate-200/70"
                 />
               ) : (
-                <div className="h-11 w-11 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200/70 dark:border-sky-800 flex items-center justify-center text-sky-600">
+                <div className="h-11 w-11 rounded-xl bg-violet-50 dark:bg-violet-950/50 border border-violet-200/70 dark:border-violet-800 flex items-center justify-center text-violet-600">
                   <Building2 size={20} />
                 </div>
               )}
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-sky-700 dark:text-sky-300 truncate">
+                <div className="text-xs font-semibold text-violet-700 dark:text-violet-300 truncate">
                   {form.company_name}
                 </div>
                 <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
@@ -277,7 +277,7 @@ export const PublicInterviewFormView: React.FC = () => {
                 </h1>
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800 shrink-0">
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300 border border-violet-200/80 dark:border-violet-800 shrink-0">
               {completionPct}% Complete
             </span>
           </div>
@@ -290,7 +290,7 @@ export const PublicInterviewFormView: React.FC = () => {
 
           <div className="w-full h-1.5 rounded-full bg-slate-200/70 dark:bg-slate-800 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-sky-500 to-indigo-500 rounded-full transition-all duration-300"
+              className="h-full bg-gradient-to-r from-violet-500 to-violet-500 rounded-full transition-all duration-300"
               style={{ width: `${completionPct}%` }}
             />
           </div>
@@ -333,12 +333,12 @@ export const PublicInterviewFormView: React.FC = () => {
                     <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 block">
                       {field.label} {field.required && <span className="text-rose-500">*</span>}
                     </label>
-                    <label className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-2xl border border-dashed border-sky-300 dark:border-sky-700 bg-sky-50/40 dark:bg-sky-950/20 cursor-pointer hover:bg-sky-50/80 transition-colors">
+                    <label className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-2xl border border-dashed border-violet-300 dark:border-violet-700 bg-violet-50/40 dark:bg-violet-950/20 cursor-pointer hover:bg-violet-50/80 transition-colors">
                       <div className="flex items-center gap-2.5 text-xs text-slate-600 dark:text-slate-300">
                         {resumeFile ? (
                           <FileText size={18} className="text-emerald-600 shrink-0" />
                         ) : (
-                          <FileUp size={18} className="text-sky-600 shrink-0" />
+                          <FileUp size={18} className="text-violet-600 shrink-0" />
                         )}
                         <div>
                           <div className="font-medium text-slate-800 dark:text-white">
@@ -377,7 +377,7 @@ export const PublicInterviewFormView: React.FC = () => {
                       placeholder={field.placeholder || 'Write your response...'}
                       value={val}
                       onChange={(e) => setVal(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-sky-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-violet-500"
                     />
                   </div>
                 );
@@ -399,7 +399,7 @@ export const PublicInterviewFormView: React.FC = () => {
                       required={field.required}
                       value={val}
                       onChange={(e) => setVal(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-sky-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-violet-500"
                     >
                       <option value="">Select an option</option>
                       {opts.map((opt) => (
@@ -428,7 +428,7 @@ export const PublicInterviewFormView: React.FC = () => {
                             key={opt}
                             className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs cursor-pointer ${
                               checked
-                                ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-300 dark:border-sky-700 text-sky-900 dark:text-sky-200'
+                                ? 'bg-violet-50 dark:bg-violet-950/40 border-violet-300 dark:border-violet-700 text-violet-900 dark:text-violet-200'
                                 : 'bg-white/70 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                             }`}
                           >
@@ -463,7 +463,7 @@ export const PublicInterviewFormView: React.FC = () => {
                           onClick={() => setVal(choice)}
                           className={`px-4 py-2 rounded-xl border text-xs font-medium transition-colors ${
                             val === choice
-                              ? 'bg-sky-600 text-white border-sky-600'
+                              ? 'bg-violet-600 text-white border-violet-600'
                               : 'bg-white/80 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                           }`}
                         >
@@ -497,7 +497,7 @@ export const PublicInterviewFormView: React.FC = () => {
                     placeholder={field.placeholder || `Enter ${field.label.toLowerCase()}`}
                     value={val}
                     onChange={(e) => setVal(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-sky-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-violet-500"
                   />
                   {field.help_text && (
                     <p className="text-[11px] text-slate-500">{field.help_text}</p>
@@ -522,7 +522,7 @@ export const PublicInterviewFormView: React.FC = () => {
                     href={form.privacy_policy_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sky-600 dark:text-sky-400 underline"
+                    className="text-violet-600 dark:text-violet-400 underline"
                   >
                     Privacy Policy
                   </a>
@@ -534,7 +534,7 @@ export const PublicInterviewFormView: React.FC = () => {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white text-sm font-semibold shadow-sm flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-violet-600 to-violet-600 hover:from-violet-700 hover:to-violet-700 text-white text-sm font-semibold shadow-sm flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {submitting ? (
               <>

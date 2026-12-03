@@ -64,7 +64,7 @@ export class ErrorBoundary extends React.Component<
                   sessionStorage.removeItem('gsign_chunk_reload_attempted');
                   window.location.reload();
                 }}
-                className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition-colors"
+                className="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition-colors"
               >
                 Reload Page
               </button>

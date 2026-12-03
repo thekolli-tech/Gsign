@@ -358,7 +358,7 @@ export const InterviewFormsView: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <QrCode size={20} className="text-sky-600 dark:text-sky-400" />
+            <QrCode size={20} className="text-violet-600 dark:text-violet-400" />
             <span>Interview Forms & Candidate Submissions</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -395,7 +395,7 @@ export const InterviewFormsView: React.FC = () => {
           <button
             type="button"
             onClick={openNewForm}
-            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-violet-600 hover:from-violet-700 hover:to-violet-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"
           >
             <Plus size={14} />
             <span>Create Form</span>
@@ -415,7 +415,7 @@ export const InterviewFormsView: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {!loading && forms.length === 0 && (
             <div className="col-span-full glass-panel rounded-2xl p-10 text-center space-y-3">
-              <QrCode size={28} className="mx-auto text-sky-500" />
+              <QrCode size={28} className="mx-auto text-violet-500" />
               <div className="text-sm font-semibold text-slate-800 dark:text-white">
                 No interview forms created yet
               </div>
@@ -425,7 +425,7 @@ export const InterviewFormsView: React.FC = () => {
               <button
                 type="button"
                 onClick={openNewForm}
-                className="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-semibold"
+                className="px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-semibold"
               >
                 Create Your First Form
               </button>
@@ -462,7 +462,7 @@ export const InterviewFormsView: React.FC = () => {
                       setFilterFormId(f.id);
                       setTab('submissions');
                     }}
-                    className="px-2.5 py-1 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-xs font-semibold"
+                    className="px-2.5 py-1 rounded-xl bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 text-xs font-semibold"
                   >
                     {f.submission_count} Responses
                   </button>
@@ -481,7 +481,7 @@ export const InterviewFormsView: React.FC = () => {
                           addToast('Copied', 'Public application link copied.', 'info');
                         }}
                         title="Copy link"
-                        className="p-1 text-slate-500 hover:text-sky-600"
+                        className="p-1 text-slate-500 hover:text-violet-600"
                       >
                         <Copy size={13} />
                       </button>
@@ -490,7 +490,7 @@ export const InterviewFormsView: React.FC = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         title="Open public form"
-                        className="p-1 text-slate-500 hover:text-sky-600"
+                        className="p-1 text-slate-500 hover:text-violet-600"
                       >
                         <ExternalLink size={13} />
                       </a>
@@ -512,7 +512,7 @@ export const InterviewFormsView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openQrModal(f)}
-                    className="px-2.5 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800 flex items-center gap-1 font-medium"
+                    className="px-2.5 py-1.5 rounded-lg bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border border-violet-200/70 dark:border-violet-800 flex items-center gap-1 font-medium"
                   >
                     <QrCode size={12} />
                     <span>QR Code</span>
@@ -666,7 +666,7 @@ export const InterviewFormsView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setFiltersOpen(false)}
-                        className="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-medium cursor-pointer"
+                        className="px-3 py-1 rounded-lg bg-violet-600 text-white text-[11px] font-medium cursor-pointer"
                       >
                         Done
                       </button>
@@ -773,7 +773,7 @@ export const InterviewFormsView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => api.downloadInterviewResume(s.id, s.resume_file_name)}
-                            className="text-sky-600 hover:underline flex items-center gap-1"
+                            className="text-violet-600 hover:underline flex items-center gap-1"
                           >
                             <FileText size={12} />
                             <span className="truncate max-w-[110px]">{s.resume_file_name}</span>
@@ -808,7 +808,7 @@ export const InterviewFormsView: React.FC = () => {
                             setSelectedSub(s);
                             setNotesDraft(s.internal_notes || '');
                           }}
-                          className="text-sky-600 hover:underline font-medium"
+                          className="text-violet-600 hover:underline font-medium"
                         >
                           View
                         </button>
@@ -952,7 +952,7 @@ export const InterviewFormsView: React.FC = () => {
                       },
                     ])
                   }
-                  className="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-xs font-semibold flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 text-xs font-semibold flex items-center gap-1"
                 >
                   <Plus size={12} />
                   <span>Add Field</span>
@@ -1059,7 +1059,7 @@ export const InterviewFormsView: React.FC = () => {
                 type="button"
                 disabled={savingForm}
                 onClick={() => handleSaveForm('published')}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 text-white text-xs font-semibold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-violet-600 text-white text-xs font-semibold flex items-center gap-1.5"
               >
                 <CheckCircle2 size={14} />
                 <span>{editingFormId ? 'Save & Publish' : 'Publish Form & Generate QR'}</span>
@@ -1076,7 +1076,7 @@ export const InterviewFormsView: React.FC = () => {
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="glass-panel-elevated rounded-3xl p-6 max-w-lg w-full max-h-[85vh] overflow-y-auto space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase text-sky-600">Candidate Form Preview</span>
+              <span className="text-xs font-semibold uppercase text-violet-600">Candidate Form Preview</span>
               <button type="button" onClick={() => setPreviewOpen(false)}>
                 <X size={16} />
               </button>
@@ -1116,7 +1116,7 @@ export const InterviewFormsView: React.FC = () => {
             </div>
             <div className="p-5 rounded-2xl bg-white border border-slate-200 space-y-2">
               <div className="text-sm font-bold text-slate-900">{qrForm.company_name}</div>
-              <div className="text-xs font-semibold text-sky-600">{qrForm.title}</div>
+              <div className="text-xs font-semibold text-violet-600">{qrForm.title}</div>
               {qrDataUrl && <img src={qrDataUrl} alt="Interview QR Code" className="mx-auto w-56 h-56" />}
               <div className="text-[10px] text-slate-400 font-mono break-all">{qrForm.public_url}</div>
             </div>
@@ -1171,7 +1171,7 @@ export const InterviewFormsView: React.FC = () => {
             <div className="glass-panel-elevated rounded-3xl p-6 max-w-xl w-full max-h-[88vh] overflow-y-auto space-y-4 text-xs shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <div className="font-mono text-[11px] text-sky-600">{selectedSub.submission_reference}</div>
+                <div className="font-mono text-[11px] text-violet-600">{selectedSub.submission_reference}</div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   {selectedSub.candidate_name}
                 </h3>
@@ -1182,12 +1182,12 @@ export const InterviewFormsView: React.FC = () => {
             </div>
 
             {selectedSub.resume_file_name && (
-              <div className="p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800 flex items-center justify-between">
+              <div className="p-3 rounded-xl bg-violet-50/70 dark:bg-violet-950/30 border border-violet-200/70 dark:border-violet-800 flex items-center justify-between">
                 <span className="font-medium">Resume: {selectedSub.resume_file_name}</span>
                 <button
                   type="button"
                   onClick={() => api.downloadInterviewResume(selectedSub.id, selectedSub.resume_file_name)}
-                  className="px-3 py-1 rounded-lg bg-sky-600 text-white font-semibold"
+                  className="px-3 py-1 rounded-lg bg-violet-600 text-white font-semibold"
                 >
                   Download Resume
                 </button>

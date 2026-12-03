@@ -257,7 +257,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <span className={isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'}>
+                  <span className={isActive ? 'text-violet-600 dark:text-violet-400' : 'text-slate-400 dark:text-slate-500'}>
                     {item.icon}
                   </span>
                   {!collapsed && <span>{item.label}</span>}
@@ -266,8 +266,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                 {!collapsed && item.badge !== undefined && item.badge > 0 && (
                   <span className={`px-1.5 py-0.5 text-[10px] rounded-full font-semibold ${
                     isActive 
-                      ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300' 
-                      : 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                      ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300' 
+                      : 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
                   }`}>
                     {item.badge}
                   </span>
@@ -285,7 +285,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                   className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:bg-white/55 dark:hover:bg-white/5 transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    <Sparkles size={13} className="text-indigo-500 dark:text-indigo-400" />
+                    <Sparkles size={13} className="text-violet-500 dark:text-violet-400" />
                     <span>AI &amp; Smart Tools</span>
                   </span>
                   {aiToolsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -295,7 +295,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                   type="button"
                   title="AI & Smart Tools"
                   onClick={() => setAiToolsOpen((o) => !o)}
-                  className="w-full flex justify-center px-2 py-2 rounded-xl text-indigo-500 hover:bg-white/55 dark:hover:bg-white/5"
+                  className="w-full flex justify-center px-2 py-2 rounded-xl text-violet-500 hover:bg-white/55 dark:hover:bg-white/5"
                 >
                   <Sparkles size={16} />
                 </button>
@@ -321,7 +321,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                         }`}
                       >
                         <div className="flex items-center gap-2.5">
-                          <span className={isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-indigo-500 dark:text-indigo-400'}>
+                          <span className={isActive ? 'text-violet-600 dark:text-violet-400' : 'text-violet-500 dark:text-violet-400'}>
                             {item.icon}
                           </span>
                           {!collapsed && <span>{item.label}</span>}
@@ -377,7 +377,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
               }}
               className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 font-medium cursor-pointer"
             >
-              <ShieldCheck size={13} className="text-indigo-500" />
+              <ShieldCheck size={13} className="text-violet-500" />
               <span>Security: MFA &amp; Passkeys</span>
             </button>
             <button

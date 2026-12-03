@@ -395,10 +395,10 @@ export const NewAgreementModal: React.FC = () => {
         {isPlanQuotaReached && creditsRemaining > 0 && (
           <div
             role="status"
-            className="p-3 rounded-xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-xs flex items-center justify-between gap-2.5 text-sky-800 dark:text-sky-200"
+            className="p-3 rounded-xl bg-violet-50/90 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800 text-xs flex items-center justify-between gap-2.5 text-violet-800 dark:text-violet-200"
           >
             <div className="flex items-center gap-2">
-              <Coins size={15} className="shrink-0 text-sky-600 dark:text-sky-400" />
+              <Coins size={15} className="shrink-0 text-violet-600 dark:text-violet-400" />
               <span>
                 Monthly plan quota reached — 1 purchased document credit will be used ({creditsRemaining} remaining).
               </span>
@@ -422,7 +422,7 @@ export const NewAgreementModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowCreditPackages((prev) => !prev)}
-                  className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-sky-600 to-indigo-600 text-white font-semibold hover:from-sky-700 hover:to-indigo-700 transition-colors shadow-subtle flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-violet-600 text-white font-semibold hover:from-violet-700 hover:to-violet-700 transition-colors shadow-subtle flex items-center gap-1.5"
                 >
                   <Coins size={13} />
                   <span>{showCreditPackages ? 'Hide Packs' : 'Buy Document Credits'}</span>
@@ -725,7 +725,7 @@ export const NewAgreementModal: React.FC = () => {
                       onClick={() => setSigningSequential(true)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border ${
                         signingSequential
-                          ? 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800'
+                          ? 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800'
                           : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
                       }`}
                     >
@@ -736,7 +736,7 @@ export const NewAgreementModal: React.FC = () => {
                       onClick={() => setSigningSequential(false)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border ${
                         !signingSequential
-                          ? 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800'
+                          ? 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800'
                           : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
                       }`}
                     >

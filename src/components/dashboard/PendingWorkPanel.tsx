@@ -91,7 +91,7 @@ export const PendingWorkPanel: React.FC = () => {
     <GlassCard className="p-5 sm:p-6 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-2xl bg-indigo-500/10 border border-indigo-400/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+          <div className="h-9 w-9 rounded-2xl bg-violet-500/10 border border-violet-400/20 text-violet-600 dark:text-violet-400 flex items-center justify-center">
             <Bell size={17} />
           </div>
           <div>
@@ -131,7 +131,7 @@ export const PendingWorkPanel: React.FC = () => {
         </div>
         <div className="rounded-xl glass-surface-subtle p-3">
           <div className="text-[10px] text-slate-500">Pending Agreements</div>
-          <div className="mt-1 text-lg font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">{counts.pending_agreements}</div>
+          <div className="mt-1 text-lg font-bold text-violet-600 dark:text-violet-400 tabular-nums">{counts.pending_agreements}</div>
         </div>
         <div className="rounded-xl glass-surface-subtle p-3">
           <div className="text-[10px] text-slate-500">Awaiting Signatures</div>
@@ -139,7 +139,7 @@ export const PendingWorkPanel: React.FC = () => {
         </div>
         <div className="rounded-xl glass-surface-subtle p-3">
           <div className="text-[10px] text-slate-500">Team Invitations</div>
-          <div className="mt-1 text-lg font-bold text-sky-600 dark:text-sky-400 tabular-nums">{counts.pending_invitations}</div>
+          <div className="mt-1 text-lg font-bold text-violet-600 dark:text-violet-400 tabular-nums">{counts.pending_invitations}</div>
         </div>
         <div className="rounded-xl glass-surface-subtle p-3">
           <div className="text-[10px] text-slate-500">Failed Documents</div>
@@ -194,7 +194,7 @@ export const PendingWorkPanel: React.FC = () => {
               className="py-2.5 px-2 -mx-2 rounded-xl flex items-center justify-between gap-3 hover:bg-white/50 dark:hover:bg-white/[0.03] cursor-pointer transition-colors"
             >
               <div className="flex items-start gap-2.5 min-w-0">
-                <span className="mt-0.5 text-indigo-600 dark:text-indigo-400 shrink-0">
+                <span className="mt-0.5 text-violet-600 dark:text-violet-400 shrink-0">
                   {task.category === 'invitation' ? (
                     <Users size={14} />
                   ) : task.category === 'document' ? (
@@ -210,7 +210,7 @@ export const PendingWorkPanel: React.FC = () => {
                     {task.title}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                    {task.description} · <span className="text-indigo-600 dark:text-indigo-400">{task.next_action}</span>
+                    {task.description} · <span className="text-violet-600 dark:text-violet-400">{task.next_action}</span>
                   </div>
                 </div>
               </div>
@@ -303,7 +303,7 @@ export const PendingWorkPanel: React.FC = () => {
                               : { ...prev, user: { ...(prev.user || prev.effective), [item.key]: val } },
                           );
                         }}
-                        className="accent-indigo-600 h-4 w-4"
+                        className="accent-violet-600 h-4 w-4"
                       />
                     </label>
                   );
@@ -326,7 +326,7 @@ export const PendingWorkPanel: React.FC = () => {
                           },
                         }))
                       }
-                      className="accent-indigo-600 h-4 w-4"
+                      className="accent-violet-600 h-4 w-4"
                     />
                   </label>
                 )}

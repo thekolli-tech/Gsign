@@ -198,8 +198,8 @@ export const DashboardView: React.FC = () => {
                         bar.value === 0
                           ? 'bg-slate-200/75 dark:bg-white/10'
                           : bar.active
-                          ? 'bg-gradient-to-b from-indigo-400 to-indigo-300/85 shadow-sm'
-                          : 'bg-sky-100/85 dark:bg-white/20 border border-sky-200/80 dark:border-white/15'
+                          ? 'bg-gradient-to-b from-violet-400 to-violet-300/85 shadow-sm'
+                          : 'bg-violet-100/85 dark:bg-white/20 border border-violet-200/80 dark:border-white/15'
                       }`}
                       style={{ height: `${heightPct}%`, minHeight: '6px' }}
                     />
@@ -328,7 +328,7 @@ export const DashboardView: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveView('agreements')}
-              className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+              className="text-xs font-medium text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
             >
               View All
             </button>
@@ -379,7 +379,7 @@ export const DashboardView: React.FC = () => {
                           setRecipientModalOpen(true);
                         }}
                         title="Open Signing Portal"
-                        className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 cursor-pointer"
+                        className="p-1.5 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400 hover:bg-violet-500/20 cursor-pointer"
                       >
                         <PenTool size={12} />
                       </button>
@@ -457,7 +457,7 @@ export const DashboardView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveView('subscription')}
-                className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                className="text-[11px] font-medium text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
               >
                 Manage
               </button>
@@ -494,7 +494,7 @@ export const DashboardView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveView('subscription')}
-                className="text-sky-600 dark:text-sky-400 hover:underline font-medium"
+                className="text-violet-600 dark:text-violet-400 hover:underline font-medium"
               >
                 Buy Credits
               </button>

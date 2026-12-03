@@ -828,7 +828,7 @@ export const AgreementDetailView: React.FC = () => {
                                 <span className="font-medium truncate">
                                   #{rec.signing_order ?? rIdx + 1} · {rec.name}
                                 </span>
-                                <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800">
+                                <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300 border border-violet-200/70 dark:border-violet-800">
                                   {roleLabel}
                                 </span>
                               </div>
@@ -846,7 +846,7 @@ export const AgreementDetailView: React.FC = () => {
                                         addToast('Resend Failed', err?.message || 'Unable to resend invitation.', 'error');
                                       }
                                     }}
-                                    className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+                                    className="text-[10px] font-medium text-violet-600 dark:text-violet-400 hover:underline"
                                   >
                                     Resend
                                   </button>
