@@ -44,14 +44,9 @@ export const LandingHowItWorks: React.FC = () => {
             return (
               <React.Fragment key={step.num}>
                 <div className="flex flex-1 flex-col items-center text-center">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-700 text-xs font-bold text-white shadow-sm">
-                      {step.num}
-                    </span>
-                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-200 bg-white text-violet-700 shadow-xs">
-                      <Icon size={20} />
-                    </span>
-                  </div>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-200 bg-white text-violet-700 shadow-xs">
+                    <Icon size={20} />
+                  </span>
                   <p className="mt-3 max-w-[160px] text-sm font-semibold text-slate-800">
                     {step.title}
                   </p>
@@ -73,9 +68,6 @@ export const LandingHowItWorks: React.FC = () => {
                 key={step.num}
                 className="flex items-center gap-3.5 rounded-2xl border border-violet-100 bg-white p-4 shadow-xs"
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-700 text-xs font-bold text-white">
-                  {step.num}
-                </span>
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
                   <Icon size={17} />
                 </span>
