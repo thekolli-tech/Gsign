@@ -38,77 +38,93 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
         </div>
       </div>
 
-      {/* Deep Midnight Footer */}
-      <footer className="bg-[#0d081d] text-slate-300">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-6">
-            <div className="lg:col-span-2">
-              <div className="flex items-center gap-2.5">
-                <img src={gsignLogo} alt="GSign" className="h-8 w-8 rounded-lg object-contain" />
+      {/* Cosmic Purple Liquid Glass Footer */}
+      <footer className="relative overflow-hidden border-t border-violet-300/20 bg-gradient-to-b from-[#15082e] via-[#1c0a3d] to-[#0d041d] text-violet-100/80">
+        <div className="pointer-events-none absolute -top-24 left-1/4 h-64 w-64 rounded-full bg-violet-600/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-1/4 h-64 w-64 rounded-full bg-fuchsia-600/15 blur-3xl" />
+
+        <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12">
+            {/* Brand Card */}
+            <div className="lg:col-span-4 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/95 p-1.5 shadow-lg shadow-violet-950/50 ring-1 ring-violet-300/40">
+                  <img src={gsignLogo} alt="GSign" className="h-full w-full object-contain" />
+                </div>
                 <div>
-                  <span className="text-lg font-extrabold text-white">GSign</span>
-                  <span className="block text-[9px] uppercase tracking-widest text-slate-400">
+                  <span className="text-xl font-extrabold tracking-tight text-white">GSign</span>
+                  <span className="block text-[9px] font-semibold uppercase tracking-[0.2em] text-violet-300">
                     by GENEMAX
                   </span>
                 </div>
               </div>
-              <p className="mt-3 max-w-xs text-xs leading-relaxed text-slate-400">
-                Your intelligent platform for agreements and digital signatures.
+              <p className="max-w-xs text-xs leading-relaxed text-violet-200/75">
+                Your intelligent platform for AI-assisted agreements, digital signatures, and secure enterprise document vaults.
               </p>
+              <a
+                href="https://wa.me/918884430619"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full liquid-glass-dark px-3.5 py-1.5 text-[11px] font-semibold text-violet-100 transition-colors hover:bg-white/15"
+              >
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                <span>WhatsApp Support · +91 88844 30619</span>
+              </a>
             </div>
 
-            <div>
-              <h3 className="text-xs font-semibold text-white">Product</h3>
-              <ul className="mt-3 space-y-2 text-xs text-slate-400">
+            {/* Links */}
+            <div className="lg:col-span-2">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-300">Product</h3>
+              <ul className="mt-3.5 space-y-2.5 text-xs text-violet-200/75">
                 <li>
-                  <button type="button" onClick={() => onScrollToSection('features')} className="hover:text-white cursor-pointer">
+                  <button type="button" onClick={() => onScrollToSection('features')} className="transition-colors hover:text-white cursor-pointer">
                     Features
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => onScrollToSection('how-it-works')} className="hover:text-white cursor-pointer">
+                  <button type="button" onClick={() => onScrollToSection('how-it-works')} className="transition-colors hover:text-white cursor-pointer">
                     AI Assistant
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => onNavigate('pricing')} className="hover:text-white cursor-pointer">
+                  <button type="button" onClick={() => onNavigate('pricing')} className="transition-colors hover:text-white cursor-pointer">
                     Pricing
                   </button>
                 </li>
               </ul>
             </div>
 
-            <div>
-              <h3 className="text-xs font-semibold text-white">Solutions</h3>
-              <ul className="mt-3 space-y-2 text-xs text-slate-400">
+            <div className="lg:col-span-2">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-300">Solutions</h3>
+              <ul className="mt-3.5 space-y-2.5 text-xs text-violet-200/75">
                 <li>
-                  <button type="button" onClick={() => onScrollToSection('solutions')} className="hover:text-white cursor-pointer">
+                  <button type="button" onClick={() => onScrollToSection('solutions')} className="transition-colors hover:text-white cursor-pointer">
                     HR &amp; Recruitment
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => onScrollToSection('solutions')} className="hover:text-white cursor-pointer">
+                  <button type="button" onClick={() => onScrollToSection('solutions')} className="transition-colors hover:text-white cursor-pointer">
                     Legal
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => onScrollToSection('solutions')} className="hover:text-white cursor-pointer">
+                  <button type="button" onClick={() => onScrollToSection('solutions')} className="transition-colors hover:text-white cursor-pointer">
                     Businesses
                   </button>
                 </li>
               </ul>
             </div>
 
-            <div>
-              <h3 className="text-xs font-semibold text-white">Support</h3>
-              <ul className="mt-3 space-y-2 text-xs text-slate-400">
+            <div className="lg:col-span-2">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-300">Support</h3>
+              <ul className="mt-3.5 space-y-2.5 text-xs text-violet-200/75">
                 <li>
-                  <button type="button" onClick={() => onNavigate('contact_sales')} className="hover:text-white cursor-pointer">
+                  <button type="button" onClick={() => onNavigate('contact_sales')} className="transition-colors hover:text-white cursor-pointer">
                     Contact Us
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => onNavigate('signin')} className="hover:text-white cursor-pointer">
+                  <button type="button" onClick={() => onNavigate('signin')} className="transition-colors hover:text-white cursor-pointer">
                     Sign In
                   </button>
                 </li>
@@ -117,7 +133,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                     href="https://wa.me/918884430619"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-white"
+                    className="transition-colors hover:text-white"
                   >
                     WhatsApp Support
                   </a>
@@ -125,16 +141,16 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
               </ul>
             </div>
 
-            <div>
-              <h3 className="text-xs font-semibold text-white">Legal</h3>
-              <ul className="mt-3 space-y-2 text-xs text-slate-400">
+            <div className="lg:col-span-2">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-300">Legal</h3>
+              <ul className="mt-3.5 space-y-2.5 text-xs text-violet-200/75">
                 <li>
-                  <button type="button" onClick={() => onNavigate('privacy_policy')} className="hover:text-white cursor-pointer">
+                  <button type="button" onClick={() => onNavigate('privacy_policy')} className="transition-colors hover:text-white cursor-pointer">
                     Privacy Policy
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => onNavigate('terms_conditions')} className="hover:text-white cursor-pointer">
+                  <button type="button" onClick={() => onNavigate('terms_conditions')} className="transition-colors hover:text-white cursor-pointer">
                     Terms &amp; Conditions
                   </button>
                 </li>
@@ -142,7 +158,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             </div>
           </div>
 
-          <div className="mt-10 border-t border-white/10 pt-6 flex flex-col items-center justify-between gap-2 text-[11px] text-slate-400 sm:flex-row">
+          <div className="mt-10 rounded-2xl liquid-glass-dark px-5 py-3.5 flex flex-col items-center justify-between gap-2 text-[11px] text-violet-200/75 sm:flex-row">
             <span>© 2026 GSign. All rights reserved.</span>
             <span>Powered by Genemax IT Solution Pvt. Ltd.</span>
           </div>
