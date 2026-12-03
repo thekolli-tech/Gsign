@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { api } from '../../services/api';
+import securityShieldImg from '../../assets/landing_security_shield.jpg';
 import {
   ANNUAL_DISCOUNT_LABEL,
   PublicSubscriptionPlan,
@@ -49,182 +50,198 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
     };
   }, []);
 
+  const displayedPlans = plans.slice(0, 3);
+
   return (
-    <section id="pricing" className="py-20">
+    <section id="pricing" className="bg-[#faf8ff] py-14 sm:py-18">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto mb-10 max-w-2xl text-center">
-          <span className="inline-flex items-center rounded-full glass-panel px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
-            Pricing
-          </span>
-          <h2 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-            Simple, Transparent Plans
-          </h2>
-          <p className="mt-3 text-base text-slate-600 dark:text-slate-300">
-            Choose a workspace plan that fits your agreement volume and team size.
-          </p>
-
-          {/* Monthly / Annual Billing Toggle */}
-          <div className="mt-6 inline-flex items-center rounded-full glass-panel p-1">
-            <button
-              type="button"
-              onClick={() => setBillingCycle('monthly')}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all cursor-pointer ${
-                billingCycle === 'monthly'
-                  ? 'glass-nav-active text-slate-950 dark:text-white'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-950'
-              }`}
-            >
-              Monthly
-            </button>
-            <button
-              type="button"
-              onClick={() => setBillingCycle('annual')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-all cursor-pointer ${
-                billingCycle === 'annual'
-                  ? 'glass-nav-active text-slate-950 dark:text-white'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-950'
-              }`}
-            >
-              <span>Annual</span>
-              <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-semibold text-white whitespace-nowrap">
-                {ANNUAL_DISCOUNT_LABEL}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {loading && (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {[0, 1, 2, 3].map((slot) => (
-              <div
-                key={slot}
-                className="h-80 animate-pulse rounded-xl border border-slate-200 bg-white p-6"
-              />
-            ))}
-          </div>
-        )}
-
-        {!loading && loadFailed && (
-          <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <h3 className="text-lg font-semibold text-slate-950">
-              Explore GSIGN Workspace Plans
-            </h3>
-            <p className="mt-2 text-sm text-slate-500">
-              View live subscription tiers, agreement quotas, and enterprise options on our pricing page or reach out to our sales team.
-            </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-3">
-              <button
-                type="button"
-                onClick={onViewFullPricing}
-                className="inline-flex h-9 items-center rounded-md bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700"
-              >
-                View Pricing
-              </button>
-              <button
-                type="button"
-                onClick={onContactSales}
-                className="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 hover:bg-slate-50"
-              >
-                Contact Sales
-              </button>
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
+          {/* Left: Security Dark Cosmic Card */}
+          <div className="lg:col-span-5">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#120726] via-[#240b52] to-[#170838] p-6 text-white shadow-xl">
+              <div className="grid items-center gap-4 sm:grid-cols-12">
+                <div className="sm:col-span-5">
+                  <img
+                    src={securityShieldImg}
+                    alt="Encrypted Document Vault Security Shield"
+                    className="mx-auto h-36 w-36 rounded-2xl object-cover shadow-lg shadow-violet-950/60"
+                  />
+                </div>
+                <div className="space-y-3 sm:col-span-7">
+                  <h3 className="text-xl font-extrabold leading-snug">
+                    Your Documents Deserve a Secure Home
+                  </h3>
+                  <ul className="space-y-1.5 text-xs text-violet-100">
+                    {['Encrypted Storage', 'Access Controls', 'Audit Trail & History'].map((item) => (
+                      <li key={item} className="flex items-center gap-2">
+                        <CheckCircle2 size={14} className="shrink-0 text-emerald-400" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={onViewFullPricing}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 cursor-pointer"
+                  >
+                    <span>Learn More</span>
+                    <ArrowRight size={12} />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        )}
 
-        {!loading && !loadFailed && (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {plans.map((plan, index) => {
-              const isEnterprise = isCustomEnterprisePlan(plan);
-              const purchasable = isPlanPurchasable(plan);
-              const highlighted = !isEnterprise && index === 1;
-              const breakdown = getPlanBillingBreakdown(plan, billingCycle);
-              const formattedPrice = formatInrAmount(breakdown.baseAmount);
-              const featureList = Array.isArray(plan.features) ? plan.features.slice(0, 6) : [];
+          {/* Right: Simple Plans for Every Need */}
+          <div className="lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">
+                  SIMPLE PLANS
+                </p>
+                <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-950">
+                  Simple Plans for Every Need
+                </h2>
+              </div>
 
-              return (
-                <div
-                  key={plan.id}
-                  className={`flex flex-col justify-between rounded-2xl p-6 transition-all duration-200 hover:-translate-y-0.5 ${
-                    highlighted
-                      ? 'glass-panel-elevated ring-2 ring-brand-500/35'
-                      : 'glass-panel'
+              <div className="inline-flex items-center rounded-full border border-violet-200 bg-white p-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setBillingCycle('monthly')}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                    billingCycle === 'monthly'
+                      ? 'bg-violet-700 text-white'
+                      : 'text-slate-600 hover:text-slate-950'
                   }`}
                 >
-                  <div>
-                    <div className="mb-3 flex items-center justify-between gap-2">
-                      <h3 className="text-lg font-bold text-slate-950">{plan.name}</h3>
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillingCycle('annual')}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                    billingCycle === 'annual'
+                      ? 'bg-violet-700 text-white'
+                      : 'text-slate-600 hover:text-slate-950'
+                  }`}
+                >
+                  <span>Annual</span>
+                  <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] text-white">
+                    {ANNUAL_DISCOUNT_LABEL}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {loading && (
+              <div className="grid gap-4 sm:grid-cols-3">
+                {[0, 1, 2].map((slot) => (
+                  <div key={slot} className="h-52 animate-pulse rounded-2xl border border-slate-200 bg-white p-5" />
+                ))}
+              </div>
+            )}
+
+            {!loading && loadFailed && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xs">
+                <h3 className="text-base font-bold text-slate-950">Explore GSign Workspace Plans</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  View live subscription tiers, agreement quotas, and enterprise options.
+                </p>
+                <div className="mt-4 flex justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={onViewFullPricing}
+                    className="rounded-full bg-violet-700 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    View Pricing
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onContactSales}
+                    className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 cursor-pointer"
+                  >
+                    Contact Us
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!loading && !loadFailed && (
+              <div className="grid gap-4 sm:grid-cols-3">
+                {displayedPlans.map((plan, index) => {
+                  const isEnterprise = isCustomEnterprisePlan(plan);
+                  const purchasable = isPlanPurchasable(plan);
+                  const highlighted = !isEnterprise && index === 1;
+                  const breakdown = getPlanBillingBreakdown(plan, billingCycle);
+                  const formattedPrice = formatInrAmount(breakdown.baseAmount);
+
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`relative flex flex-col justify-between rounded-2xl bg-white p-5 transition-all ${
+                        highlighted
+                          ? 'border-2 border-violet-600 shadow-lg shadow-violet-200/60'
+                          : 'border border-slate-200 shadow-xs'
+                      }`}
+                    >
                       {highlighted && (
-                        <span className="rounded-full bg-brand-600 px-2.5 py-0.5 text-xs font-medium text-white">
+                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-violet-600 to-purple-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs whitespace-nowrap">
                           Most Popular
                         </span>
                       )}
-                    </div>
-
-                    <div className="mb-5">
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-3xl font-extrabold text-slate-950">
-                          {isEnterprise ? 'Custom' : formattedPrice}
-                        </span>
-                        {!isEnterprise && (
-                          <span className="text-sm text-slate-500">
-                            {billingCycle === 'annual' ? '/year' : '/month'}
+                      <div>
+                        <h3 className="text-base font-bold text-slate-950 text-center">{plan.name}</h3>
+                        <p className="mt-0.5 text-center text-[11px] text-slate-500">
+                          {isEnterprise ? 'For large organisations' : highlighted ? 'For growing businesses' : 'Perfect for personal use'}
+                        </p>
+                        <div className="mt-4 text-center">
+                          <span className="text-2xl font-extrabold text-slate-950">
+                            {isEnterprise ? 'Custom Pricing' : formattedPrice}
                           </span>
+                          {!isEnterprise && (
+                            <span className="text-xs text-slate-500">
+                              {billingCycle === 'annual' ? ' /year' : ' /month'}
+                            </span>
+                          )}
+                          {!isEnterprise && (
+                            <div className="mt-1 text-[10px] text-slate-400">
+                              + 18% GST ({formatInrAmount(breakdown.totalAmount)} total)
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-5">
+                        {isEnterprise ? (
+                          <button
+                            type="button"
+                            onClick={onContactSales}
+                            className="h-9 w-full rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-900 hover:bg-slate-50 cursor-pointer"
+                          >
+                            Contact Us
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!purchasable}
+                            onClick={() => onSelectPlan(plan.id, billingCycle)}
+                            className={`h-9 w-full rounded-full text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer ${
+                              highlighted
+                                ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-sm hover:from-violet-700 hover:to-purple-700'
+                                : 'bg-violet-700 text-white hover:bg-violet-800'
+                            }`}
+                          >
+                            Get Started
+                          </button>
                         )}
                       </div>
-                      {!isEnterprise && (
-                        <div className="mt-2 space-y-1 text-xs text-slate-500">
-                          <div>
-                            Base: {formatInrAmount(plan.monthly_price)}/mo · {formatInrAmount(plan.annual_price)}/yr
-                          </div>
-                          <div>
-                            + 18% GST: {formatInrAmount(breakdown.taxAmount)}
-                          </div>
-                          <div className="font-semibold text-slate-800 dark:text-slate-200">
-                            Total payable: {formatInrAmount(breakdown.totalAmount)}
-                          </div>
-                        </div>
-                      )}
                     </div>
-
-                    <ul className="space-y-2.5 text-sm text-slate-600">
-                      {featureList.map((feat) => (
-                        <li key={feat} className="flex items-start gap-2">
-                          <Check size={15} className="mt-0.5 shrink-0 text-emerald-600" />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="mt-6 pt-2">
-                    {isEnterprise ? (
-                      <button
-                        type="button"
-                        onClick={onContactSales}
-                        className="inline-flex h-9 w-full items-center justify-center rounded-md border border-slate-200 bg-white text-sm font-medium text-slate-900 shadow-sm transition-colors hover:bg-slate-50"
-                      >
-                        Contact Sales
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={!purchasable}
-                        onClick={() => onSelectPlan(plan.id, billingCycle)}
-                        className={`inline-flex h-9 w-full items-center justify-center rounded-md text-sm font-medium transition-colors disabled:opacity-50 ${
-                          highlighted
-                            ? 'bg-brand-600 text-white shadow-sm hover:bg-brand-700'
-                            : 'border border-slate-200 bg-white text-slate-900 shadow-sm hover:bg-slate-50'
-                        }`}
-                      >
-                        Get Started
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                  );
+                })}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </section>
   );

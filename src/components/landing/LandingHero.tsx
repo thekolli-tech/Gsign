@@ -1,276 +1,120 @@
-import React, { useState } from 'react';
-import {
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  FileText,
-  Lock,
-  PenTool,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
+import React from 'react';
+import { ArrowRight, Play, ShieldCheck, Zap, Globe, Lock, Sparkles } from 'lucide-react';
+import heroRobotImg from '../../assets/landing_ai_robot.jpg';
 
 interface LandingHeroProps {
   onRegister: () => void;
   onSignIn: () => void;
+  onExploreFeatures?: () => void;
 }
 
-type PreviewTab = 'workspace' | 'ai' | 'signing';
-
-const PREVIEW_AGREEMENTS = [
-  {
-    title: 'Master Services Agreement',
-    party: 'Genemax Enterprise',
-    status: 'Completed',
-    dotClass: 'bg-emerald-500',
-    pillClass: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
-  },
-  {
-    title: 'Mutual NDA — Partner Onboarding',
-    party: 'Apex Cloud Systems',
-    status: 'Partially signed',
-    dotClass: 'bg-indigo-500',
-    pillClass: 'bg-indigo-500/10 text-indigo-700 border-indigo-500/20',
-  },
-  {
-    title: 'Employment Offer — Senior Engineer',
-    party: 'Anand Kumar',
-    status: 'Awaiting OTP',
-    dotClass: 'bg-amber-500',
-    pillClass: 'bg-amber-500/10 text-amber-700 border-amber-500/20',
-  },
-];
-
-export const LandingHero: React.FC<LandingHeroProps> = ({ onRegister, onSignIn }) => {
-  const [activeTab, setActiveTab] = useState<PreviewTab>('workspace');
-
+export const LandingHero: React.FC<LandingHeroProps> = ({
+  onRegister,
+  onExploreFeatures,
+}) => {
   return (
-    <section className="relative overflow-hidden pt-12 pb-16 sm:pt-16 sm:pb-24">
-      <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          {/* Left Editorial Copy (6 cols) */}
-          <div className="lg:col-span-6 min-w-0 space-y-6">
-            <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-5xl lg:text-[3.35rem] lg:leading-[1.06]">
-              Sign Agreements{' '}
-              <span className="bg-gradient-to-r from-[#5b6ef5] via-[#7c5dfa] to-[#38bdf8] bg-clip-text text-transparent">
-                Faster, Smarter, Verified
-              </span>
-            </h1>
+    <>
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#120726] via-[#260b59] to-[#160835] text-white">
+        {/* Ambient cosmic violet glows */}
+        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-violet-600/30 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-0 h-96 w-96 rounded-full bg-fuchsia-600/25 blur-3xl" />
 
-            <p className="max-w-xl text-base sm:text-lg leading-relaxed text-slate-600 dark:text-slate-300">
-              Draft contracts with GSIGN AI, overlay signatures onto original multi-page PDFs, verify signers with Email OTP or WebAuthn biometrics, and ship tamper-evident completion certificates.
-            </p>
-
-            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
-              <button
-                type="button"
-                onClick={onRegister}
-                className="glass-btn-primary h-12 w-full rounded-full px-7 text-sm sm:w-auto"
-              >
-                <span>Start Your Workspace</span>
-                <ArrowRight size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={onSignIn}
-                className="glass-btn-secondary h-12 w-full rounded-full px-7 text-sm sm:w-auto"
-              >
-                Sign In to Workspace
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <span className="inline-flex items-center gap-1.5">
-                <Check size={14} className="text-emerald-600" />
-                Original PDF overlay
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Check size={14} className="text-emerald-600" />
-                5-language Gemini AI
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Check size={14} className="text-emerald-600" />
-                Audit trail &amp; SHA-256 seal
-              </span>
-            </div>
-          </div>
-
-          {/* Right Interactive God-Mode Showcase (6 cols) */}
-          <div className="lg:col-span-6 relative min-w-0">
-            <div className="rounded-[28px] glass-app-shell p-3 sm:p-4">
-              {/* Interactive Tab Switcher */}
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-400/90" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400/90" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/90" />
-                </div>
-
-                <div className="inline-flex items-center gap-1 rounded-full glass-surface-subtle p-1 text-[11px] font-medium">
-                  {(
-                    [
-                      { id: 'workspace', label: 'Workspace' },
-                      { id: 'ai', label: 'GSIGN AI' },
-                      { id: 'signing', label: 'Signing Portal' },
-                    ] as const
-                  ).map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
-                        activeTab === tab.id
-                          ? 'glass-nav-active text-slate-900 dark:text-white'
-                          : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
+        <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            {/* Left Copy */}
+            <div className="text-center lg:col-span-6 lg:text-left">
+              <div className="inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/15 px-3.5 py-1 text-xs font-semibold text-violet-200 backdrop-blur-sm">
+                <Sparkles size={13} className="text-violet-300" />
+                <span>AI Powered Platform</span>
               </div>
 
-              {/* Tab 1: Workspace Overview */}
-              {activeTab === 'workspace' && (
-                <div className="space-y-3 glass-page-enter">
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div className="rounded-2xl glass-panel p-3">
-                      <div className="text-[10px] text-slate-500">Completion Rate</div>
-                      <div className="mt-1 text-lg font-bold text-slate-950 dark:text-white tabular-nums">94%</div>
-                      <div className="mt-2 h-1 w-full rounded-full bg-slate-200/60 overflow-hidden">
-                        <div className="h-full w-4/5 rounded-full bg-gradient-to-r from-[#86e3ec] to-[#a5b4fc]" />
-                      </div>
-                    </div>
-                    <div className="rounded-2xl glass-panel p-3">
-                      <div className="text-[10px] text-slate-500">Signing Fields</div>
-                      <div className="mt-1 text-lg font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">7 Types</div>
-                      <div className="mt-2 h-1 w-full rounded-full bg-slate-200/60 overflow-hidden">
-                        <div className="h-full w-3/4 rounded-full bg-gradient-to-r from-[#a5b4fc] to-[#c4b5fd]" />
-                      </div>
-                    </div>
-                    <div className="rounded-2xl glass-panel p-3">
-                      <div className="text-[10px] text-slate-500">Verification</div>
-                      <div className="mt-1 text-lg font-bold text-emerald-600 dark:text-emerald-400">SHA-256</div>
-                      <div className="mt-2 h-1 w-full rounded-full bg-slate-200/60 overflow-hidden">
-                        <div className="h-full w-full rounded-full bg-gradient-to-r from-[#fde68a] to-[#86efac]" />
-                      </div>
-                    </div>
-                  </div>
+              <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[54px]">
+                Agreements Made{' '}
+                <span className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-purple-200 bg-clip-text text-transparent">
+                  Smarter.
+                </span>
+                <br />
+                Signatures Made{' '}
+                <span className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-purple-200 bg-clip-text text-transparent">
+                  Simpler.
+                </span>
+              </h1>
 
-                  <div className="rounded-2xl glass-panel overflow-hidden">
-                    <div className="flex items-center justify-between border-b border-slate-200/50 dark:border-white/10 px-4 py-2.5 text-[11px] font-semibold text-slate-500">
-                      <span>Live Agreement Pipeline</span>
-                      <span>Status</span>
+              <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-violet-100/85 sm:text-base lg:mx-0">
+                Create, understand, sign and manage your agreements with the power of AI.
+              </p>
+
+              <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
+                <button
+                  type="button"
+                  onClick={onRegister}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-500 to-purple-600 px-6 text-sm font-semibold text-white shadow-lg shadow-violet-600/35 transition-all hover:from-violet-400 hover:to-purple-500 sm:w-auto cursor-pointer"
+                >
+                  <span>Create with GSign AI</span>
+                  <ArrowRight size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onExploreFeatures}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/15 sm:w-auto cursor-pointer"
+                >
+                  <span>Explore Features</span>
+                  <Play size={13} className="fill-current" />
+                </button>
+              </div>
+
+              {/* Trust Badges */}
+              <div className="mt-7 flex items-center justify-center gap-3 lg:justify-start">
+                <div className="flex -space-x-2">
+                  {['PS', 'RM', 'AV', 'AK'].map((initials, i) => (
+                    <div
+                      key={initials}
+                      className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#1f0948] text-[10px] font-bold text-white ${
+                        ['bg-violet-500', 'bg-indigo-500', 'bg-fuchsia-500', 'bg-emerald-500'][i]
+                      }`}
+                    >
+                      {initials}
                     </div>
-                    <div className="divide-y divide-slate-200/40 dark:divide-white/5">
-                      {PREVIEW_AGREEMENTS.map((item) => (
-                        <div key={item.title} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <FileText size={14} className="shrink-0 text-indigo-500" />
-                            <div className="min-w-0">
-                              <div className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
-                                {item.title}
-                              </div>
-                              <div className="truncate text-[10px] text-slate-400">{item.party}</div>
-                            </div>
-                          </div>
-                          <span
-                            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${item.pillClass}`}
-                          >
-                            <span className={`h-1.5 w-1.5 rounded-full ${item.dotClass}`} />
-                            {item.status}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  ))}
                 </div>
-              )}
-
-              {/* Tab 2: GSIGN AI Assistant */}
-              {activeTab === 'ai' && (
-                <div className="rounded-2xl glass-panel p-4 space-y-3 glass-page-enter">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="h-7 w-7 rounded-xl bg-indigo-500/15 text-indigo-600 flex items-center justify-center">
-                        <Sparkles size={14} />
-                      </span>
-                      <div>
-                        <div className="text-xs font-bold text-slate-900 dark:text-white">GSIGN AI Assistant</div>
-                        <div className="text-[10px] text-slate-400">English · తెలుగు · हिन्दी · தமிழ் · ಕನ್ನಡ</div>
-                      </div>
-                    </div>
-                    <span className="glass-ai-pill px-2.5 py-0.5 text-[10px]">Gemini Powered</span>
-                  </div>
-
-                  <div className="rounded-xl glass-surface-subtle p-3 text-xs text-slate-700 dark:text-slate-200 space-y-2">
-                    <div className="font-semibold text-indigo-700 dark:text-indigo-300">
-                      Interactive Offer Letter Form Ready
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 text-[11px]">
-                      <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 px-2.5 py-1.5 border border-white/80">
-                        <span className="text-slate-400 block text-[9px]">Candidate</span>
-                        <span className="font-medium text-slate-800 dark:text-slate-100">Priya Sharma</span>
-                      </div>
-                      <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 px-2.5 py-1.5 border border-white/80">
-                        <span className="text-slate-400 block text-[9px]">Compensation</span>
-                        <span className="font-medium text-slate-800 dark:text-slate-100">₹1,20,000 / mo</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="text-[10px] text-slate-500">Human confirmation required before sending</span>
-                      <span className="px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[10px] font-semibold">
-                        Create Draft →
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Tab 3: Signing Portal */}
-              {activeTab === 'signing' && (
-                <div className="rounded-2xl glass-panel p-4 space-y-3 glass-page-enter">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
-                      <Lock size={13} className="text-emerald-600" />
-                      <span>Verified Signatory Portal</span>
-                    </div>
-                    <span className="rounded-full bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 px-2.5 py-0.5 text-[10px] font-semibold">
-                      Email OTP Verified
-                    </span>
-                  </div>
-
-                  <div className="rounded-xl bg-white/90 dark:bg-slate-900/70 border border-white/90 p-3.5 space-y-2.5">
-                    <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                      Electronic Signature &amp; Consent
-                    </div>
-                    <div className="h-14 rounded-xl border border-dashed border-indigo-300/80 bg-indigo-50/40 dark:bg-indigo-950/20 flex items-center justify-center gap-2 text-xs text-indigo-600 dark:text-indigo-300 italic font-medium">
-                      <PenTool size={14} />
-                      <span>Signed cleanly with drawn or biometric verification</span>
-                    </div>
-                    <div className="flex items-center justify-between text-[10px] text-slate-500">
-                      <span className="inline-flex items-center gap-1">
-                        <ShieldCheck size={12} className="text-emerald-600" />
-                        Certificate &amp; audit trail generated automatically
-                      </span>
-                      <span className="font-semibold text-indigo-600">Complete →</span>
-                    </div>
-                  </div>
-                </div>
-              )}
+                <span className="text-xs font-medium text-violet-200">
+                  Trusted by 50,000+ Users
+                </span>
+              </div>
             </div>
 
-            {/* Floating Trust Pill */}
-            <div className="mt-3 sm:mt-0 sm:absolute sm:-bottom-4 sm:-right-3 inline-flex items-center gap-2.5 rounded-full glass-panel-elevated px-4 py-2">
-              <CheckCircle2 size={18} className="text-emerald-600" />
-              <div className="leading-tight">
-                <div className="text-xs font-bold text-slate-950 dark:text-white">Tamper-Evident PDF</div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400">Audit certificate included</div>
+            {/* Right Illustration */}
+            <div className="lg:col-span-6">
+              <div className="relative mx-auto max-w-xl overflow-hidden rounded-3xl border border-violet-400/25 bg-[#1b083c]/60 shadow-2xl shadow-violet-950/70">
+                <img
+                  src={heroRobotImg}
+                  alt="GSign AI Assistant creating and signing an Employment Agreement"
+                  className="h-auto w-full object-cover"
+                />
               </div>
             </div>
           </div>
         </div>
+      </section>
+
+      {/* White Trust Strip */}
+      <div className="border-b border-slate-200/80 bg-white">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-4 py-4 sm:grid-cols-4 sm:px-6">
+          {[
+            { icon: ShieldCheck, label: 'Bank-Grade Security' },
+            { icon: Zap, label: 'Instant Processing' },
+            { icon: Globe, label: 'Access Anywhere' },
+            { icon: Lock, label: 'Your Data, Your Control' },
+          ].map(({ icon: Icon, label }) => (
+            <div key={label} className="flex items-center justify-center gap-2 text-xs font-semibold text-slate-700 sm:text-sm">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-50 text-violet-700">
+                <Icon size={15} />
+              </span>
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
       </div>
-    </section>
+    </>
   );
 };

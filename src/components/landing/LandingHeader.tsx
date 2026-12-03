@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Menu, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import gsignLogo from '../../assets/gsign_logo.png';
 
 interface LandingHeaderProps {
@@ -23,76 +23,85 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-3 z-50 px-3 sm:px-6 pt-3">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 rounded-full glass-panel-elevated px-4 sm:px-6">
-        {/* Brand */}
+    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <button
           type="button"
           onClick={() => handleSectionClick('top')}
-          className="flex shrink-0 items-center gap-2.5 focus:outline-none"
-          aria-label="GSIGN Home"
+          className="flex shrink-0 items-center gap-2.5 focus:outline-none cursor-pointer"
+          aria-label="GSign Home"
         >
-          <img src={gsignLogo} alt="GSIGN" className="h-8 w-8 rounded-lg object-contain" />
-          <span className="hidden text-lg font-bold tracking-tight text-slate-950 sm:inline">
-            GSIGN
-          </span>
-          <span className="hidden rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 lg:inline-flex">
-            by Genemax IT Solution
-          </span>
+          <img src={gsignLogo} alt="GSign" className="h-9 w-9 rounded-xl object-contain" />
+          <div className="text-left leading-none">
+            <span className="text-xl font-extrabold tracking-tight text-slate-900">
+              <span className="text-violet-700">G</span>Sign
+            </span>
+            <span className="block text-[9px] font-semibold uppercase tracking-widest text-slate-400">
+              by GENEMAX
+            </span>
+          </div>
         </button>
 
-        {/* Desktop Navigation */}
-        <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-6 text-sm font-medium text-slate-600 lg:flex">
           <button
             type="button"
-            onClick={() => handleSectionClick('features')}
-            className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950"
+            onClick={() => handleSectionClick('top')}
+            className="text-violet-700 font-semibold transition-colors hover:text-violet-800 cursor-pointer"
           >
-            Features
+            Home
           </button>
           <button
             type="button"
-            onClick={() => handleSectionClick('how-it-works')}
-            className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950"
+            onClick={() => handleSectionClick('features')}
+            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 cursor-pointer"
           >
-            How It Works
+            <span>AI Assistant</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSectionClick('features')}
+            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 cursor-pointer"
+          >
+            <span>Features</span>
+            <ChevronDown size={13} className="text-slate-400" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSectionClick('solutions')}
+            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 cursor-pointer"
+          >
+            <span>Solutions</span>
+            <ChevronDown size={13} className="text-slate-400" />
           </button>
           <button
             type="button"
             onClick={() => handleSectionClick('pricing')}
-            className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950"
+            className="transition-colors hover:text-slate-950 cursor-pointer"
           >
             Pricing
           </button>
           <button
             type="button"
-            onClick={() => handleSectionClick('compare')}
-            className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950"
+            onClick={() => handleSectionClick('how-it-works')}
+            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 cursor-pointer"
           >
-            Compare
-          </button>
-          <button
-            type="button"
-            onClick={onContactSales}
-            className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950"
-          >
-            Contact Sales
+            <span>Resources</span>
+            <ChevronDown size={13} className="text-slate-400" />
           </button>
         </nav>
 
-        {/* Right Actions */}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2.5">
           <button
             type="button"
             onClick={onSignIn}
-            className="inline-flex h-8 items-center rounded-md px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950"
+            className="hidden sm:inline-flex h-9 items-center rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950 cursor-pointer"
           >
-            Sign In
+            Login
           </button>
           <button
             type="button"
             onClick={onRegister}
-            className="glass-btn-primary h-9 rounded-full px-4 text-xs"
+            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-violet-600 to-purple-600 px-4 text-xs font-semibold text-white shadow-sm shadow-violet-500/30 transition-all hover:from-violet-700 hover:to-purple-700 cursor-pointer"
           >
             <span>Get Started</span>
             <ArrowRight size={13} />
@@ -100,46 +109,29 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 lg:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 lg:hidden cursor-pointer"
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
           >
-            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile / Tablet Drawer */}
       {mobileMenuOpen && (
-        <div className="mx-auto mt-2 max-w-6xl rounded-3xl glass-panel-elevated px-4 py-3 lg:hidden">
+        <div className="border-t border-slate-100 bg-white px-4 py-4 shadow-lg lg:hidden">
           <nav aria-label="Mobile" className="grid grid-cols-1 gap-1 text-sm font-medium text-slate-700">
-            <button
-              type="button"
-              onClick={() => handleSectionClick('features')}
-              className="rounded-md px-3 py-2 text-left hover:bg-slate-50"
-            >
+            <button type="button" onClick={() => handleSectionClick('features')} className="rounded-lg px-3 py-2 text-left hover:bg-violet-50">
               Features
             </button>
-            <button
-              type="button"
-              onClick={() => handleSectionClick('how-it-works')}
-              className="rounded-md px-3 py-2 text-left hover:bg-slate-50"
-            >
+            <button type="button" onClick={() => handleSectionClick('how-it-works')} className="rounded-lg px-3 py-2 text-left hover:bg-violet-50">
               How It Works
             </button>
-            <button
-              type="button"
-              onClick={() => handleSectionClick('pricing')}
-              className="rounded-md px-3 py-2 text-left hover:bg-slate-50"
-            >
-              Pricing
+            <button type="button" onClick={() => handleSectionClick('solutions')} className="rounded-lg px-3 py-2 text-left hover:bg-violet-50">
+              Solutions
             </button>
-            <button
-              type="button"
-              onClick={() => handleSectionClick('compare')}
-              className="rounded-md px-3 py-2 text-left hover:bg-slate-50"
-            >
-              Compare
+            <button type="button" onClick={() => handleSectionClick('pricing')} className="rounded-lg px-3 py-2 text-left hover:bg-violet-50">
+              Pricing
             </button>
             <button
               type="button"
@@ -147,10 +139,32 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                 setMobileMenuOpen(false);
                 onContactSales();
               }}
-              className="rounded-md px-3 py-2 text-left hover:bg-slate-50"
+              className="rounded-lg px-3 py-2 text-left hover:bg-violet-50"
             >
               Contact Sales
             </button>
+            <div className="mt-2 grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onSignIn();
+                }}
+                className="h-10 rounded-full border border-slate-200 text-xs font-semibold text-slate-700"
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onRegister();
+                }}
+                className="h-10 rounded-full bg-gradient-to-r from-violet-600 to-purple-600 text-xs font-semibold text-white"
+              >
+                Get Started
+              </button>
+            </div>
           </nav>
         </div>
       )}

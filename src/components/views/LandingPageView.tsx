@@ -29,7 +29,7 @@ export const LandingPageView: React.FC = () => {
   };
 
   return (
-    <div id="top" className="min-h-screen flex flex-col glass-canvas text-slate-950 dark:text-slate-100 antialiased">
+    <div id="top" className="min-h-screen flex flex-col bg-white text-slate-950 antialiased">
       <LandingHeader
         onScrollToSection={scrollToSection}
         onSignIn={() => setActiveView('signin')}
@@ -41,15 +41,16 @@ export const LandingPageView: React.FC = () => {
         <LandingHero
           onRegister={goToRegister}
           onSignIn={() => setActiveView('signin')}
+          onExploreFeatures={() => scrollToSection('features')}
         />
         <LandingFeatures />
         <LandingHowItWorks />
+        <LandingComparison />
         <LandingPricing
           onSelectPlan={handleSelectPlan}
           onContactSales={() => setActiveView('contact_sales')}
           onViewFullPricing={() => setActiveView('pricing')}
         />
-        <LandingComparison />
       </main>
 
       <LandingFooter

@@ -1,91 +1,87 @@
 import React from 'react';
+import { PenTool, Fingerprint, ShieldCheck, Users, Scale, Building2, GraduationCap, Landmark } from 'lucide-react';
 
-const COMPARISON_ROWS = [
+const SIGNING_METHODS = [
   {
-    capability: 'Agreement Preparation',
-    gsign: 'Reusable templates + original PDF upload',
-    manual: 'Manual formatting & email attachments',
-    legacy: 'Templates often gated behind higher tiers',
+    icon: PenTool,
+    title: 'Electronic Signature',
+    subtitle: 'Draw, type or upload',
+    tone: 'bg-violet-50 text-violet-700',
   },
   {
-    capability: 'Signing & Biometric Methods',
-    gsign: 'Drawn + Email OTP + Digital Thumb + WebAuthn Passkey',
-    manual: 'Wet ink only',
-    legacy: 'Biometric / advanced verification often requires add-ons',
+    icon: Fingerprint,
+    title: 'Aadhaar eSign',
+    subtitle: 'OTP based signing',
+    tone: 'bg-amber-50 text-amber-600',
   },
   {
-    capability: 'Field Placement',
-    gsign: '7 structured field types per recipient',
-    manual: 'Unstructured print & scan markups',
-    legacy: 'Supported, often with per-seat restrictions',
+    icon: ShieldCheck,
+    title: 'Digital Signature (DSC)',
+    subtitle: 'Certificate-based',
+    tone: 'bg-indigo-50 text-indigo-700',
   },
-  {
-    capability: 'Original PDF Fidelity',
-    gsign: 'Direct coordinate overlay preserving layout',
-    manual: 'Quality loss from repeated scanning',
-    legacy: 'Varies; some tools re-render or flatten PDFs',
-  },
-  {
-    capability: 'Signing Order & Isolation',
-    gsign: 'Sequential order + strict per-recipient field locking',
-    manual: 'Manual follow-ups and version conflicts',
-    legacy: 'Routing rules frequently locked to business plans',
-  },
-  {
-    capability: 'Progress & History',
-    gsign: 'Live Draft, Sent, Partial & Completed states + audit log',
-    manual: 'Lost in inbox threads',
-    legacy: 'Detailed audit trails often gated by tier',
-  },
-  {
-    capability: 'Completion & Branding',
-    gsign: 'Completion certificate, SHA-256 integrity & custom branding',
-    manual: 'No tamper-evident activity record',
-    legacy: 'Custom branding typically requires enterprise plans',
-  },
+];
+
+const SOLUTIONS = [
+  { icon: Users, label: 'HR & Recruitment' },
+  { icon: Scale, label: 'Legal Professionals' },
+  { icon: Building2, label: 'Businesses & Startups' },
+  { icon: GraduationCap, label: 'Education' },
+  { icon: Landmark, label: 'Finance' },
 ];
 
 export const LandingComparison: React.FC = () => {
   return (
-    <section id="compare" className="py-20">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <div className="mx-auto mb-12 max-w-2xl text-center">
-          <span className="inline-flex items-center rounded-full glass-panel px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
-            Comparison
-          </span>
-          <h2 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-            How GSIGN Differs from Paper &amp; Legacy Tools
-          </h2>
-          <p className="mt-3 text-base text-slate-600 dark:text-slate-300">
-            Replace fragmented manual signing and rigid legacy workflows with one structured agreement lifecycle.
-          </p>
-        </div>
+    <section id="solutions" className="bg-white py-14 sm:py-16">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+          {/* Left: Signing Methods */}
+          <div id="compare" className="lg:col-span-6">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700 text-center lg:text-left">
+              SIGNING METHODS
+            </p>
+            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-950 text-center lg:text-left">
+              Choose Your Way to Sign
+            </h2>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-3">
+              {SIGNING_METHODS.map(({ icon: Icon, title, subtitle, tone }) => (
+                <div
+                  key={title}
+                  className="flex items-center gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:flex-col sm:text-center"
+                >
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}>
+                    <Icon size={18} />
+                  </span>
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-950">{title}</h3>
+                    <p className="mt-0.5 text-[11px] text-slate-500">{subtitle}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
 
-        <div className="overflow-hidden rounded-3xl glass-panel-elevated">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/90">
-                  <th className="px-5 py-3.5 font-semibold text-slate-700">Capability</th>
-                  <th className="px-5 py-3.5 font-bold text-brand-600">GSIGN</th>
-                  <th className="px-5 py-3.5 font-medium text-slate-500">Manual / Paper</th>
-                  <th className="px-5 py-3.5 font-medium text-slate-500">Typical Legacy Tools</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {COMPARISON_ROWS.map((row, idx) => (
-                  <tr
-                    key={row.capability}
-                    className={idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}
-                  >
-                    <td className="px-5 py-3.5 font-medium text-slate-900">{row.capability}</td>
-                    <td className="px-5 py-3.5 font-medium text-emerald-600">{row.gsign}</td>
-                    <td className="px-5 py-3.5 text-slate-500">{row.manual}</td>
-                    <td className="px-5 py-3.5 text-slate-500">{row.legacy}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {/* Right: Solutions */}
+          <div className="lg:col-span-6">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700 text-center lg:text-left">
+              SOLUTIONS
+            </p>
+            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-950 text-center lg:text-left">
+              Designed for Every Business
+            </h2>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
+              {SOLUTIONS.map(({ icon: Icon, label }) => (
+                <div
+                  key={label}
+                  className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/90 bg-[#faf8ff] p-3.5 text-center shadow-xs transition-colors hover:border-violet-200"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-violet-700 shadow-xs">
+                    <Icon size={17} />
+                  </span>
+                  <span className="mt-2 text-[11px] font-semibold leading-tight text-slate-800">{label}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

@@ -1,113 +1,101 @@
 import React from 'react';
 import {
-  CheckCircle2,
-  FileCheck2,
-  FileText,
-  History,
-  Layers,
-  LayoutTemplate,
+  Sparkles,
   PenTool,
-  ShieldCheck,
-  Users,
+  ScanText,
+  FolderLock,
+  Mic,
+  MessageCircle,
+  ArrowRight,
+  FileText,
 } from 'lucide-react';
 
-const FEATURE_ITEMS = [
+const FEATURES = [
   {
-    title: 'Agreement Creation & PDF Upload',
-    description:
-      'Prepare new agreements from scratch or upload existing multi-page PDF documents while preserving original formatting.',
-    icon: FileText,
-    badge: 'Core',
+    icon: Sparkles,
+    title: 'AI Agreement Creator',
+    description: 'Generate agreements with simple prompts.',
+    tone: 'bg-violet-50 text-violet-700',
   },
   {
-    title: 'Reusable Document Templates',
-    description:
-      'Build standardized agreement templates with pre-configured fields and recipient roles for faster repeat workflows.',
-    icon: LayoutTemplate,
-  },
-  {
-    title: '7 Signing Field Types',
-    description:
-      'Place Signature, Initials, Full Name, Date, Text Input, Checkbox, and Company Name fields directly on document pages.',
-    icon: Layers,
-  },
-  {
-    title: 'Recipient & Signing Order Control',
-    description:
-      'Assign specific fields to individual recipients and enforce sequential signing order across multiple parties.',
-    icon: Users,
-  },
-  {
-    title: 'Electronic Signature Collection',
-    description:
-      'Capture drawn signatures and recipient field responses cleanly inside the dedicated recipient signing portal.',
     icon: PenTool,
+    title: 'E-Signature',
+    description: 'Sign documents electronically.',
+    tone: 'bg-indigo-50 text-indigo-700',
   },
   {
-    title: 'Biometric & Verified Signing',
-    description:
-      'Support drawn signatures, email OTP verification, digital thumb impressions, and WebAuthn device biometric/passkey checks.',
-    icon: ShieldCheck,
-    badge: 'Biometric',
+    icon: ScanText,
+    title: 'Smart Document Scan',
+    description: 'Upload and extract information.',
+    tone: 'bg-purple-50 text-purple-700',
   },
   {
-    title: 'Real-Time Agreement Tracking',
-    description:
-      'Monitor every agreement across Draft, Sent, Partially signed, and Completed states from your workspace.',
-    icon: CheckCircle2,
+    icon: FolderLock,
+    title: 'Document Vault',
+    description: 'Store and manage important files.',
+    tone: 'bg-violet-50 text-violet-700',
   },
   {
-    title: 'Document History & Audit Trail',
-    description:
-      'Maintain timestamped signing records, verification metadata, and downloadable completion certificates.',
-    icon: History,
+    icon: Mic,
+    title: 'AI Voice Assistant',
+    description: 'Speak and get results.',
+    tone: 'bg-fuchsia-50 text-fuchsia-700',
   },
   {
-    title: 'Final Signed PDFs & Branding',
-    description:
-      'Download completed signed PDFs with overlaid signatures, integrity hashes, team roles, and custom workspace branding.',
-    icon: FileCheck2,
+    icon: MessageCircle,
+    title: 'WhatsApp Integration',
+    description: 'Share and track easily.',
+    tone: 'bg-emerald-50 text-emerald-600',
   },
 ];
 
 export const LandingFeatures: React.FC = () => {
   return (
-    <section id="features" className="py-20">
+    <section id="features" className="bg-[#faf8ff] py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto mb-12 max-w-2xl text-center">
-          <span className="inline-flex items-center rounded-full glass-panel px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
-            Capabilities
-          </span>
-          <h2 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-            Everything You Need to Manage &amp; Sign Agreements
-          </h2>
-          <p className="mt-3 text-base text-slate-600 dark:text-slate-300">
-            Built for teams that need structured templates, accurate field placement, verified signing, and reliable audit records.
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">
+            POWERFUL FEATURES
           </p>
+          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+            Everything You Need in One Platform
+          </h2>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURE_ITEMS.map((feature) => {
-            const Icon = feature.icon;
+        {/* Mobile quick 3-pill summary matching reference */}
+        <div className="mt-8 grid grid-cols-3 gap-2.5 sm:hidden">
+          {[
+            { icon: FileText, label: 'Create Agreements' },
+            { icon: PenTool, label: 'Sign Documents' },
+            { icon: FolderLock, label: 'Manage Files' },
+          ].map(({ icon: Icon, label }) => (
+            <div key={label} className="rounded-2xl border border-violet-100 bg-white p-3 text-center shadow-xs">
+              <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
+                <Icon size={17} />
+              </span>
+              <div className="mt-2 text-[11px] font-semibold leading-tight text-slate-800">{label}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((item) => {
+            const Icon = item.icon;
             return (
               <div
-                key={feature.title}
-                className="rounded-3xl glass-panel p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-glass-lg"
+                key={item.title}
+                className="group flex items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all hover:border-violet-200 hover:shadow-md"
               >
-                <div className="mb-4 flex items-center justify-between gap-2">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/15 to-sky-400/15 border border-indigo-400/20 text-indigo-600 dark:text-indigo-400">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${item.tone}`}>
                     <Icon size={20} />
                   </div>
-                  {feature.badge && (
-                    <span className="glass-ai-pill px-2.5 py-0.5 text-[10px]">
-                      {feature.badge}
-                    </span>
-                  )}
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-slate-950">{item.title}</h3>
+                    <p className="mt-0.5 text-xs text-slate-500">{item.description}</p>
+                  </div>
                 </div>
-                <h3 className="text-base font-semibold text-slate-950">{feature.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                  {feature.description}
-                </p>
+                <ArrowRight size={15} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-violet-700" />
               </div>
             );
           })}
