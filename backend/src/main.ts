@@ -109,14 +109,28 @@ export async function createNestServer(): Promise<any> {
     });
   }
 
-  await app.init();
+  try {
+    await app.init();
+  } catch (err) {
+    console.error('[createNestServer] app.init() failed:', err);
+    throw err;
+  }
   cachedServer = app.getHttpAdapter().getInstance();
   return cachedServer;
 }
 
 export default async function handler(req: any, res: any) {
-  const expressApp = await createNestServer();
-  return expressApp(req, res);
+  try {
+    const expressApp = await createNestServer();
+    return expressApp(req, res);
+  } catch (err: any) {
+    console.error('[VercelHandler] Fatal error:', err?.stack || err);
+    if (!res.headersSent) {
+      res.statusCode = 500;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ statusCode: 500, message: 'Backend initialization failed', error: err?.message || 'Unknown error' }));
+    }
+  }
 }
 
 // CJS compatibility for Vercel functions
