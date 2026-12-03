@@ -66,6 +66,26 @@ export class VaultController {
     );
   }
 
+  @Post('documents/presign')
+  @Permissions('agreement:create')
+  async presignUpload(
+    @CurrentTenant() tenantId: string,
+    @Body() body: { file_name?: string; mime_type?: string; byte_size?: number; owner_type?: string },
+  ) {
+    return this.vaultService.presignUpload(tenantId, body);
+  }
+
+  @Post('documents/complete')
+  @Permissions('agreement:create')
+  async completePresignedUpload(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Body() body: any,
+    @Req() req: any,
+  ) {
+    return this.vaultService.completePresignedUpload(tenantId, user, body, req.ip);
+  }
+
   @Post('documents')
   @Permissions('agreement:create')
   @UseInterceptors(

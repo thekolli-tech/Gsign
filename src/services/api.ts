@@ -6,6 +6,18 @@
 const API_BASE = '/api/v1';
 
 async function parseJsonSafe(res: Response): Promise<any> {
+  if (
+    res.status === 401 &&
+    typeof window !== 'undefined' &&
+    res.url &&
+    !res.url.includes('/auth/login') &&
+    !res.url.includes('/auth/mfa') &&
+    !res.url.includes('/auth/me') &&
+    !res.url.includes('/auth/register') &&
+    !res.url.includes('/public/')
+  ) {
+    window.dispatchEvent(new CustomEvent('gsign:session-expired'));
+  }
   const text = await res.text();
   if (!text) {
     return {};
@@ -13,6 +25,11 @@ async function parseJsonSafe(res: Response): Promise<any> {
   try {
     return JSON.parse(text);
   } catch {
+    if (res.status === 413) {
+      return {
+        message: 'File is too large for direct upload (max 4 MB). Please upload a smaller file.',
+      };
+    }
     return { message: `Server returned non-JSON response (HTTP ${res.status})` };
   }
 }
@@ -2740,6 +2757,65 @@ export const api = {
   },
 
   async uploadVaultDocument(file: File, meta: Record<string, any>) {
+    const DIRECT_UPLOAD_MAX_BYTES = 4 * 1024 * 1024;
+    if (file.size > DIRECT_UPLOAD_MAX_BYTES) {
+      const presignRes = await fetch(`${API_BASE}/vault/documents/presign`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          file_name: file.name,
+          mime_type: file.type || 'application/octet-stream',
+          byte_size: file.size,
+          owner_type: meta.owner_type,
+        }),
+      });
+      const presign = await parseJsonSafe(presignRes);
+      if (!presignRes.ok) {
+        throw new Error(presign.message || 'Failed to prepare large file upload.');
+      }
+      if (presign.mode !== 'presigned' || !presign.uploadUrl) {
+        throw new Error(
+          'File exceeds the 4 MB direct upload limit. Please upload a file under 4 MB.',
+        );
+      }
+
+      let putRes: Response;
+      try {
+        putRes = await fetch(presign.uploadUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': presign.contentType || file.type || 'application/octet-stream' },
+          body: file,
+        });
+      } catch {
+        throw new Error(
+          'Direct storage upload was blocked (CORS/network). Please upload a file under 4 MB.',
+        );
+      }
+      if (!putRes.ok) {
+        throw new Error(`Storage upload failed (HTTP ${putRes.status}).`);
+      }
+
+      const completeRes = await fetch(`${API_BASE}/vault/documents/complete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          ...meta,
+          storage_key: presign.storageKey,
+          storage_bucket: presign.bucket,
+          file_name: file.name,
+          mime_type: presign.contentType || file.type || 'application/octet-stream',
+          byte_size: file.size,
+        }),
+      });
+      const completed = await parseJsonSafe(completeRes);
+      if (!completeRes.ok) {
+        throw new Error(completed.message || 'Failed to finalize document upload.');
+      }
+      return completed;
+    }
+
     const form = new FormData();
     form.append('file', file);
     Object.entries(meta).forEach(([k, v]) => {

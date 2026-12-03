@@ -57,6 +57,167 @@ export class VaultService {
     );
   }
 
+  private resolveAllowedContentType(fileName: string, declaredMime?: string): string {
+    const ext = (fileName || '').split('.').pop()?.toLowerCase() || '';
+    if (ext === 'pdf' || declaredMime === 'application/pdf') return 'application/pdf';
+    if (ext === 'png' || declaredMime === 'image/png') return 'image/png';
+    if (ext === 'jpg' || ext === 'jpeg' || declaredMime === 'image/jpeg') return 'image/jpeg';
+    if (
+      ext === 'docx' ||
+      declaredMime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ) {
+      return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    }
+    if (ext === 'txt' || declaredMime === 'text/plain') return 'text/plain';
+    throw new BadRequestException(
+      'Unsupported file format. Allowed: valid PDF, PNG, JPEG, DOCX, or UTF-8 TXT.',
+    );
+  }
+
+  async presignUpload(
+    tenantId: string,
+    body: { file_name?: string; mime_type?: string; byte_size?: number; owner_type?: string },
+  ) {
+    const fileName = body.file_name?.trim() || '';
+    if (!fileName) {
+      throw new BadRequestException('file_name is required.');
+    }
+    const byteSize = Number(body.byte_size || 0);
+    if (!Number.isFinite(byteSize) || byteSize <= 0 || byteSize > 15 * 1024 * 1024) {
+      throw new BadRequestException('File must be between 1 byte and 15 MB.');
+    }
+    const contentType = this.resolveAllowedContentType(fileName, body.mime_type);
+    const ownerType = ['employee', 'client', 'agreement', 'company'].includes(body.owner_type || '')
+      ? (body.owner_type as string)
+      : 'company';
+    const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const key = `tenants/${tenantId}/vault/${ownerType}/${Date.now()}_${crypto.randomBytes(4).toString('hex')}_${safeFileName}`;
+    const presigned = await this.storage.createPresignedUploadUrl(key, contentType, 120);
+    if (!presigned) {
+      return { mode: 'multipart' as const };
+    }
+    return {
+      mode: 'presigned' as const,
+      uploadUrl: presigned.uploadUrl,
+      storageKey: key,
+      bucket: presigned.bucket,
+      contentType,
+    };
+  }
+
+  async completePresignedUpload(
+    tenantId: string,
+    user: { id?: string; email?: string; fullName?: string; role?: string },
+    body: {
+      storage_key?: string;
+      storage_bucket?: string;
+      file_name?: string;
+      mime_type?: string;
+      owner_type?: string;
+      employee_id?: string;
+      agreement_id?: string;
+      client_name?: string;
+      client_email?: string;
+      category?: string;
+      folder_name?: string;
+      title?: string;
+      description?: string;
+      expiry_date?: string;
+      is_sensitive?: boolean | string;
+    },
+    ip?: string,
+  ) {
+    const key = body.storage_key?.trim() || '';
+    if (!key || !key.startsWith(`tenants/${tenantId}/vault/`)) {
+      throw new ForbiddenException('Invalid vault storage key for current tenant.');
+    }
+    const bucket = body.storage_bucket?.trim() || '';
+    if (!bucket) {
+      throw new BadRequestException('storage_bucket is required.');
+    }
+    const buffer = await this.storage.getPrivateObjectBuffer('s3', bucket, key);
+    if (buffer.length > 15 * 1024 * 1024) {
+      await this.storage.deletePrivateObject('s3', bucket, key).catch(() => undefined);
+      throw new BadRequestException('File exceeds maximum 15 MB limit.');
+    }
+    let mimeType: string;
+    try {
+      mimeType = this.detectMimeFromMagicBytes(buffer, body.mime_type);
+    } catch (err) {
+      await this.storage.deletePrivateObject('s3', bucket, key).catch(() => undefined);
+      throw err;
+    }
+
+    const category = body.category?.trim() || 'Other supporting documents';
+    const ownerType = ['employee', 'client', 'agreement', 'company'].includes(body.owner_type || '')
+      ? (body.owner_type as string)
+      : body.employee_id
+        ? 'employee'
+        : body.client_name || body.client_email
+          ? 'client'
+          : 'company';
+    const isSensitive =
+      body.is_sensitive === true ||
+      body.is_sensitive === 'true' ||
+      SENSITIVE_CATEGORIES.has(category);
+    const sha256Hash = crypto.createHash('sha256').update(buffer).digest('hex');
+    const safeFileName = (body.file_name || 'document.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
+
+    return this.db.executeWithTenantContext(tenantId, async (client) => {
+      const res = await client.query(
+        `INSERT INTO vault_documents (
+           tenant_id, owner_type, employee_id, agreement_id, client_name, client_email,
+           category, folder_name, title, description, file_name, mime_type, byte_size,
+           sha256_hash, storage_provider, storage_bucket, storage_key, expiry_date,
+           is_sensitive, uploaded_by_user_id, uploaded_by_name
+         ) VALUES (
+           $1::uuid, $2, $3::uuid, $4::uuid, $5, $6,
+           $7, $8, $9, $10, $11, $12, $13::bigint,
+           $14, 's3', $15, $16, $17::date,
+           $18, $19::uuid, $20
+         )
+         RETURNING *`,
+        [
+          tenantId,
+          ownerType,
+          body.employee_id || null,
+          body.agreement_id || null,
+          body.client_name?.trim() || null,
+          body.client_email?.trim().toLowerCase() || null,
+          category,
+          body.folder_name?.trim() || 'General',
+          body.title?.trim() || safeFileName,
+          body.description?.trim() || '',
+          safeFileName,
+          mimeType,
+          buffer.length,
+          sha256Hash,
+          bucket,
+          key,
+          body.expiry_date || null,
+          isSensitive,
+          user?.id || null,
+          user?.fullName || user?.email || 'Workspace User',
+        ],
+      );
+      const doc = res.rows[0];
+      await client.query(
+        `INSERT INTO audit_logs (actor_id, actor_email, actor_role, action, target_type, target_id, tenant_id, metadata, ip_address)
+         VALUES ($1::uuid, $2, $3, 'VAULT_DOCUMENT_UPLOADED', 'vault_document', $4, $5::uuid, $6::jsonb, $7)`,
+        [
+          user?.id || null,
+          user?.email || 'unknown',
+          user?.role || 'Member',
+          doc.id,
+          tenantId,
+          JSON.stringify({ category, owner_type: ownerType, file_name: safeFileName, sha256_hash: sha256Hash, presigned: true }),
+          ip || null,
+        ],
+      );
+      return doc;
+    });
+  }
+
   async uploadDocument(
     tenantId: string,
     user: { id?: string; email?: string; fullName?: string; role?: string },

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FolderLock,
   Upload,
@@ -45,6 +45,7 @@ export const DocumentVaultView: React.FC = () => {
     expiry_date: '',
   });
   const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -76,11 +77,26 @@ export const DocumentVaultView: React.FC = () => {
       addToast('Missing File', 'Select a file to upload.', 'warning');
       return;
     }
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    const allowedExts = new Set(['pdf', 'png', 'jpg', 'jpeg', 'docx', 'txt']);
+    if (!allowedExts.has(ext)) {
+      addToast(
+        'Unsupported File Type',
+        'Allowed formats: PDF, PNG, JPEG, DOCX, and TXT.',
+        'error',
+      );
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      addToast('File Too Large', 'Maximum allowed file size is 15 MB.', 'error');
+      return;
+    }
     setUploading(true);
     try {
       await api.uploadVaultDocument(file, uploadMeta);
       addToast('Uploaded', `${file.name} stored securely in private vault.`, 'success');
       setFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setUploadMeta({ ...uploadMeta, title: '', description: '', expiry_date: '' });
       await load();
     } catch (err: any) {
@@ -152,11 +168,20 @@ export const DocumentVaultView: React.FC = () => {
           <input type="date" title="Expiry Date" value={uploadMeta.expiry_date} onChange={(e) => setUploadMeta({ ...uploadMeta, expiry_date: e.target.value })} className="px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900" />
           <input placeholder="Document Title" value={uploadMeta.title} onChange={(e) => setUploadMeta({ ...uploadMeta, title: e.target.value })} className="px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900" />
           <input placeholder="Folder (e.g. KYC, 2026)" value={uploadMeta.folder_name} onChange={(e) => setUploadMeta({ ...uploadMeta, folder_name: e.target.value })} className="px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900" />
-          <input type="file" onChange={(e) => setFile(e.target.files?.[0] || null)} className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900" />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,.docx,.txt,application/pdf,image/png,image/jpeg,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+            onChange={(e) => setFile(e.target.files?.[0] || null)}
+            className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+          />
           <button type="submit" disabled={uploading} className="glass-btn-primary px-4 py-2 rounded-lg font-semibold cursor-pointer">
             {uploading ? 'Uploading…' : 'Upload Privately'}
           </button>
         </div>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          Supported formats: PDF, PNG, JPEG, DOCX, TXT (max 15 MB).
+        </p>
       </form>
 
       <div className="glass-panel rounded-2xl p-4 flex flex-wrap gap-3 items-center text-xs">

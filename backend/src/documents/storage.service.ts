@@ -260,4 +260,23 @@ export class StorageService implements OnModuleInit {
     });
     return getSignedUrl(this.s3Client, command, { expiresIn: expiresInSeconds });
   }
+
+  async createPresignedUploadUrl(
+    key: string,
+    contentType: string,
+    expiresInSeconds = 120,
+  ): Promise<{ uploadUrl: string; bucket: string } | null> {
+    if (!this.s3Client || !this.s3Bucket) {
+      return null;
+    }
+    const command = new PutObjectCommand({
+      Bucket: this.s3Bucket,
+      Key: key,
+      ContentType: contentType,
+    });
+    const uploadUrl = await getSignedUrl(this.s3Client, command, {
+      expiresIn: expiresInSeconds,
+    });
+    return { uploadUrl, bucket: this.s3Bucket };
+  }
 }

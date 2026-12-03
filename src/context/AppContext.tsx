@@ -537,6 +537,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [clearWorkspaceState, loadLiveWorkspaceData, replaceActiveView, setActiveView]);
 
+  const sessionExpiryHandledRef = useRef(false);
+  useEffect(() => {
+    if (currentUser) {
+      sessionExpiryHandledRef.current = false;
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
+    const onSessionExpired = () => {
+      if (!isAuthenticatedRef.current || sessionExpiryHandledRef.current) return;
+      sessionExpiryHandledRef.current = true;
+      sessionStorage.removeItem('gsign_active_view');
+      clearWorkspaceState();
+      replaceActiveView('signin');
+      addToast(
+        'Session Expired',
+        'Your session expired or was revoked. Please sign in again.',
+        'warning',
+      );
+    };
+    window.addEventListener('gsign:session-expired', onSessionExpired);
+    return () => window.removeEventListener('gsign:session-expired', onSessionExpired);
+  }, [clearWorkspaceState, replaceActiveView]);
+
   const toggleTheme = () => {
     setTheme(prev => {
       const next = prev === 'dark' ? 'light' : 'dark';
