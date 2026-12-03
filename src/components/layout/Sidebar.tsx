@@ -28,7 +28,6 @@ import {
   Webhook,
   QrCode,
   Calendar,
-  UserCheck,
   FileCheck2,
   FileEdit,
   Settings,
@@ -111,19 +110,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
       ],
     },
     {
-      id: 'recruitment_group',
-      label: 'Recruitment',
-      icon: <UserCheck size={17} />,
+      id: 'human_resources_group',
+      label: 'Human Resources',
+      icon: <Users size={17} />,
       items: [
         { id: 'interview_forms', label: 'Interview Forms', icon: <QrCode size={15} />, onClick: () => setActiveView('interview_forms') },
         { id: 'interview_appointments', label: 'Interview Appointments', icon: <Calendar size={15} />, onClick: () => setActiveView('interview_appointments') },
-      ],
-    },
-    {
-      id: 'people_hr_group',
-      label: 'People & HR',
-      icon: <Users size={17} />,
-      items: [
         { id: 'employees', label: 'Employees', icon: <Briefcase size={15} />, onClick: () => setActiveView('employees') },
         { id: 'onboarding', label: 'Employee Onboarding', icon: <Rocket size={15} />, onClick: () => setActiveView('onboarding') },
         { id: 'vault', label: 'Document Vault', icon: <FolderLock size={15} />, onClick: () => setActiveView('vault') },
