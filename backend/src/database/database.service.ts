@@ -44,6 +44,17 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     if (process.env.AUTO_MIGRATE_ON_BOOT === 'false') return;
     if (!this.configService.get<string>('DATABASE_URL')) return;
 
+    // Fast single-query check so serverless cold starts don't do 22+ sequential roundtrips
+    try {
+      const existingRes = await client.query(`SELECT version FROM schema_migrations`);
+      const applied = new Set(existingRes.rows.map((r: any) => r.version));
+      if (EMBEDDED_MIGRATIONS.every((m) => applied.has(m.version))) {
+        return;
+      }
+    } catch {
+      // schema_migrations may not exist yet; fall through to locked initialization
+    }
+
     const lockId = 94827163;
     await client.query('SELECT pg_advisory_lock($1)', [lockId]);
     try {
@@ -53,12 +64,11 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
           applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
       `);
+      const appliedRes = await client.query(`SELECT version FROM schema_migrations`);
+      const appliedSet = new Set(appliedRes.rows.map((r: any) => r.version));
+
       for (const migration of EMBEDDED_MIGRATIONS) {
-        const appliedRes = await client.query(
-          `SELECT 1 FROM schema_migrations WHERE version = $1 LIMIT 1`,
-          [migration.version],
-        );
-        if (appliedRes.rows.length > 0) continue;
+        if (appliedSet.has(migration.version)) continue;
 
         this.logger.log(`Applying pending migration: ${migration.version}`);
         await client.query('BEGIN');
