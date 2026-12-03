@@ -16,6 +16,7 @@ import { LandingPageView } from './components/views/LandingPageView';
 const AgreementsView = React.lazy(() => import('./components/views/AgreementsView').then(m => ({ default: m.AgreementsView })));
 const AgreementDetailView = React.lazy(() => import('./components/views/AgreementDetailView').then(m => ({ default: m.AgreementDetailView })));
 const DraftReviewsView = React.lazy(() => import('./components/views/DraftReviewsView').then(m => ({ default: m.DraftReviewsView })));
+const ModificationRequestsView = React.lazy(() => import('./components/views/ModificationRequestsView').then(m => ({ default: m.ModificationRequestsView })));
 const PublicSharedAgreementView = React.lazy(() => import('./components/views/PublicSharedAgreementView').then(m => ({ default: m.PublicSharedAgreementView })));
 const PublicDraftReviewView = React.lazy(() => import('./components/views/PublicDraftReviewView').then(m => ({ default: m.PublicDraftReviewView })));
 const TemplateBuilderView = React.lazy(() => import('./components/views/TemplateBuilderView').then(m => ({ default: m.TemplateBuilderView })));
@@ -25,6 +26,7 @@ const TeamRolesView = React.lazy(() => import('./components/views/TeamRolesView'
 const BrandingDomainView = React.lazy(() => import('./components/views/BrandingDomainView').then(m => ({ default: m.BrandingDomainView })));
 const WebhooksView = React.lazy(() => import('./components/views/WebhooksView').then(m => ({ default: m.WebhooksView })));
 const InterviewFormsView = React.lazy(() => import('./components/views/InterviewFormsView').then(m => ({ default: m.InterviewFormsView })));
+const InterviewAppointmentsView = React.lazy(() => import('./components/views/InterviewAppointmentsView').then(m => ({ default: m.InterviewAppointmentsView })));
 const PublicInterviewFormView = React.lazy(() => import('./components/views/PublicInterviewFormView').then(m => ({ default: m.PublicInterviewFormView })));
 const EmployeesView = React.lazy(() => import('./components/views/EmployeesView').then(m => ({ default: m.EmployeesView })));
 const DocumentVaultView = React.lazy(() => import('./components/views/DocumentVaultView').then(m => ({ default: m.DocumentVaultView })));
@@ -110,12 +112,16 @@ const AppContent: React.FC = () => {
         return <AIAssistantView />;
       case 'interview_forms':
         return <InterviewFormsView />;
+      case 'interview_appointments':
+        return <InterviewAppointmentsView />;
       case 'employees':
         return <EmployeesView />;
       case 'vault':
         return <DocumentVaultView />;
       case 'draft_reviews':
         return <DraftReviewsView />;
+      case 'modification_requests':
+        return <ModificationRequestsView />;
       case 'public_shared_agreement': {
         const token = new URLSearchParams(window.location.search).get('shared_agreement') || '';
         return <PublicSharedAgreementView token={token} />;

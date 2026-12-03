@@ -27,6 +27,12 @@ import {
   PanelLeftOpen,
   Webhook,
   QrCode,
+  Calendar,
+  UserCheck,
+  FileCheck2,
+  FileEdit,
+  Settings,
+  BookOpen,
   LifeBuoy,
   Briefcase,
   FolderLock,
@@ -65,9 +71,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     addToast
   } = useApp();
   const [collapsed, setCollapsed] = React.useState(false);
-  const [aiToolsOpen, setAiToolsOpen] = React.useState(() =>
-    ['ai_assistant', 'ai_trainer', 'scan_to_agreement', 'whatsapp_service', 'demo_agreement', 'academy'].includes(activeView),
-  );
   const [profileMenuOpen, setProfileMenuOpen] = React.useState(false);
   const [securityModalOpen, setSecurityModalOpen] = React.useState(false);
 
@@ -85,34 +88,155 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     onClick?: () => void;
   }
 
-  const tenantNavItems: NavItem[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={17} />, onClick: () => setActiveView('dashboard') },
-    { id: 'agreements', label: 'Agreements', icon: <FileText size={17} />, badge: pendingCount, onClick: () => setActiveView('agreements') },
-    { id: 'draft_reviews', label: 'Draft Reviews', icon: <FileText size={17} />, onClick: () => setActiveView('draft_reviews') },
-    { id: 'templates', label: 'Templates', icon: <Layers size={17} />, onClick: () => setActiveView('templates') },
-    { id: 'documents_receipts', label: 'Documents & Receipts', icon: <Receipt size={17} />, onClick: () => setActiveView('documents_receipts') },
-    { id: 'reports', label: 'Reports', icon: <BarChart3 size={17} />, onClick: () => setActiveView('reports') },
-    { id: 'team_roles', label: 'Team & Roles', icon: <Users size={17} />, onClick: () => setActiveView('team_roles') },
-    { id: 'branding_domain', label: 'Branding & Domain', icon: <Palette size={17} />, onClick: () => setActiveView('branding_domain') },
-    { id: 'webhooks', label: 'Webhooks', icon: <Webhook size={17} />, onClick: () => setActiveView('webhooks') },
-    { id: 'interview_forms', label: 'Interview Forms', icon: <QrCode size={17} />, onClick: () => setActiveView('interview_forms') },
-    { id: 'employees', label: 'Employees', icon: <Briefcase size={17} />, onClick: () => setActiveView('employees') },
-    { id: 'vault', label: 'Document Vault', icon: <FolderLock size={17} />, onClick: () => setActiveView('vault') },
-    { id: 'onboarding', label: 'Onboarding', icon: <Rocket size={17} />, onClick: () => setActiveView('onboarding') },
-    { id: 'operations', label: 'Operations', icon: <Activity size={17} />, onClick: () => setActiveView('operations') },
-    { id: 'notes_queries', label: 'Internal Notes', icon: <MessageSquarePlus size={17} />, onClick: () => setActiveView('notes_queries') },
-    { id: 'support_desk', label: 'Support Desk', icon: <LifeBuoy size={17} />, onClick: () => setActiveView('support_desk') },
-    { id: 'subscription', label: 'Subscription', icon: <CreditCard size={17} />, onClick: () => setActiveView('subscription') },
+  interface NavGroup {
+    id: string;
+    label: string;
+    icon: React.ReactNode;
+    activeMatches?: string[];
+    items: NavItem[];
+  }
+
+  const tenantNavGroups: NavGroup[] = [
+    {
+      id: 'agreements_group',
+      label: 'Agreements',
+      icon: <FileText size={17} />,
+      activeMatches: ['agreement_detail'],
+      items: [
+        { id: 'agreements', label: 'All Agreements', icon: <FileText size={15} />, badge: pendingCount, onClick: () => setActiveView('agreements') },
+        { id: 'templates', label: 'Templates', icon: <Layers size={15} />, onClick: () => setActiveView('templates') },
+        { id: 'draft_reviews', label: 'Draft Reviews', icon: <FileCheck2 size={15} />, onClick: () => setActiveView('draft_reviews') },
+        { id: 'modification_requests', label: 'Client Modification Requests', icon: <FileEdit size={15} />, onClick: () => setActiveView('modification_requests') },
+        { id: 'documents_receipts', label: 'Documents & Receipts', icon: <Receipt size={15} />, onClick: () => setActiveView('documents_receipts') },
+      ],
+    },
+    {
+      id: 'recruitment_group',
+      label: 'Recruitment',
+      icon: <UserCheck size={17} />,
+      items: [
+        { id: 'interview_forms', label: 'Interview Forms', icon: <QrCode size={15} />, onClick: () => setActiveView('interview_forms') },
+        { id: 'interview_appointments', label: 'Interview Appointments', icon: <Calendar size={15} />, onClick: () => setActiveView('interview_appointments') },
+      ],
+    },
+    {
+      id: 'people_hr_group',
+      label: 'People & HR',
+      icon: <Users size={17} />,
+      items: [
+        { id: 'employees', label: 'Employees', icon: <Briefcase size={15} />, onClick: () => setActiveView('employees') },
+        { id: 'onboarding', label: 'Employee Onboarding', icon: <Rocket size={15} />, onClick: () => setActiveView('onboarding') },
+        { id: 'vault', label: 'Document Vault', icon: <FolderLock size={15} />, onClick: () => setActiveView('vault') },
+        { id: 'team_roles', label: 'Team & Roles', icon: <ShieldCheck size={15} />, onClick: () => setActiveView('team_roles') },
+      ],
+    },
+    {
+      id: 'operations_group',
+      label: 'Operations',
+      icon: <Activity size={17} />,
+      items: [
+        { id: 'operations', label: 'Operations Dashboard', icon: <Activity size={15} />, onClick: () => setActiveView('operations') },
+        { id: 'notes_queries', label: 'Internal Notes', icon: <MessageSquarePlus size={15} />, onClick: () => setActiveView('notes_queries') },
+        { id: 'support_desk', label: 'Support Desk', icon: <LifeBuoy size={15} />, onClick: () => setActiveView('support_desk') },
+      ],
+    },
+    {
+      id: 'ai_automation_group',
+      label: 'AI & Automation',
+      icon: <Sparkles size={17} />,
+      items: [
+        { id: 'ai_assistant', label: 'AI Assistant', icon: <Sparkles size={15} />, onClick: () => setActiveView('ai_assistant') },
+        { id: 'ai_trainer', label: 'AI Trainer', icon: <Brain size={15} />, onClick: () => setActiveView('ai_trainer') },
+        { id: 'scan_to_agreement', label: 'Scan to Agreement', icon: <FileScan size={15} />, onClick: () => setActiveView('scan_to_agreement') },
+        { id: 'whatsapp_service', label: 'WhatsApp Service', icon: <MessageSquare size={15} />, onClick: () => setActiveView('whatsapp_service') },
+      ],
+    },
+    {
+      id: 'integrations_group',
+      label: 'Integrations',
+      icon: <Plug size={17} />,
+      items: [
+        { id: 'webhooks', label: 'Webhooks', icon: <Webhook size={15} />, onClick: () => setActiveView('webhooks') },
+      ],
+    },
+    {
+      id: 'analytics_group',
+      label: 'Analytics & Reports',
+      icon: <BarChart3 size={17} />,
+      items: [
+        { id: 'reports', label: 'Reports', icon: <BarChart3 size={15} />, onClick: () => setActiveView('reports') },
+      ],
+    },
+    {
+      id: 'settings_group',
+      label: 'Settings',
+      icon: <Settings size={17} />,
+      items: [
+        { id: 'branding_domain', label: 'Branding & Domain', icon: <Palette size={15} />, onClick: () => setActiveView('branding_domain') },
+        { id: 'subscription', label: 'Subscription & Billing', icon: <CreditCard size={15} />, onClick: () => setActiveView('subscription') },
+      ],
+    },
+    {
+      id: 'resources_group',
+      label: 'Resources',
+      icon: <BookOpen size={17} />,
+      items: [
+        { id: 'academy', label: 'GSIGN Academy', icon: <GraduationCap size={15} />, onClick: () => setActiveView('academy') },
+        { id: 'demo_agreement', label: 'Demo Sandbox', icon: <ShieldAlert size={15} />, onClick: () => setActiveView('demo_agreement') },
+      ],
+    },
   ];
 
-  const aiNavItems: NavItem[] = [
-    { id: 'ai_assistant', label: 'AI Assistant', icon: <Sparkles size={17} />, onClick: () => setActiveView('ai_assistant') },
-    { id: 'ai_trainer', label: 'AI Trainer', icon: <Brain size={17} />, onClick: () => setActiveView('ai_trainer') },
-    { id: 'scan_to_agreement', label: 'Scan to Agreement', icon: <FileScan size={17} />, onClick: () => setActiveView('scan_to_agreement') },
-    { id: 'whatsapp_service', label: 'WhatsApp Service', icon: <MessageSquare size={17} />, onClick: () => setActiveView('whatsapp_service') },
-    { id: 'demo_agreement', label: 'Demo Sandbox', icon: <ShieldAlert size={17} />, onClick: () => setActiveView('demo_agreement') },
-    { id: 'academy', label: 'GSIGN Academy', icon: <GraduationCap size={17} />, onClick: () => setActiveView('academy') },
-  ];
+  const isGroupActive = (group: NavGroup) =>
+    group.items.some((it) => it.id === activeView) ||
+    Boolean(group.activeMatches?.includes(activeView));
+
+  const [openGroups, setOpenGroups] = React.useState<Record<string, boolean>>(() => {
+    let saved: Record<string, boolean> = {};
+    try {
+      const raw = sessionStorage.getItem('gsign_sidebar_groups');
+      if (raw) saved = JSON.parse(raw);
+    } catch {
+      saved = {};
+    }
+    const next: Record<string, boolean> = { ...saved };
+    for (const g of tenantNavGroups) {
+      if (g.items.some((it) => it.id === activeView) || g.activeMatches?.includes(activeView)) {
+        next[g.id] = true;
+      }
+    }
+    return next;
+  });
+
+  React.useEffect(() => {
+    const activeGroup = tenantNavGroups.find(
+      (g) => g.items.some((it) => it.id === activeView) || g.activeMatches?.includes(activeView),
+    );
+    if (activeGroup) {
+      setOpenGroups((prev) => {
+        if (prev[activeGroup.id]) return prev;
+        const updated = { ...prev, [activeGroup.id]: true };
+        try {
+          sessionStorage.setItem('gsign_sidebar_groups', JSON.stringify(updated));
+        } catch {
+          // ignore
+        }
+        return updated;
+      });
+    }
+  }, [activeView]);
+
+  const toggleGroup = (groupId: string) => {
+    setOpenGroups((prev) => {
+      const updated = { ...prev, [groupId]: !prev[groupId] };
+      try {
+        sessionStorage.setItem('gsign_sidebar_groups', JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+      return updated;
+    });
+  };
 
   const superAdminNavItems: NavItem[] = [
     { id: 'superadmin_tenants', label: 'Tenants', icon: <Building2 size={17} />, onClick: () => setActiveView('superadmin_tenants') },
@@ -150,8 +274,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
       onClick: () => setActiveView('support_desk')
     },
   ];
-
-  const items = isSuperAdmin ? superAdminNavItems : tenantNavItems;
 
   const handleLaunchSignatoryDemo = () => {
     const target = agreements.find(a => a.status === 'Awaiting OTP') || agreements[1] || agreements[0];
@@ -239,100 +361,145 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
         )}
 
         {/* Navigation Menu */}
-        <nav className="p-2.5 space-y-0.5 mt-1">
-          {items.map(item => {
-            const isActive = activeView === item.id;
-            return (
+        <nav className="p-2.5 space-y-1 mt-1">
+          {isSuperAdmin ? (
+            superAdminNavItems.map(item => {
+              const isActive = activeView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  id={item.id}
+                  title={collapsed ? item.label : undefined}
+                  onClick={() => {
+                    item.onClick?.();
+                    onClose?.();
+                  }}
+                  className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3.5'} py-2 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                    isActive
+                      ? 'glass-nav-active'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/55 dark:hover:bg-white/5'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className={isActive ? 'text-violet-600 dark:text-violet-400' : 'text-slate-400 dark:text-slate-500'}>
+                      {item.icon}
+                    </span>
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </div>
+                </button>
+              );
+            })
+          ) : (
+            <>
+              {/* Standalone Dashboard Item (No Dropdown) */}
               <button
-                key={item.id}
-                id={item.id}
-                title={collapsed ? item.label : undefined}
+                type="button"
+                id="dashboard"
+                title={collapsed ? 'Dashboard' : undefined}
                 onClick={() => {
-                  item.onClick?.();
+                  setActiveView('dashboard');
                   onClose?.();
                 }}
-                className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3.5'} py-2 rounded-xl text-xs font-medium transition-all cursor-pointer ${
-                  isActive
+                className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3.5'} py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  activeView === 'dashboard'
                     ? 'glass-nav-active'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/55 dark:hover:bg-white/5'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/55 dark:hover:bg-white/5'
                 }`}
               >
-                <div className="flex items-center gap-2.5">
-                  <span className={isActive ? 'text-violet-600 dark:text-violet-400' : 'text-slate-400 dark:text-slate-500'}>
-                    {item.icon}
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className={activeView === 'dashboard' ? 'text-violet-600 dark:text-violet-400' : 'text-slate-400 dark:text-slate-500'}>
+                    <LayoutDashboard size={17} />
                   </span>
-                  {!collapsed && <span>{item.label}</span>}
+                  {!collapsed && <span className="truncate">Dashboard</span>}
                 </div>
-
-                {!collapsed && item.badge !== undefined && item.badge > 0 && (
-                  <span className={`px-1.5 py-0.5 text-[10px] rounded-full font-semibold ${
-                    isActive 
-                      ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300' 
-                      : 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
-                  }`}>
-                    {item.badge}
-                  </span>
-                )}
               </button>
-            );
-          })}
 
-          {!isSuperAdmin && (
-            <div className="pt-2">
-              {!collapsed ? (
-                <button
-                  type="button"
-                  onClick={() => setAiToolsOpen((o) => !o)}
-                  className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:bg-white/55 dark:hover:bg-white/5 transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <Sparkles size={13} className="text-violet-500 dark:text-violet-400" />
-                    <span>AI &amp; Smart Tools</span>
-                  </span>
-                  {aiToolsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  title="AI & Smart Tools"
-                  onClick={() => setAiToolsOpen((o) => !o)}
-                  className="w-full flex justify-center px-2 py-2 rounded-xl text-violet-500 hover:bg-white/55 dark:hover:bg-white/5"
-                >
-                  <Sparkles size={16} />
-                </button>
-              )}
-
-              {aiToolsOpen && (
-                <div className="mt-0.5 space-y-0.5">
-                  {aiNavItems.map(item => {
-                    const isActive = activeView === item.id;
-                    return (
+              {/* Department-Based Expandable Categories */}
+              {tenantNavGroups.map((group) => {
+                const groupOpen = Boolean(openGroups[group.id]);
+                const groupActive = isGroupActive(group);
+                return (
+                  <div key={group.id} className="pt-0.5">
+                    {!collapsed ? (
                       <button
-                        key={item.id}
-                        id={item.id}
-                        title={collapsed ? item.label : undefined}
-                        onClick={() => {
-                          item.onClick?.();
-                          onClose?.();
-                        }}
-                        className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3.5'} py-2 rounded-xl text-xs font-medium transition-all cursor-pointer ${
-                          isActive
-                            ? 'glass-nav-active'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/55 dark:hover:bg-white/5'
+                        type="button"
+                        aria-expanded={groupOpen}
+                        onClick={() => toggleGroup(group.id)}
+                        className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                          groupActive
+                            ? 'text-violet-700 dark:text-violet-300 bg-violet-500/8'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/55 dark:hover:bg-white/5'
                         }`}
                       >
-                        <div className="flex items-center gap-2.5">
-                          <span className={isActive ? 'text-violet-600 dark:text-violet-400' : 'text-violet-500 dark:text-violet-400'}>
-                            {item.icon}
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <span className={groupActive ? 'text-violet-600 dark:text-violet-400' : 'text-slate-400 dark:text-slate-500'}>
+                            {group.icon}
                           </span>
-                          {!collapsed && <span>{item.label}</span>}
-                        </div>
+                          <span className="truncate">{group.label}</span>
+                        </span>
+                        {groupOpen ? (
+                          <ChevronDown size={14} className="shrink-0 text-slate-400" />
+                        ) : (
+                          <ChevronRight size={14} className="shrink-0 text-slate-400" />
+                        )}
                       </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+                    ) : (
+                      <button
+                        type="button"
+                        title={group.label}
+                        aria-expanded={groupOpen}
+                        onClick={() => toggleGroup(group.id)}
+                        className={`w-full flex justify-center px-2 py-2 rounded-xl transition-colors cursor-pointer ${
+                          groupActive
+                            ? 'text-violet-600 dark:text-violet-400 bg-violet-500/10'
+                            : 'text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/55 dark:hover:bg-white/5'
+                        }`}
+                      >
+                        {group.icon}
+                      </button>
+                    )}
+
+                    {groupOpen && (
+                      <div className={collapsed ? 'mt-0.5 space-y-0.5' : 'mt-0.5 ml-4 pl-2 border-l border-violet-200/70 dark:border-violet-800/50 space-y-0.5'}>
+                        {group.items.map((item) => {
+                          const isActive = activeView === item.id;
+                          return (
+                            <button
+                              key={item.id}
+                              id={item.id}
+                              type="button"
+                              title={collapsed ? item.label : undefined}
+                              onClick={() => {
+                                item.onClick?.();
+                                onClose?.();
+                              }}
+                              className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3'} py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                                isActive
+                                  ? 'glass-nav-active'
+                                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/55 dark:hover:bg-white/5'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className={`shrink-0 ${isActive ? 'text-violet-600 dark:text-violet-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                                  {item.icon}
+                                </span>
+                                {!collapsed && <span className="truncate">{item.label}</span>}
+                              </div>
+
+                              {!collapsed && item.badge !== undefined && item.badge > 0 && (
+                                <span className="ml-1.5 shrink-0 px-1.5 py-0.5 text-[10px] rounded-full font-semibold bg-violet-500/15 text-violet-700 dark:text-violet-300">
+                                  {item.badge}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </>
           )}
         </nav>
       </div>
