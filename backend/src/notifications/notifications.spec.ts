@@ -468,4 +468,67 @@ describe('NotificationsModule & Agreement Reminders (P5)', () => {
     expect(res.sent).toBe(2);
     delete process.env.CRON_SECRET;
   });
+
+  it('runs both outbox retries and due interview reminders on cron invocation without exposing CRON_SECRET', async () => {
+    const mockEmailService = {
+      processRetryableOutbox: jest.fn().mockResolvedValue({ processed: 2, sent: 2, failed: 0 }),
+    } as any;
+    const mockWebhooks = {
+      processRetryableDeliveries: jest.fn().mockResolvedValue({ processed: 1, delivered: 1, failed: 0 }),
+    } as any;
+    const mockPendingWork = {
+      processDueReminders: jest.fn().mockResolvedValue({
+        tenants_scanned: 1,
+        reminders_sent: 1,
+        reminders_completed: 0,
+        reminders_failed: 0,
+      }),
+    } as any;
+    const mockInterviewAppointments = {
+      processDueReminders: jest.fn().mockResolvedValue({
+        appointments_scanned: 3,
+        reminders_due: 2,
+        reminders_sent: 4,
+        reminders_failed: 0,
+        reminders_skipped_already_sent: 1,
+      }),
+    } as any;
+
+    const controller = new NotificationsController(
+      mockEmailService,
+      mockWebhooks,
+      mockPendingWork,
+      mockInterviewAppointments,
+    );
+
+    process.env.CRON_SECRET = 'cron-secret-value-xyz';
+    try {
+      const res = await controller.handleCronRetry('Bearer cron-secret-value-xyz', '10');
+      expect(mockEmailService.processRetryableOutbox).toHaveBeenCalledWith(10);
+      expect(mockInterviewAppointments.processDueReminders).toHaveBeenCalledTimes(1);
+      expect(res.ok).toBe(true);
+      expect(res.interview_reminders).toEqual({
+        appointments_scanned: 3,
+        reminders_due: 2,
+        reminders_sent: 4,
+        reminders_failed: 0,
+        reminders_skipped_already_sent: 1,
+      });
+      expect(JSON.stringify(res)).not.toContain('cron-secret-value-xyz');
+
+      // Failure isolation: if interview reminder sweep throws, outbox retry still succeeds safely
+      mockInterviewAppointments.processDueReminders.mockRejectedValueOnce(new Error('DB transient'));
+      const resOnFail = await controller.handleCronRetry('Bearer cron-secret-value-xyz', '10');
+      expect(resOnFail.ok).toBe(true);
+      expect(resOnFail.interview_reminders).toEqual({
+        appointments_scanned: 0,
+        reminders_due: 0,
+        reminders_sent: 0,
+        reminders_failed: 0,
+        reminders_skipped_already_sent: 0,
+      });
+    } finally {
+      delete process.env.CRON_SECRET;
+    }
+  });
 });

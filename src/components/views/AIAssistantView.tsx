@@ -23,6 +23,7 @@ import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { SupportedLanguage, SUPPORTED_LANGUAGES, t } from '../../utils/i18n';
 import { normalizeAiLanguage, shouldSendOnKeyDown } from '../../utils/aiChatHelpers';
+import { AgreementRiskReviewPanel } from './AgreementRiskReviewPanel';
 
 interface Message {
   id: string;
@@ -243,6 +244,7 @@ const InteractiveAiFormCard: React.FC<{
 
 export const AIAssistantView: React.FC = () => {
   const { addToast, createAgreement, setActiveView } = useApp();
+  const [aiMode, setAiMode] = useState<'chat' | 'risk_review'>('chat');
 
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -641,7 +643,32 @@ export const AIAssistantView: React.FC = () => {
           </div>
         </div>
 
-        {/* Unified Options Dropdown with Sub-dropdowns */}
+        {/* Mode Toggle + Unified Options Dropdown */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setAiMode('chat')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
+                aiMode === 'chat'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              AI Chat
+            </button>
+            <button
+              type="button"
+              onClick={() => setAiMode('risk_review')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
+                aiMode === 'risk_review'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              Agreement Risk Review
+            </button>
+          </div>
         <div className="relative" ref={menuRef}>
           <button
             type="button"
@@ -854,8 +881,13 @@ export const AIAssistantView: React.FC = () => {
             </div>
           )}
         </div>
+        </div>
       </div>
 
+      {aiMode === 'risk_review' ? (
+        <AgreementRiskReviewPanel />
+      ) : (
+        <>
       {/* Human Approval Developer Rule Notice */}
       <div className="px-4 py-2.5 rounded-lg bg-brand-50/70 dark:bg-brand-950/30 border border-brand-100 dark:border-brand-900/60 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-800 dark:text-brand-300">
         <div className="flex items-center gap-2">
@@ -1091,6 +1123,8 @@ export const AIAssistantView: React.FC = () => {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

@@ -9,16 +9,20 @@ import {
   Query,
   Req,
   Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request, Response } from 'express';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import { PermissionsGuard } from '../common/guards/permissions.guard';
-import { Permissions, CurrentTenant, CurrentUser } from '../common/decorators/auth.decorators';
+import { Permissions, CurrentTenant, CurrentUser, Public, SkipSubscription } from '../common/decorators/auth.decorators';
 import { AgreementsService } from './agreements.service';
 import { ModificationRequestsService } from './modification-requests.service';
+import { DraftReviewService } from './draft-review.service';
 import {
   CreateAgreementDto,
   TransitionAgreementDto,
@@ -33,7 +37,176 @@ export class AgreementsController {
   constructor(
     private readonly agreementsService: AgreementsService,
     private readonly modificationRequestsService: ModificationRequestsService,
+    private readonly draftReviewService: DraftReviewService,
   ) {}
+
+  private resolveOrigin(req: Request): string {
+    const originHeader = req.headers.origin as string | undefined;
+    const hostHeader = req.headers.host as string | undefined;
+    const proto = (req.headers['x-forwarded-proto'] as string) || 'https';
+    return originHeader || (hostHeader ? `${proto}://${hostHeader}` : 'https://www.gsign.in');
+  }
+
+  // --- DRAFT PDF & SCANNED AGREEMENT REVIEW ---
+
+  @Public()
+  @SkipSubscription()
+  @Get('draft-reviews/public/:token')
+  async getPublicDraftReview(@Param('token') token: string) {
+    return this.draftReviewService.getPublicDraftReview(token);
+  }
+
+  @Public()
+  @SkipSubscription()
+  @Get('draft-reviews/public/:token/files/:kind')
+  async downloadPublicDraftReviewFile(
+    @Param('token') token: string,
+    @Param('kind') kind: 'draft' | 'scanned',
+    @Res() res: Response,
+  ) {
+    const file = await this.draftReviewService.downloadPublicReviewFile(token, kind);
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader('Content-Disposition', `inline; filename="${file.fileName.replace(/"/g, '')}"`);
+    return res.send(file.buffer);
+  }
+
+  @Public()
+  @SkipSubscription()
+  @Post('draft-reviews/public/:token/respond')
+  async respondPublicDraftReview(
+    @Param('token') token: string,
+    @Body() body: { action: 'comment' | 'changes_requested' | 'approved'; comment: string },
+  ) {
+    return this.draftReviewService.submitPublicReviewFeedback(token, body);
+  }
+
+  @Get('draft-reviews')
+  @Permissions('agreement:read')
+  async listDraftReviews(
+    @CurrentTenant() tenantId: string,
+    @Query('status') status?: string,
+  ) {
+    return this.draftReviewService.listDraftReviews(tenantId, status);
+  }
+
+  @Get('draft-reviews/:reviewId')
+  @Permissions('agreement:read')
+  async getDraftReview(
+    @CurrentTenant() tenantId: string,
+    @Param('reviewId') reviewId: string,
+  ) {
+    return this.draftReviewService.getDraftReview(tenantId, reviewId);
+  }
+
+  @Post('draft-reviews')
+  @Permissions('agreement:create')
+  async createDraftReview(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Body() body: { agreement_id?: string; title: string; description?: string; draft_source?: 'prepared' | 'uploaded_pdf' },
+  ) {
+    return this.draftReviewService.createDraftReview(tenantId, user, body);
+  }
+
+  @Post('draft-reviews/:reviewId/upload/:kind')
+  @Permissions('agreement:update')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 15 * 1024 * 1024 },
+    }),
+  )
+  async uploadDraftReviewFile(
+    @CurrentTenant() tenantId: string,
+    @Param('reviewId') reviewId: string,
+    @Param('kind') kind: 'draft' | 'scanned',
+    @UploadedFile() file: any,
+  ) {
+    return this.draftReviewService.attachFile(tenantId, reviewId, kind, file);
+  }
+
+  @Post('draft-reviews/:reviewId/generate-pdf')
+  @Permissions('agreement:update')
+  async generateDraftReviewPdf(
+    @CurrentTenant() tenantId: string,
+    @Param('reviewId') reviewId: string,
+  ) {
+    return this.draftReviewService.generateDraftPdfFromAgreement(tenantId, reviewId);
+  }
+
+  @Get('draft-reviews/:reviewId/files/:kind')
+  @Permissions('agreement:read')
+  async downloadDraftReviewFile(
+    @CurrentTenant() tenantId: string,
+    @Param('reviewId') reviewId: string,
+    @Param('kind') kind: 'draft' | 'scanned',
+    @Res() res: Response,
+  ) {
+    const file = await this.draftReviewService.downloadReviewFile(tenantId, reviewId, kind);
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader('Content-Disposition', `inline; filename="${file.fileName.replace(/"/g, '')}"`);
+    return res.send(file.buffer);
+  }
+
+  @Post('draft-reviews/:reviewId/send')
+  @Permissions('agreement:update')
+  async sendDraftForReview(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Param('reviewId') reviewId: string,
+    @Body() body: { reviewers: Array<{ name: string; email: string }>; message?: string; send_emails?: boolean },
+    @Req() req: Request,
+  ) {
+    return this.draftReviewService.sendForReview(tenantId, user, reviewId, body, this.resolveOrigin(req));
+  }
+
+  @Post('draft-reviews/:reviewId/feedback')
+  @Permissions('agreement:read')
+  async addDraftReviewFeedback(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Param('reviewId') reviewId: string,
+    @Body() body: { action: 'comment' | 'changes_requested' | 'approved'; comment: string },
+  ) {
+    return this.draftReviewService.addReviewerFeedback(tenantId, reviewId, {
+      author_name: user?.fullName || user?.email || 'Workspace Reviewer',
+      author_email: user?.email,
+      action: body.action,
+      comment: body.comment,
+    });
+  }
+
+  @Post('draft-reviews/:reviewId/revise')
+  @Permissions('agreement:update')
+  async reviseDraftReview(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Param('reviewId') reviewId: string,
+    @Body() body: { note?: string },
+  ) {
+    return this.draftReviewService.reviseDraft(tenantId, user, reviewId, body?.note);
+  }
+
+  @Post('draft-reviews/:reviewId/approve')
+  @Permissions('agreement:update')
+  async approveDraftReview(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Param('reviewId') reviewId: string,
+    @Body() body: { note?: string },
+  ) {
+    return this.draftReviewService.approveOrFinalise(tenantId, user, reviewId, 'Approved', body?.note);
+  }
+
+  @Post('draft-reviews/:reviewId/finalise')
+  @Permissions('agreement:update')
+  async finaliseDraftReview(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Param('reviewId') reviewId: string,
+    @Body() body: { note?: string },
+  ) {
+    return this.draftReviewService.approveOrFinalise(tenantId, user, reviewId, 'Finalised', body?.note);
+  }
 
   @Get('modification-requests/pending')
   @Permissions('agreement:read')

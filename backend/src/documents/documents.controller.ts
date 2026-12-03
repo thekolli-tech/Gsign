@@ -20,17 +20,23 @@ import {
   CurrentTenant,
   CurrentUser,
   Permissions,
+  Public,
+  SkipSubscription,
 } from '../common/decorators/auth.decorators';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import { GenerateAgreementPdfDto, UploadDocumentDto } from './dto/documents.dto';
 import { DocumentsService } from './documents.service';
+import { AgreementShareService } from './agreement-share.service';
 
 @Controller('documents')
 @UseGuards(AuthGuard, SubscriptionGuard, PermissionsGuard)
 export class DocumentsController {
-  constructor(private readonly documentsService: DocumentsService) {}
+  constructor(
+    private readonly documentsService: DocumentsService,
+    private readonly shareService: AgreementShareService,
+  ) {}
 
   private requireTenantId(tenantId: string | null): string {
     if (!tenantId) {
@@ -195,5 +201,118 @@ export class DocumentsController {
     );
     res.setHeader('X-Document-SHA256', result.sha256_hash);
     return res.send(result.buffer);
+  }
+
+  // --- COMPLETED AGREEMENT SHARE & EMAIL DELIVERY ---
+
+  private resolveOrigin(req: Request): string {
+    const originHeader = req.headers.origin as string | undefined;
+    const hostHeader = req.headers.host as string | undefined;
+    const proto = (req.headers['x-forwarded-proto'] as string) || 'https';
+    return originHeader || (hostHeader ? `${proto}://${hostHeader}` : 'https://www.gsign.in');
+  }
+
+  @Get('agreements/:agreementId/share-links')
+  @Permissions('agreement:read')
+  async listShareLinks(
+    @CurrentTenant() tenantId: string | null,
+    @Param('agreementId') agreementId: string,
+    @Req() req: Request,
+  ) {
+    return this.shareService.listShareLinks(
+      this.requireTenantId(tenantId),
+      agreementId,
+      this.resolveOrigin(req),
+    );
+  }
+
+  @Post('agreements/:agreementId/share-links')
+  @Permissions('agreement:read')
+  async createShareLink(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: any,
+    @Param('agreementId') agreementId: string,
+    @Body()
+    body: {
+      label?: string;
+      allow_download?: boolean;
+      passcode?: string;
+      max_views?: number;
+      expires_in_hours?: number;
+    },
+    @Req() req: Request,
+  ) {
+    return this.shareService.createShareLink(
+      this.requireTenantId(tenantId),
+      user,
+      agreementId,
+      body || {},
+      this.resolveOrigin(req),
+    );
+  }
+
+  @Post('share-links/:linkId/revoke')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('agreement:update')
+  async revokeShareLink(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: any,
+    @Param('linkId') linkId: string,
+  ) {
+    return this.shareService.revokeShareLink(this.requireTenantId(tenantId), user, linkId);
+  }
+
+  @Post('agreements/:agreementId/email-completed')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('agreement:read')
+  async emailCompletedAgreement(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: any,
+    @Param('agreementId') agreementId: string,
+    @Body()
+    body: {
+      recipient_email: string;
+      recipient_name?: string;
+      message?: string;
+      expires_in_hours?: number;
+      allow_download?: boolean;
+    },
+    @Req() req: Request,
+  ) {
+    return this.shareService.emailCompletedAgreement(
+      this.requireTenantId(tenantId),
+      user,
+      agreementId,
+      body,
+      this.resolveOrigin(req),
+    );
+  }
+
+  @Public()
+  @SkipSubscription()
+  @Get('shared/:token')
+  async getPublicSharedAgreement(
+    @Param('token') token: string,
+    @Query('passcode') passcode?: string,
+  ) {
+    return this.shareService.getPublicSharedAgreement(token, passcode);
+  }
+
+  @Public()
+  @SkipSubscription()
+  @Get('shared/:token/download')
+  async downloadPublicSharedPdf(
+    @Param('token') token: string,
+    @Query('passcode') passcode: string | undefined,
+    @Res() res: Response,
+  ) {
+    const file = await this.shareService.downloadPublicSharedPdf(token, passcode);
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${file.fileName.replace(/"/g, '')}"`,
+    );
+    res.setHeader('X-Document-SHA256', file.sha256Hash);
+    return res.send(file.buffer);
   }
 }

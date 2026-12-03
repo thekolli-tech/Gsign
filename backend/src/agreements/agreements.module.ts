@@ -6,11 +6,12 @@ import { TenantsModule } from '../tenants/tenants.module';
 import { AgreementsController } from './agreements.controller';
 import { AgreementsService } from './agreements.service';
 import { ModificationRequestsService } from './modification-requests.service';
+import { DraftReviewService } from './draft-review.service';
 
 @Module({
   imports: [AuthModule, CreditsModule, DocumentsModule, TenantsModule],
   controllers: [AgreementsController],
-  providers: [AgreementsService, ModificationRequestsService],
-  exports: [AgreementsService, ModificationRequestsService],
+  providers: [AgreementsService, ModificationRequestsService, DraftReviewService],
+  exports: [AgreementsService, ModificationRequestsService, DraftReviewService],
 })
 export class AgreementsModule {}

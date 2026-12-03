@@ -8,6 +8,7 @@ import { AiService } from './ai.service';
 import { AiTrainerService } from './ai-trainer.service';
 import { ScanAgreementService } from './scan-agreement.service';
 import { WhatsAppService } from './whatsapp.service';
+import { AgreementReviewService } from './agreement-review.service';
 
 @Module({
   imports: [
@@ -22,12 +23,14 @@ import { WhatsAppService } from './whatsapp.service';
     AiTrainerService,
     ScanAgreementService,
     WhatsAppService,
+    AgreementReviewService,
   ],
   exports: [
     AiService,
     AiTrainerService,
     ScanAgreementService,
     WhatsAppService,
+    AgreementReviewService,
   ],
 })
 export class AiModule {}

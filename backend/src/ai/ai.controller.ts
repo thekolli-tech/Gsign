@@ -9,8 +9,11 @@ import {
   Param,
   Query,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
   Req,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { PermissionsGuard } from '../common/guards/permissions.guard';
@@ -20,6 +23,7 @@ import { AiService, ChatMessagePayload } from './ai.service';
 import { AiTrainerService, CreateKnowledgeDto } from './ai-trainer.service';
 import { ScanAgreementService, ScanDocumentDto } from './scan-agreement.service';
 import { WhatsAppService, UpdateWhatsAppConfigDto } from './whatsapp.service';
+import { AgreementReviewService, AgreementReviewInput } from './agreement-review.service';
 
 @ApiTags('AI Ecosystem')
 @Controller('ai')
@@ -29,6 +33,7 @@ export class AiController {
     private readonly aiTrainerService: AiTrainerService,
     private readonly scanAgreementService: ScanAgreementService,
     private readonly whatsappService: WhatsAppService,
+    private readonly agreementReviewService: AgreementReviewService,
   ) {}
 
   // 1. AI Assistant Chat
@@ -262,5 +267,62 @@ export class AiController {
     },
   ) {
     return this.whatsappService.sendTemplateMessage(tenantId, body);
+  }
+
+  // 5. AI Agreement Understanding & Risk Review
+  @UseGuards(AuthGuard, SubscriptionGuard, PermissionsGuard)
+  @Permissions('agreement:read')
+  @ApiBearerAuth()
+  @Post('agreement-review')
+  @ApiOperation({ summary: 'Run AI understanding & risk review on an agreement or text' })
+  async reviewAgreement(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Body() body: AgreementReviewInput,
+  ) {
+    return this.agreementReviewService.reviewAgreement(tenantId, user, body);
+  }
+
+  @UseGuards(AuthGuard, SubscriptionGuard, PermissionsGuard)
+  @Permissions('agreement:read')
+  @ApiBearerAuth()
+  @Post('agreement-review/upload')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 15 * 1024 * 1024 },
+    }),
+  )
+  @ApiOperation({ summary: 'Upload an agreement file and run AI understanding & risk review' })
+  async reviewUploadedAgreement(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @UploadedFile() file: any,
+    @Body() body: AgreementReviewInput,
+  ) {
+    return this.agreementReviewService.reviewAgreement(tenantId, user, body, file);
+  }
+
+  @UseGuards(AuthGuard, SubscriptionGuard, PermissionsGuard)
+  @Permissions('agreement:read')
+  @ApiBearerAuth()
+  @Get('agreement-reviews')
+  @ApiOperation({ summary: 'List AI agreement risk reviews for the current tenant' })
+  async listAgreementReviews(
+    @CurrentTenant() tenantId: string,
+    @Query('agreementId') agreementId?: string,
+  ) {
+    return this.agreementReviewService.listReviews(tenantId, agreementId);
+  }
+
+  @UseGuards(AuthGuard, SubscriptionGuard, PermissionsGuard)
+  @Permissions('agreement:read')
+  @ApiBearerAuth()
+  @Get('agreement-reviews/:id')
+  @ApiOperation({ summary: 'Get a specific AI agreement risk review' })
+  async getAgreementReview(
+    @CurrentTenant() tenantId: string,
+    @Param('id') id: string,
+  ) {
+    return this.agreementReviewService.getReview(tenantId, id);
   }
 }

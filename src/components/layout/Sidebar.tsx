@@ -88,6 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
   const tenantNavItems: NavItem[] = [
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={17} />, onClick: () => setActiveView('dashboard') },
     { id: 'agreements', label: 'Agreements', icon: <FileText size={17} />, badge: pendingCount, onClick: () => setActiveView('agreements') },
+    { id: 'draft_reviews', label: 'Draft Reviews', icon: <FileText size={17} />, onClick: () => setActiveView('draft_reviews') },
     { id: 'templates', label: 'Templates', icon: <Layers size={17} />, onClick: () => setActiveView('templates') },
     { id: 'documents_receipts', label: 'Documents & Receipts', icon: <Receipt size={17} />, onClick: () => setActiveView('documents_receipts') },
     { id: 'reports', label: 'Reports', icon: <BarChart3 size={17} />, onClick: () => setActiveView('reports') },

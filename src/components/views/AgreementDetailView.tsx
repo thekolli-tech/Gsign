@@ -21,6 +21,7 @@ import {
 } from '../../utils/documentManagement';
 import { AgreementModificationsPanel } from '../agreements/AgreementModificationsPanel';
 import { OfferDetailsCard } from '../shared/OfferDetailsCard';
+import { CompletedAgreementSharePanel } from './CompletedAgreementSharePanel';
 
 export const AgreementDetailView: React.FC = () => {
   const { 
@@ -1028,6 +1029,13 @@ export const AgreementDetailView: React.FC = () => {
           if (Array.isArray(refreshed)) setAgreements(refreshed);
         }}
       />
+
+      {['Completed', 'Signed'].includes(agreement.status) && (
+        <CompletedAgreementSharePanel
+          agreementId={agreementUuid}
+          agreementTitle={agreement.templateType || agreement.id}
+        />
+      )}
     </div>
   );
 };

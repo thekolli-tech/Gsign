@@ -3092,4 +3092,392 @@ export const api = {
     if (!res.ok) throw new Error(data.message || 'Failed to update internal note.');
     return data;
   },
+
+  // --- INTERVIEW APPOINTMENT SCHEDULING ---
+  async listInterviewAppointments(params: { status?: string; submissionId?: string } = {}) {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set('status', params.status);
+    if (params.submissionId) qs.set('submissionId', params.submissionId);
+    const res = await fetch(
+      `${API_BASE}/interview-forms/appointments${qs.toString() ? `?${qs}` : ''}`,
+      { credentials: 'include' },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load interview appointments.');
+    return data;
+  },
+
+  async getInterviewAppointmentHistory(appointmentId: string) {
+    const res = await fetch(
+      `${API_BASE}/interview-forms/appointments/${encodeURIComponent(appointmentId)}/history`,
+      { credentials: 'include' },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load appointment history.');
+    return data;
+  },
+
+  async scheduleInterviewAppointment(payload: Record<string, any>) {
+    const res = await fetch(`${API_BASE}/interview-forms/appointments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to schedule interview.');
+    return data;
+  },
+
+  async rescheduleInterviewAppointment(appointmentId: string, payload: Record<string, any>) {
+    const res = await fetch(
+      `${API_BASE}/interview-forms/appointments/${encodeURIComponent(appointmentId)}/reschedule`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to reschedule interview.');
+    return data;
+  },
+
+  async cancelInterviewAppointment(appointmentId: string, reason?: string) {
+    const res = await fetch(
+      `${API_BASE}/interview-forms/appointments/${encodeURIComponent(appointmentId)}/cancel`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ reason }),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to cancel interview.');
+    return data;
+  },
+
+  async completeInterviewAppointment(appointmentId: string, notes?: string) {
+    const res = await fetch(
+      `${API_BASE}/interview-forms/appointments/${encodeURIComponent(appointmentId)}/complete`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ notes }),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to mark interview completed.');
+    return data;
+  },
+
+  async sendInterviewReminder(appointmentId: string) {
+    const res = await fetch(
+      `${API_BASE}/interview-forms/appointments/${encodeURIComponent(appointmentId)}/remind`,
+      {
+        method: 'POST',
+        credentials: 'include',
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to send interview reminder.');
+    return data;
+  },
+
+  // --- AI AGREEMENT UNDERSTANDING & RISK REVIEW ---
+  async runAiAgreementReview(payload: {
+    agreementId?: string;
+    sourceTitle?: string;
+    documentText?: string;
+    jurisdiction?: string;
+    documentContext?: string;
+  }) {
+    const res = await fetch(`${API_BASE}/ai/agreement-review`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'AI agreement review failed.');
+    return data;
+  },
+
+  async uploadAndReviewAgreement(
+    file: File,
+    meta: { sourceTitle?: string; jurisdiction?: string; documentContext?: string } = {},
+  ) {
+    const form = new FormData();
+    form.append('file', file);
+    if (meta.sourceTitle) form.append('sourceTitle', meta.sourceTitle);
+    if (meta.jurisdiction) form.append('jurisdiction', meta.jurisdiction);
+    if (meta.documentContext) form.append('documentContext', meta.documentContext);
+    const res = await fetch(`${API_BASE}/ai/agreement-review/upload`, {
+      method: 'POST',
+      credentials: 'include',
+      body: form,
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to upload and review agreement.');
+    return data;
+  },
+
+  async listAiAgreementReviews(agreementId?: string) {
+    const qs = agreementId ? `?agreementId=${encodeURIComponent(agreementId)}` : '';
+    const res = await fetch(`${API_BASE}/ai/agreement-reviews${qs}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load AI reviews.');
+    return data;
+  },
+
+  // --- COMPLETED AGREEMENT SHARE & EMAIL ---
+  async listAgreementShareLinks(agreementId: string) {
+    const res = await fetch(
+      `${API_BASE}/documents/agreements/${encodeURIComponent(agreementId)}/share-links`,
+      { credentials: 'include' },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load share links.');
+    return data;
+  },
+
+  async createAgreementShareLink(agreementId: string, payload: Record<string, any> = {}) {
+    const res = await fetch(
+      `${API_BASE}/documents/agreements/${encodeURIComponent(agreementId)}/share-links`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to create share link.');
+    return data;
+  },
+
+  async revokeAgreementShareLink(linkId: string) {
+    const res = await fetch(
+      `${API_BASE}/documents/share-links/${encodeURIComponent(linkId)}/revoke`,
+      {
+        method: 'POST',
+        credentials: 'include',
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to revoke share link.');
+    return data;
+  },
+
+  async emailCompletedAgreement(agreementId: string, payload: Record<string, any>) {
+    const res = await fetch(
+      `${API_BASE}/documents/agreements/${encodeURIComponent(agreementId)}/email-completed`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to email completed agreement.');
+    return data;
+  },
+
+  async getPublicSharedAgreement(token: string, passcode?: string) {
+    const qs = passcode ? `?passcode=${encodeURIComponent(passcode)}` : '';
+    const res = await fetch(`${API_BASE}/documents/shared/${encodeURIComponent(token)}${qs}`);
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load shared agreement.');
+    return data;
+  },
+
+  getPublicSharedAgreementDownloadUrl(token: string, passcode?: string) {
+    const qs = passcode ? `?passcode=${encodeURIComponent(passcode)}` : '';
+    return `${API_BASE}/documents/shared/${encodeURIComponent(token)}/download${qs}`;
+  },
+
+  // --- DRAFT PDF & SCANNED AGREEMENT REVIEW ---
+  async listDraftReviews(status?: string) {
+    const qs = status && status !== 'all' ? `?status=${encodeURIComponent(status)}` : '';
+    const res = await fetch(`${API_BASE}/agreements/draft-reviews${qs}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load draft reviews.');
+    return data;
+  },
+
+  async getDraftReview(reviewId: string) {
+    const res = await fetch(`${API_BASE}/agreements/draft-reviews/${encodeURIComponent(reviewId)}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load draft review.');
+    return data;
+  },
+
+  async createDraftReview(payload: {
+    agreement_id?: string;
+    title: string;
+    description?: string;
+    draft_source?: 'prepared' | 'uploaded_pdf';
+  }) {
+    const res = await fetch(`${API_BASE}/agreements/draft-reviews`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to create draft review.');
+    return data;
+  },
+
+  async uploadDraftReviewFile(reviewId: string, kind: 'draft' | 'scanned', file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(
+      `${API_BASE}/agreements/draft-reviews/${encodeURIComponent(reviewId)}/upload/${kind}`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        body: form,
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || `Failed to upload ${kind} file.`);
+    return data;
+  },
+
+  async generateDraftReviewPdf(reviewId: string) {
+    const res = await fetch(
+      `${API_BASE}/agreements/draft-reviews/${encodeURIComponent(reviewId)}/generate-pdf`,
+      {
+        method: 'POST',
+        credentials: 'include',
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to generate draft PDF.');
+    return data;
+  },
+
+  async sendDraftForReview(
+    reviewId: string,
+    payload: { reviewers: Array<{ name: string; email: string }>; message?: string; send_emails?: boolean },
+  ) {
+    const res = await fetch(
+      `${API_BASE}/agreements/draft-reviews/${encodeURIComponent(reviewId)}/send`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to send draft for review.');
+    return data;
+  },
+
+  async addDraftReviewFeedback(
+    reviewId: string,
+    payload: { action: 'comment' | 'changes_requested' | 'approved'; comment: string },
+  ) {
+    const res = await fetch(
+      `${API_BASE}/agreements/draft-reviews/${encodeURIComponent(reviewId)}/feedback`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to submit review feedback.');
+    return data;
+  },
+
+  async reviseDraftReview(reviewId: string, note?: string) {
+    const res = await fetch(
+      `${API_BASE}/agreements/draft-reviews/${encodeURIComponent(reviewId)}/revise`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ note }),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to create new draft revision.');
+    return data;
+  },
+
+  async approveDraftReview(reviewId: string, note?: string) {
+    const res = await fetch(
+      `${API_BASE}/agreements/draft-reviews/${encodeURIComponent(reviewId)}/approve`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ note }),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to approve draft.');
+    return data;
+  },
+
+  async finaliseDraftReview(reviewId: string, note?: string) {
+    const res = await fetch(
+      `${API_BASE}/agreements/draft-reviews/${encodeURIComponent(reviewId)}/finalise`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ note }),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to finalise draft.');
+    return data;
+  },
+
+  getDraftReviewFileUrl(reviewId: string, kind: 'draft' | 'scanned') {
+    return `${API_BASE}/agreements/draft-reviews/${encodeURIComponent(reviewId)}/files/${kind}`;
+  },
+
+  async getPublicDraftReview(token: string) {
+    const res = await fetch(`${API_BASE}/agreements/draft-reviews/public/${encodeURIComponent(token)}`);
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load draft review.');
+    return data;
+  },
+
+  async submitPublicDraftReviewFeedback(
+    token: string,
+    payload: { action: 'comment' | 'changes_requested' | 'approved'; comment: string },
+  ) {
+    const res = await fetch(
+      `${API_BASE}/agreements/draft-reviews/public/${encodeURIComponent(token)}/respond`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to submit review response.');
+    return data;
+  },
+
+  getPublicDraftReviewFileUrl(token: string, kind: 'draft' | 'scanned') {
+    return `${API_BASE}/agreements/draft-reviews/public/${encodeURIComponent(token)}/files/${kind}`;
+  },
 };

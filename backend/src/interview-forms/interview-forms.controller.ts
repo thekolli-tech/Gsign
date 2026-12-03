@@ -31,13 +31,21 @@ import {
   CreateOrUpdateInterviewFormInput,
   InterviewFormsService,
 } from './interview-forms.service';
+import {
+  InterviewAppointmentsService,
+  RescheduleInterviewInput,
+  ScheduleInterviewInput,
+} from './interview-appointments.service';
 import { InterviewSubmissionStatus, MAX_RESUME_SIZE_BYTES } from './interview-forms.types';
 
 @ApiTags('Interview Forms')
 @Controller('interview-forms')
 @UseGuards(AuthGuard, SubscriptionGuard)
 export class InterviewFormsController {
-  constructor(private readonly interviewFormsService: InterviewFormsService) {}
+  constructor(
+    private readonly interviewFormsService: InterviewFormsService,
+    private readonly interviewAppointmentsService: InterviewAppointmentsService,
+  ) {}
 
   private requireTenant(tenantId: string | null): string {
     if (!tenantId) {
@@ -247,5 +255,117 @@ export class InterviewFormsController {
     res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     return res.send(file.buffer);
+  }
+
+  // =========================================================================
+  // INTERVIEW APPOINTMENT SCHEDULING (RECRUITMENT)
+  // =========================================================================
+
+  @ApiBearerAuth()
+  @Get('appointments')
+  @ApiOperation({ summary: 'List recruitment interview appointments' })
+  async listAppointments(
+    @CurrentTenant() tenantId: string | null,
+    @Query('status') status?: string,
+    @Query('submissionId') submissionId?: string,
+  ) {
+    return this.interviewAppointmentsService.listAppointments(
+      this.requireTenant(tenantId),
+      { status, submissionId },
+    );
+  }
+
+  @ApiBearerAuth()
+  @Get('appointments/:appointmentId/history')
+  @ApiOperation({ summary: 'Get appointment audit & change history' })
+  async getAppointmentHistory(
+    @CurrentTenant() tenantId: string | null,
+    @Param('appointmentId') appointmentId: string,
+  ) {
+    return this.interviewAppointmentsService.getAppointmentHistory(
+      this.requireTenant(tenantId),
+      appointmentId,
+    );
+  }
+
+  @ApiBearerAuth()
+  @Post('appointments')
+  @ApiOperation({ summary: 'Schedule a new recruitment interview appointment' })
+  async scheduleAppointment(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: any,
+    @Body() body: ScheduleInterviewInput,
+  ) {
+    return this.interviewAppointmentsService.scheduleAppointment(
+      this.requireTenant(tenantId),
+      user,
+      body,
+    );
+  }
+
+  @ApiBearerAuth()
+  @Patch('appointments/:appointmentId/reschedule')
+  @ApiOperation({ summary: 'Reschedule an existing interview appointment' })
+  async rescheduleAppointment(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: any,
+    @Param('appointmentId') appointmentId: string,
+    @Body() body: RescheduleInterviewInput,
+  ) {
+    return this.interviewAppointmentsService.rescheduleAppointment(
+      this.requireTenant(tenantId),
+      user,
+      appointmentId,
+      body,
+    );
+  }
+
+  @ApiBearerAuth()
+  @Post('appointments/:appointmentId/cancel')
+  @ApiOperation({ summary: 'Cancel an interview appointment' })
+  async cancelAppointment(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: any,
+    @Param('appointmentId') appointmentId: string,
+    @Body() body: { reason?: string },
+  ) {
+    return this.interviewAppointmentsService.cancelAppointment(
+      this.requireTenant(tenantId),
+      user,
+      appointmentId,
+      body?.reason,
+    );
+  }
+
+  @ApiBearerAuth()
+  @Post('appointments/:appointmentId/complete')
+  @ApiOperation({ summary: 'Mark an interview appointment as completed' })
+  async completeAppointment(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: any,
+    @Param('appointmentId') appointmentId: string,
+    @Body() body: { notes?: string },
+  ) {
+    return this.interviewAppointmentsService.completeAppointment(
+      this.requireTenant(tenantId),
+      user,
+      appointmentId,
+      body?.notes,
+    );
+  }
+
+  @ApiBearerAuth()
+  @Post('appointments/:appointmentId/remind')
+  @ApiOperation({ summary: 'Send interview reminder to candidate and interviewers' })
+  async sendAppointmentReminder(
+    @CurrentTenant() tenantId: string | null,
+    @CurrentUser() user: any,
+    @Param('appointmentId') appointmentId: string,
+  ) {
+    return this.interviewAppointmentsService.sendReminder(
+      this.requireTenant(tenantId),
+      user,
+      appointmentId,
+    );
   }
 }

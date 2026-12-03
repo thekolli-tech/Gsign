@@ -17,6 +17,7 @@ import { PlatformOwnerGuard } from '../common/guards/platform-owner.guard';
 import { EmailService } from './email.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { PendingWorkService } from '../pending-work/pending-work.service';
+import { InterviewAppointmentsService } from '../interview-forms/interview-appointments.service';
 
 @ApiTags('notifications')
 @Controller('notifications')
@@ -25,6 +26,7 @@ export class NotificationsController {
     private readonly emailService: EmailService,
     @Optional() private readonly webhooksService?: WebhooksService,
     @Optional() private readonly pendingWorkService?: PendingWorkService,
+    @Optional() private readonly interviewAppointmentsService?: InterviewAppointmentsService,
   ) {}
 
   @Public()
@@ -71,11 +73,27 @@ export class NotificationsController {
           reminders_failed: 0,
         }))
       : { tenants_scanned: 0, reminders_sent: 0, reminders_completed: 0, reminders_failed: 0 };
+    const interviewReminderSummary = this.interviewAppointmentsService
+      ? await this.interviewAppointmentsService.processDueReminders().catch(() => ({
+          appointments_scanned: 0,
+          reminders_due: 0,
+          reminders_sent: 0,
+          reminders_failed: 0,
+          reminders_skipped_already_sent: 0,
+        }))
+      : {
+          appointments_scanned: 0,
+          reminders_due: 0,
+          reminders_sent: 0,
+          reminders_failed: 0,
+          reminders_skipped_already_sent: 0,
+        };
     return {
       ok: true,
       ...summary,
       webhooks: webhookSummary,
       pending_work: pendingWorkSummary,
+      interview_reminders: interviewReminderSummary,
       executed_at: new Date().toISOString(),
     };
   }
@@ -102,11 +120,27 @@ export class NotificationsController {
           reminders_failed: 0,
         }))
       : { tenants_scanned: 0, reminders_sent: 0, reminders_completed: 0, reminders_failed: 0 };
+    const interviewReminderSummary = this.interviewAppointmentsService
+      ? await this.interviewAppointmentsService.processDueReminders().catch(() => ({
+          appointments_scanned: 0,
+          reminders_due: 0,
+          reminders_sent: 0,
+          reminders_failed: 0,
+          reminders_skipped_already_sent: 0,
+        }))
+      : {
+          appointments_scanned: 0,
+          reminders_due: 0,
+          reminders_sent: 0,
+          reminders_failed: 0,
+          reminders_skipped_already_sent: 0,
+        };
     return {
       ok: true,
       ...summary,
       webhooks: webhookSummary,
       pending_work: pendingWorkSummary,
+      interview_reminders: interviewReminderSummary,
       executed_at: new Date().toISOString(),
     };
   }

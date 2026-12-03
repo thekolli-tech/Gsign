@@ -15,6 +15,9 @@ import { LandingPageView } from './components/views/LandingPageView';
 // Lazy-loaded views for ultra-fast bundle size and instant navigation
 const AgreementsView = React.lazy(() => import('./components/views/AgreementsView').then(m => ({ default: m.AgreementsView })));
 const AgreementDetailView = React.lazy(() => import('./components/views/AgreementDetailView').then(m => ({ default: m.AgreementDetailView })));
+const DraftReviewsView = React.lazy(() => import('./components/views/DraftReviewsView').then(m => ({ default: m.DraftReviewsView })));
+const PublicSharedAgreementView = React.lazy(() => import('./components/views/PublicSharedAgreementView').then(m => ({ default: m.PublicSharedAgreementView })));
+const PublicDraftReviewView = React.lazy(() => import('./components/views/PublicDraftReviewView').then(m => ({ default: m.PublicDraftReviewView })));
 const TemplateBuilderView = React.lazy(() => import('./components/views/TemplateBuilderView').then(m => ({ default: m.TemplateBuilderView })));
 const DocumentsReceiptsView = React.lazy(() => import('./components/views/DocumentsReceiptsView').then(m => ({ default: m.DocumentsReceiptsView })));
 const ReportsAnalyticsView = React.lazy(() => import('./components/views/ReportsAnalyticsView').then(m => ({ default: m.ReportsAnalyticsView })));
@@ -111,6 +114,16 @@ const AppContent: React.FC = () => {
         return <EmployeesView />;
       case 'vault':
         return <DocumentVaultView />;
+      case 'draft_reviews':
+        return <DraftReviewsView />;
+      case 'public_shared_agreement': {
+        const token = new URLSearchParams(window.location.search).get('shared_agreement') || '';
+        return <PublicSharedAgreementView token={token} />;
+      }
+      case 'public_draft_review': {
+        const token = new URLSearchParams(window.location.search).get('draft_review') || '';
+        return <PublicDraftReviewView token={token} />;
+      }
       case 'onboarding':
         return <OnboardingView />;
       case 'operations':
@@ -177,6 +190,8 @@ const AppContent: React.FC = () => {
     'terms_conditions',
     'public_interview_form',
     'public_onboarding',
+    'public_shared_agreement',
+    'public_draft_review',
   ].includes(activeView);
 
   if (isStandaloneView) {

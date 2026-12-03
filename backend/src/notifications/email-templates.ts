@@ -14,7 +14,10 @@ export type NotificationTemplateKey =
   | 'interview_submission_received'
   | 'interview_candidate_confirmation'
   | 'support_ticket_update'
-  | 'agreement_modification_update';
+  | 'agreement_modification_update'
+  | 'interview_appointment_update'
+  | 'completed_agreement_shared'
+  | 'draft_review_invitation';
 
 export type NotificationPayloadMap = {
   email_verification: {
@@ -76,6 +79,39 @@ export type NotificationPayloadMap = {
     candidateName: string;
     positionApplied?: string;
     submissionReference: string;
+  };
+  interview_appointment_update: {
+    companyName: string;
+    recipientName: string;
+    candidateName: string;
+    interviewTitle: string;
+    actionLabel: string;
+    scheduledTimeText: string;
+    durationMinutes: number;
+    timezone: string;
+    interviewMode: string;
+    locationOrLink?: string;
+    notes?: string;
+  };
+  completed_agreement_shared: {
+    recipientName: string;
+    senderName: string;
+    companyName: string;
+    agreementTitle: string;
+    agreementNumber: string;
+    shareUrl: string;
+    message?: string;
+    expiresAtText?: string;
+  };
+  draft_review_invitation: {
+    reviewerName: string;
+    senderName: string;
+    companyName: string;
+    reviewTitle: string;
+    revisionNumber: number;
+    reviewUrl: string;
+    hasScannedCopy: boolean;
+    message?: string;
   };
 };
 
@@ -398,6 +434,61 @@ export function renderEmailTemplate<K extends NotificationTemplateKey>(
            <div style="margin:12px 0;padding:12px;background:#f8fafc;border-radius:8px;">${escapeHtml(p.message).replace(/\n/g, '<br/>')}</div>`,
         ),
         text: `${subject}\n\n${p.message}`,
+      };
+    }
+
+    case 'interview_appointment_update': {
+      const p = data as NotificationPayloadMap['interview_appointment_update'];
+      const subject = `[${p.companyName}] Interview ${p.actionLabel}: ${p.interviewTitle} (${p.candidateName})`;
+      return {
+        subject,
+        html: wrapLayout(
+          `Interview ${p.actionLabel} · ${p.companyName}`,
+          `<p>Hello ${escapeHtml(p.recipientName)},</p>
+           <p>Your recruitment interview has been <strong>${escapeHtml(p.actionLabel.toLowerCase())}</strong>.</p>
+           <div style="margin:14px 0;padding:14px;background:#f8fafc;border-radius:8px;font-size:13px;">
+             <div><strong>Candidate:</strong> ${escapeHtml(p.candidateName)}</div>
+             <div style="margin-top:4px;"><strong>Interview:</strong> ${escapeHtml(p.interviewTitle)}</div>
+             <div style="margin-top:4px;"><strong>When:</strong> ${escapeHtml(p.scheduledTimeText)} (${escapeHtml(p.timezone)})</div>
+             <div style="margin-top:4px;"><strong>Duration:</strong> ${p.durationMinutes} minutes · <strong>Mode:</strong> ${escapeHtml(p.interviewMode)}</div>
+             ${p.locationOrLink ? `<div style="margin-top:4px;"><strong>Location / Meeting Link:</strong> ${escapeHtml(p.locationOrLink)}</div>` : ''}
+             ${p.notes ? `<div style="margin-top:8px;color:#475569;"><strong>Notes:</strong> ${escapeHtml(p.notes)}</div>` : ''}
+           </div>`,
+        ),
+        text: `${subject}\nWhen: ${p.scheduledTimeText} (${p.timezone})\nDuration: ${p.durationMinutes}m (${p.interviewMode})\nLocation/Link: ${p.locationOrLink || '-'}\n${p.notes || ''}`,
+      };
+    }
+
+    case 'completed_agreement_shared': {
+      const p = data as NotificationPayloadMap['completed_agreement_shared'];
+      const subject = `Completed Agreement Shared: ${p.agreementTitle} (${p.agreementNumber})`;
+      return {
+        subject,
+        html: wrapLayout(
+          `Completed Agreement · ${p.companyName}`,
+          `<p>Hello ${escapeHtml(p.recipientName)},</p>
+           <p><strong>${escapeHtml(p.senderName)}</strong> at <strong>${escapeHtml(p.companyName)}</strong> shared the completed, signed agreement <strong>${escapeHtml(p.agreementTitle)}</strong> (${escapeHtml(p.agreementNumber)}) with you.</p>
+           ${p.message ? `<div style="margin:12px 0;padding:12px;background:#f8fafc;border-radius:8px;">${escapeHtml(p.message).replace(/\n/g, '<br/>')}</div>` : ''}
+           <p style="margin:20px 0;"><a href="${escapeHtml(p.shareUrl)}" style="display:inline-block;padding:10px 20px;background:#6d28d9;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">View &amp; Download Completed Agreement</a></p>
+           ${p.expiresAtText ? `<p style="font-size:12px;color:#64748b;">Link expires: ${escapeHtml(p.expiresAtText)}</p>` : ''}`,
+        ),
+        text: `${subject}\nShared by ${p.senderName} (${p.companyName}).\nOpen: ${p.shareUrl}${p.expiresAtText ? `\nExpires: ${p.expiresAtText}` : ''}`,
+      };
+    }
+
+    case 'draft_review_invitation': {
+      const p = data as NotificationPayloadMap['draft_review_invitation'];
+      const subject = `Draft Review Requested (Rev ${p.revisionNumber}): ${p.reviewTitle}`;
+      return {
+        subject,
+        html: wrapLayout(
+          `Draft Agreement Review · ${p.companyName}`,
+          `<p>Hello ${escapeHtml(p.reviewerName)},</p>
+           <p><strong>${escapeHtml(p.senderName)}</strong> at <strong>${escapeHtml(p.companyName)}</strong> has invited you to review <strong>${escapeHtml(p.reviewTitle)}</strong> (Revision ${p.revisionNumber}${p.hasScannedCopy ? ' · includes scanned copy' : ''}).</p>
+           ${p.message ? `<div style="margin:12px 0;padding:12px;background:#f8fafc;border-radius:8px;">${escapeHtml(p.message).replace(/\n/g, '<br/>')}</div>` : ''}
+           <p style="margin:20px 0;"><a href="${escapeHtml(p.reviewUrl)}" style="display:inline-block;padding:10px 20px;background:#6d28d9;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">Review Draft &amp; Add Comments</a></p>`,
+        ),
+        text: `${subject}\nReview here: ${p.reviewUrl}`,
       };
     }
   }

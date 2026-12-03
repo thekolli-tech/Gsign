@@ -18,6 +18,9 @@ export type ActiveView =
   | 'dashboard' 
   | 'agreements' 
   | 'agreement_detail' 
+  | 'draft_reviews'
+  | 'public_shared_agreement'
+  | 'public_draft_review'
   | 'templates' 
   | 'documents_receipts' 
   | 'reports' 
@@ -508,6 +511,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const params = new URLSearchParams(window.location.search);
     if (params.get('onboarding_token')) {
       setActiveViewState('public_onboarding');
+      setAuthLoading(false);
+      return () => {
+        mounted = false;
+      };
+    }
+    if (params.get('shared_agreement')) {
+      setActiveViewState('public_shared_agreement');
+      setAuthLoading(false);
+      return () => {
+        mounted = false;
+      };
+    }
+    if (params.get('draft_review')) {
+      setActiveViewState('public_draft_review');
       setAuthLoading(false);
       return () => {
         mounted = false;

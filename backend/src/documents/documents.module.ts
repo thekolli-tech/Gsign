@@ -4,11 +4,12 @@ import { DocumentsController } from './documents.controller';
 import { DocumentsService } from './documents.service';
 import { PdfGeneratorService } from './pdf-generator.service';
 import { StorageService } from './storage.service';
+import { AgreementShareService } from './agreement-share.service';
 
 @Module({
   imports: [AuthModule],
   controllers: [DocumentsController],
-  providers: [StorageService, PdfGeneratorService, DocumentsService],
-  exports: [StorageService, PdfGeneratorService, DocumentsService],
+  providers: [StorageService, PdfGeneratorService, DocumentsService, AgreementShareService],
+  exports: [StorageService, PdfGeneratorService, DocumentsService, AgreementShareService],
 })
 export class DocumentsModule {}

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useApp } from '../../context/AppContext';
+import { InterviewAppointmentsPanel } from './InterviewAppointmentsPanel';
 
 const FIELD_TYPE_OPTIONS = [
   { value: 'full_name', label: 'Full Name' },
@@ -83,7 +84,8 @@ const DEFAULT_FIELDS: BuilderField[] = [
 
 export const InterviewFormsView: React.FC = () => {
   const { addToast, currentUser, branding } = useApp();
-  const [tab, setTab] = useState<'forms' | 'submissions'>('forms');
+  const [tab, setTab] = useState<'forms' | 'submissions' | 'appointments'>('forms');
+  const [scheduleSubmissionId, setScheduleSubmissionId] = useState<string | null>(null);
 
   const [forms, setForms] = useState<any[]>([]);
   const [submissions, setSubmissions] = useState<any[]>([]);
@@ -389,6 +391,17 @@ export const InterviewFormsView: React.FC = () => {
               }`}
             >
               Submissions ({submissions.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('appointments')}
+              className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                tab === 'appointments'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              Appointments
             </button>
           </div>
 
@@ -805,6 +818,16 @@ export const InterviewFormsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
+                            setScheduleSubmissionId(s.id);
+                            setTab('appointments');
+                          }}
+                          className="text-emerald-600 hover:underline font-medium"
+                        >
+                          Schedule
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
                             setSelectedSub(s);
                             setNotesDraft(s.internal_notes || '');
                           }}
@@ -831,6 +854,15 @@ export const InterviewFormsView: React.FC = () => {
             </table>
           </div>
         </div>
+      )}
+
+      {/* TAB 3: INTERVIEW APPOINTMENTS */}
+      {tab === 'appointments' && (
+        <InterviewAppointmentsPanel
+          submissions={submissions}
+          preselectedSubmissionId={scheduleSubmissionId}
+          onClearPreselect={() => setScheduleSubmissionId(null)}
+        />
       )}
 
       {/* FORM BUILDER MODAL */}
