@@ -17,6 +17,12 @@ import celebrateImg from '../../assets/character/celebrate.png';
 import laptopImg from '../../assets/character/laptop.png';
 import thinkingImg from '../../assets/character/thinking.png';
 import cheeringImg from '../../assets/character/cheering.png';
+import walk1Img from '../../assets/character/walk1.png';
+import walk2Img from '../../assets/character/walk2.png';
+import walk3Img from '../../assets/character/walk3.png';
+import walk4Img from '../../assets/character/walk4.png';
+
+const WALK_FRAMES = [walk1Img, walk2Img, walk3Img, walk4Img];
 
 type CharacterPose = 'confident' | 'present' | 'celebrate' | 'laptop' | 'thinking' | 'cheering';
 
@@ -53,7 +59,7 @@ const getCheckInForView = (activeView: ActiveView, firstName?: string): PromptCh
       return {
         question: `${hi} Want me to help you create or sign an agreement?`,
         yesLabel: 'Yes, show me!',
-        laterLabel: 'Remind me later',
+        laterLabel: 'Talk to SUJI',
         yesReply: 'Nice! Let me show you how fast GSign AI works!',
         actionView: 'landing',
         actionSection: 'features',
@@ -62,7 +68,7 @@ const getCheckInForView = (activeView: ActiveView, firstName?: string): PromptCh
       return {
         question: `${hi} Need a quick hand navigating your workspace?`,
         yesLabel: 'Yes, guide me',
-        laterLabel: 'Remind me later',
+        laterLabel: 'Talk to SUJI',
         yesReply: 'Nice! Ask me anything or pick a shortcut below!',
       };
     case 'agreements':
@@ -70,7 +76,7 @@ const getCheckInForView = (activeView: ActiveView, firstName?: string): PromptCh
       return {
         question: `${hi} Want to draft a new agreement with AI?`,
         yesLabel: 'Yes, open AI',
-        laterLabel: 'Remind me later',
+        laterLabel: 'Talk to SUJI',
         yesReply: 'Awesome! Taking you to the AI Assistant!',
         actionView: 'ai_assistant',
       };
@@ -78,14 +84,14 @@ const getCheckInForView = (activeView: ActiveView, firstName?: string): PromptCh
       return {
         question: `${hi} Need help choosing the right plan?`,
         yesLabel: 'Yes, help me',
-        laterLabel: 'Remind me later',
+        laterLabel: 'Talk to SUJI',
         yesReply: 'Annual plans save 17%! Tell me your team size and I will recommend one.',
       };
     default:
       return {
         question: `${hi} Have a question about GSign? I'm right here!`,
-        yesLabel: 'Chat now',
-        laterLabel: 'Remind me later',
+        yesLabel: 'Yes, guide me',
+        laterLabel: 'Talk to SUJI',
         yesReply: 'Awesome! What would you like to do today?',
       };
   }
@@ -101,6 +107,7 @@ export const WalkingRobotGuide: React.FC = () => {
   const [pos, setPos] = useState<{ x: number; bottom: number }>({ x: -110, bottom: 96 });
   const [direction, setDirection] = useState<1 | -1>(1);
   const [pose, setPose] = useState<CharacterPose>('confident');
+  const [walkFrame, setWalkFrame] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -298,14 +305,11 @@ export const WalkingRobotGuide: React.FC = () => {
     }, 1100);
   };
 
-  const handleQuickLater = () => {
-    setPose('confident');
-    setStatusReply('Okay, I will check back soon!');
-    window.setTimeout(() => {
-      setStatusReply(null);
-      setDirection(1);
-      setPhase('walking-out');
-    }, 900);
+  const handleQuickTalk = () => {
+    setStatusReply(null);
+    setPose('laptop');
+    setIsOpen(true);
+    speakText(firstName ? `Hi ${firstName}! Let's chat!` : "Hi! I'm SUJI, let's chat!");
   };
 
   const pushReply = (userText: string) => {
@@ -473,6 +477,15 @@ export const WalkingRobotGuide: React.FC = () => {
   const openBelow = pos.bottom > vh * 0.55;
   const isWalking = (phase === 'walking-in' || phase === 'walking-out') && !isPaused && !isOpen && !isHovered;
 
+  // Cycle 4-frame walk animation when walking
+  useEffect(() => {
+    if (!isWalking) return;
+    const frameTimer = window.setInterval(() => {
+      setWalkFrame((prev) => (prev + 1) % WALK_FRAMES.length);
+    }, 165);
+    return () => window.clearInterval(frameTimer);
+  }, [isWalking]);
+
   return (
     <div
       className="fixed z-50 select-none"
@@ -618,7 +631,7 @@ export const WalkingRobotGuide: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={handleQuickLater}
+                  onClick={handleQuickTalk}
                   className="rounded-lg border border-[#E8A8B8] dark:border-[#C86B82]/40 bg-white/80 dark:bg-[#3B2429] px-2.5 py-1 text-[11px] font-medium text-[#2B1B1E] dark:text-[#F6D5DC] hover:bg-[#F6D5DC]/60 dark:hover:bg-[#4A2C33] cursor-pointer"
                 >
                   {checkIn.laterLabel}
@@ -642,7 +655,7 @@ export const WalkingRobotGuide: React.FC = () => {
         }`}
       >
         <img
-          src={POSE_SRC[pose]}
+          src={isWalking ? WALK_FRAMES[walkFrame] : POSE_SRC[pose]}
           alt="SUJI - GSign AI Companion"
           draggable={false}
           className="h-48 sm:h-56 w-auto object-contain drop-shadow-[0_12px_22px_rgba(43,27,30,0.38)] transition-transform duration-300"
