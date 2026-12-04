@@ -73,10 +73,10 @@ export const BrandingDomainView: React.FC = () => {
   }, [logoUrl]);
 
   const colorPresets = [
-    { name: 'GSign Violet (Logo)', hex: '#5b13ec' },
-    { name: 'Deep Indigo', hex: '#3b04ba' },
-    { name: 'Teal Emerald', hex: '#0d9488' },
-    { name: 'Midnight Navy', hex: '#0f172a' },
+    { name: 'Golden Sunburst', hex: '#FECD1C' },
+    { name: 'Honey Bronze', hex: '#DFB669' },
+    { name: 'Warm Sand', hex: '#ECCF8B' },
+    { name: 'Charcoal Black', hex: '#111111' },
   ];
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -230,7 +230,7 @@ export const RecipientPortalModal: React.FC = () => {
       if (ctx) {
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = '#5b13ec';
+        ctx.strokeStyle = '#000000';
         ctx.lineWidth = 2.5;
       }
     }

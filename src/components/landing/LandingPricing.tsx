@@ -56,25 +56,25 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
     <section id="pricing" className="py-14 sm:py-18">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-          {/* Left: Security Dark Cosmic Card */}
+          {/* Left: Security Golden Sunburst Card */}
           <div className="lg:col-span-5">
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#120726] via-[#240b52] to-[#170838] p-6 text-white shadow-xl">
+            <div className="relative overflow-hidden rounded-3xl border border-[#DFB669] bg-gradient-to-br from-[#ECCF8B] via-[#FBD558] to-[#FEC34C] p-6 text-black shadow-xl">
               <div className="grid items-center gap-4 sm:grid-cols-12">
                 <div className="sm:col-span-5">
                   <img
                     src={securityShieldImg}
                     alt="Encrypted Document Vault Security Shield"
-                    className="mx-auto h-36 w-36 rounded-2xl object-cover shadow-lg shadow-violet-950/60"
+                    className="mx-auto h-36 w-36 rounded-2xl object-cover shadow-lg ring-1 ring-[#DFB669]"
                   />
                 </div>
                 <div className="space-y-3 sm:col-span-7">
-                  <h3 className="text-xl font-extrabold leading-snug">
+                  <h3 className="text-xl font-extrabold leading-snug text-black">
                     Your Documents Deserve a Secure Home
                   </h3>
-                  <ul className="space-y-1.5 text-xs text-violet-100">
+                  <ul className="space-y-1.5 text-xs text-black/85">
                     {['Encrypted Storage', 'Access Controls', 'Audit Trail & History'].map((item) => (
                       <li key={item} className="flex items-center gap-2">
-                        <CheckCircle2 size={14} className="shrink-0 text-emerald-400" />
+                        <CheckCircle2 size={14} className="shrink-0 text-black" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -82,7 +82,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
                   <button
                     type="button"
                     onClick={onViewFullPricing}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#DFB669] bg-white/85 px-4 py-1.5 text-xs font-semibold text-black transition-colors hover:bg-white cursor-pointer"
                   >
                     <span>Learn More</span>
                     <ArrowRight size={12} />

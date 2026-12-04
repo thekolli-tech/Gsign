@@ -112,7 +112,7 @@ export class RazorpayCheckoutController {
           email: params.adminEmail,
         },
         theme: {
-          color: '#5b13ec',
+          color: '#FECD1C',
         },
         handler: async (response: {
           razorpay_order_id: string;

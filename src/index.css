@@ -239,7 +239,9 @@
   [class*="bg-purple-"].text-white,
   [class*="from-violet-"].text-white,
   [class*="from-purple-"].text-white,
-  [class*="from-brand-"].text-white {
+  [class*="from-brand-"].text-white,
+  [class*="bg-indigo-"].text-white,
+  [class*="from-indigo-"].text-white {
     color: #000000 !important;
   }
 }
