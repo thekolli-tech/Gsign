@@ -23,7 +23,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#FADADD]/75 dark:border-rose-300/20 bg-white/80 dark:bg-[#1F141B]/85 backdrop-blur-2xl shadow-[inset_0_-1px_0_rgba(242,145,163,0.22)]">
+    <header className="sticky top-0 z-50 border-b border-[#40B5BC]/30 dark:border-[#40B5BC]/25 bg-white/80 dark:bg-[#061E28]/88 backdrop-blur-2xl shadow-[inset_0_-1px_0_rgba(64,181,188,0.20)]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <button
           type="button"
@@ -33,60 +33,60 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
         >
           <img src={gsignLogo} alt="GSign" className="h-9 w-9 rounded-xl object-contain dark:bg-white/95 dark:p-0.5" />
           <div className="text-left leading-none">
-            <span className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-rose-50">
-              <span className="text-violet-700 dark:text-rose-300">G</span>Sign
+            <span className="text-xl font-extrabold tracking-tight text-[#061E28] dark:text-white">
+              <span className="text-[#473DF6] dark:text-[#40B5BC]">G</span>Sign
             </span>
-            <span className="block text-[9px] font-semibold uppercase tracking-widest text-slate-400 dark:text-rose-200/70">
+            <span className="block text-[9px] font-semibold uppercase tracking-widest text-[#86759F] dark:text-[#40B5BC]/80">
               by GENEMAX
             </span>
           </div>
         </button>
 
-        <nav aria-label="Primary" className="hidden items-center gap-6 text-sm font-medium text-slate-600 dark:text-rose-100/80 lg:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-6 text-sm font-medium text-[#061E28]/80 dark:text-slate-200 lg:flex">
           <button
             type="button"
             onClick={() => handleSectionClick('top')}
-            className="text-violet-700 dark:text-rose-300 font-semibold transition-colors hover:text-violet-800 dark:hover:text-rose-200 cursor-pointer"
+            className="text-[#473DF6] dark:text-[#40B5BC] font-semibold transition-colors hover:text-[#352CD4] dark:hover:text-white cursor-pointer"
           >
             Home
           </button>
           <button
             type="button"
             onClick={() => handleSectionClick('features')}
-            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 dark:hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1 transition-colors hover:text-[#061E28] dark:hover:text-white cursor-pointer"
           >
             <span>AI Assistant</span>
           </button>
           <button
             type="button"
             onClick={() => handleSectionClick('features')}
-            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 dark:hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1 transition-colors hover:text-[#061E28] dark:hover:text-white cursor-pointer"
           >
             <span>Features</span>
-            <ChevronDown size={13} className="text-slate-400 dark:text-rose-300/70" />
+            <ChevronDown size={13} className="text-[#86759F] dark:text-[#40B5BC]/80" />
           </button>
           <button
             type="button"
             onClick={() => handleSectionClick('solutions')}
-            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 dark:hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1 transition-colors hover:text-[#061E28] dark:hover:text-white cursor-pointer"
           >
             <span>Solutions</span>
-            <ChevronDown size={13} className="text-slate-400 dark:text-rose-300/70" />
+            <ChevronDown size={13} className="text-[#86759F] dark:text-[#40B5BC]/80" />
           </button>
           <button
             type="button"
             onClick={() => handleSectionClick('pricing')}
-            className="transition-colors hover:text-slate-950 dark:hover:text-white cursor-pointer"
+            className="transition-colors hover:text-[#061E28] dark:hover:text-white cursor-pointer"
           >
             Pricing
           </button>
           <button
             type="button"
             onClick={() => handleSectionClick('how-it-works')}
-            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 dark:hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1 transition-colors hover:text-[#061E28] dark:hover:text-white cursor-pointer"
           >
             <span>Resources</span>
-            <ChevronDown size={13} className="text-slate-400 dark:text-rose-300/70" />
+            <ChevronDown size={13} className="text-[#86759F] dark:text-[#40B5BC]/80" />
           </button>
         </nav>
 
@@ -94,14 +94,14 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           <button
             type="button"
             onClick={onSignIn}
-            className="hidden sm:inline-flex h-9 items-center rounded-full border border-[#F7B9C4] dark:border-rose-300/30 bg-white dark:bg-rose-950/60 px-4 text-xs font-semibold text-[#1F1720] dark:text-rose-100 transition-colors hover:bg-[#FFEFF5] dark:hover:bg-rose-900/60 cursor-pointer"
+            className="hidden sm:inline-flex h-9 items-center rounded-full border border-[#40B5BC]/50 dark:border-[#40B5BC]/40 bg-white dark:bg-[#0D2C3A] px-4 text-xs font-semibold text-[#061E28] dark:text-slate-100 transition-colors hover:bg-[#EFFBFC] dark:hover:bg-[#133A4B] cursor-pointer"
           >
             Login
           </button>
           <button
             type="button"
             onClick={onRegister}
-            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F291A3] to-[#E25B76] px-4 text-xs font-semibold text-white shadow-sm shadow-rose-300/40 transition-all hover:from-[#E86F87] hover:to-[#C9425F] cursor-pointer"
+            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#473DF6] to-[#40B5BC] px-4 text-xs font-semibold text-white shadow-sm shadow-[#473DF6]/30 transition-all hover:from-[#352CD4] hover:to-[#319AA1] cursor-pointer"
           >
             <span>Get Started</span>
             <ArrowRight size={13} />
@@ -119,8 +119,8 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
       </div>
 
       {mobileMenuOpen && (
-        <div className="border-t border-rose-100 dark:border-rose-300/20 bg-white dark:bg-[#2B1B24] px-4 py-4 shadow-lg lg:hidden">
-          <nav aria-label="Mobile" className="grid grid-cols-1 gap-1 text-sm font-medium text-slate-700 dark:text-rose-100">
+        <div className="border-t border-[#40B5BC]/25 dark:border-[#40B5BC]/20 bg-white dark:bg-[#0D2C3A] px-4 py-4 shadow-lg lg:hidden">
+          <nav aria-label="Mobile" className="grid grid-cols-1 gap-1 text-sm font-medium text-[#061E28] dark:text-slate-100">
             <button type="button" onClick={() => handleSectionClick('features')} className="rounded-lg px-3 py-2 text-left hover:bg-violet-50">
               Features
             </button>
@@ -150,7 +150,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                   setMobileMenuOpen(false);
                   onSignIn();
                 }}
-                className="h-10 rounded-full border border-[#F7B9C4] text-xs font-semibold text-[#1F1720]"
+                className="h-10 rounded-full border border-[#40B5BC]/50 text-xs font-semibold text-[#061E28] dark:text-slate-100"
               >
                 Login
               </button>
@@ -160,7 +160,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                   setMobileMenuOpen(false);
                   onRegister();
                 }}
-                className="h-10 rounded-full bg-gradient-to-r from-[#F291A3] to-[#E25B76] text-xs font-semibold text-white"
+                className="h-10 rounded-full bg-gradient-to-r from-[#473DF6] to-[#40B5BC] text-xs font-semibold text-white"
               >
                 Get Started
               </button>

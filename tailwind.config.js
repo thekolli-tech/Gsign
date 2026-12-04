@@ -13,74 +13,74 @@ export default {
       },
       colors: {
         brand: {
-          50: '#FFF9FB',   // Washi blush cream
-          100: '#FFEFF5',  // Soft Sakura mist
-          200: '#FADADD',  // Classic Sakura petal pink
-          300: '#F7B9C4',  // Soft cherry blossom
-          400: '#F291A3',  // Warm sakura rose
-          500: '#E86F87',  // Cute sakura coral-pink
-          600: '#E25B76',  // Primary sakura accent
-          700: '#C9425F',  // Deep cherry blossom
-          800: '#9E2F49',  // Plum-rose
-          900: '#6E2034',  // Dark sakura bark
-          950: '#3D101C',
+          50: '#EFFBFC',   // Airy Peacock Turquoise tint
+          100: '#D9F3F5',  // Soft Teal mist
+          200: '#AEE4E8',
+          300: '#40B5BC',  // Peacock Turquoise
+          400: '#5E68F7',
+          500: '#473DF6',  // Peacock Royal Blue
+          600: '#473DF6',
+          700: '#352CD4',
+          800: '#231D96',
+          900: '#102938',
+          950: '#061E28',  // Deep Peacock Midnight
         },
         violet: {
-          50: '#FFF9FB',
-          100: '#FFEFF5',
-          200: '#FADADD',
-          300: '#F7B9C4',
-          400: '#F291A3',
-          500: '#E86F87',
-          600: '#E25B76',
-          700: '#C9425F',
-          800: '#9E2F49',
-          900: '#6E2034',
-          950: '#3D101C',
+          50: '#EFFBFC',
+          100: '#D9F3F5',
+          200: '#AEE4E8',
+          300: '#40B5BC',
+          400: '#5E68F7',
+          500: '#473DF6',
+          600: '#473DF6',
+          700: '#352CD4',
+          800: '#231D96',
+          900: '#102938',
+          950: '#061E28',
         },
         purple: {
-          50: '#FFF9FB',
-          100: '#FFEFF5',
-          200: '#FADADD',
-          300: '#F7B9C4',
-          400: '#F291A3',
-          500: '#E86F87',
-          600: '#E25B76',
-          700: '#C9425F',
-          800: '#9E2F49',
-          900: '#6E2034',
-          950: '#3D101C',
+          50: '#F4F2F7',
+          100: '#E6E1EE',
+          200: '#C8BED8',
+          300: '#86759F',  // Peacock Plum-Slate
+          400: '#6D5C8A',
+          500: '#473DF6',
+          600: '#40B5BC',  // Peacock Turquoise gradient pair
+          700: '#3B8842',  // Peacock Emerald
+          800: '#1B4938',
+          900: '#0D2C3A',
+          950: '#061E28',
         },
         fuchsia: {
-          50: '#FFF9FB',
-          100: '#FFEFF5',
-          200: '#FADADD',
-          300: '#F7B9C4',
-          400: '#F291A3',
-          500: '#E86F87',
-          600: '#E25B76',
-          700: '#C9425F',
-          800: '#9E2F49',
-          900: '#6E2034',
-          950: '#3D101C',
+          50: '#EFFBFC',
+          100: '#D9F3F5',
+          200: '#AEE4E8',
+          300: '#40B5BC',
+          400: '#86759F',
+          500: '#473DF6',
+          600: '#3B8842',
+          700: '#2D6A33',
+          800: '#102938',
+          900: '#0A222D',
+          950: '#061E28',
         },
         indigo: {
-          50: '#FFF9FB',
-          100: '#FFEFF5',
-          200: '#FADADD',
-          300: '#F7B9C4',
-          400: '#F291A3',
-          500: '#E86F87',
-          600: '#E25B76',
-          700: '#C9425F',
-          800: '#9E2F49',
-          900: '#6E2034',
-          950: '#3D101C',
+          50: '#EFFBFC',
+          100: '#D9F3F5',
+          200: '#AEE4E8',
+          300: '#40B5BC',
+          400: '#5E68F7',
+          500: '#473DF6',
+          600: '#473DF6',
+          700: '#352CD4',
+          800: '#231D96',
+          900: '#102938',
+          950: '#061E28',
         },
         navy: {
-          800: '#2B2126',
-          900: '#1F1720',
-          950: '#140E13',
+          800: '#0D2C3A',
+          900: '#061E28',
+          950: '#04131A',
         }
       },
       boxShadow: {

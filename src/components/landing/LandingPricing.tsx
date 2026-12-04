@@ -56,25 +56,25 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
     <section id="pricing" className="py-14 sm:py-18">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-          {/* Left: Security Japanese Sakura Card */}
+          {/* Left: Security Peacock Feather Card */}
           <div className="lg:col-span-5">
-            <div className="relative overflow-hidden rounded-3xl border border-[#F7B9C4] dark:border-rose-300/25 bg-gradient-to-br from-[#FFF5F8] via-[#FFE4EC] to-[#FADADD] dark:from-[#2D1926] dark:via-[#381E2E] dark:to-[#22121C] p-6 text-[#1F1720] dark:text-rose-50 shadow-xl">
+            <div className="relative overflow-hidden rounded-3xl border border-[#40B5BC]/35 bg-gradient-to-br from-[#061E28] via-[#0D2F3E] to-[#1A2056] p-6 text-white shadow-xl">
               <div className="grid items-center gap-4 sm:grid-cols-12">
                 <div className="sm:col-span-5">
                   <img
                     src={securityShieldImg}
                     alt="Encrypted Document Vault Security Shield"
-                    className="mx-auto h-36 w-36 rounded-2xl object-cover shadow-lg ring-1 ring-[#F291A3] dark:ring-rose-300/30"
+                    className="mx-auto h-36 w-36 rounded-2xl object-cover shadow-lg ring-1 ring-[#40B5BC]/40"
                   />
                 </div>
                 <div className="space-y-3 sm:col-span-7">
-                  <h3 className="text-xl font-extrabold leading-snug text-[#1F1720] dark:text-rose-50">
+                  <h3 className="text-xl font-extrabold leading-snug text-white">
                     Your Documents Deserve a Secure Home
                   </h3>
-                  <ul className="space-y-1.5 text-xs text-[#1F1720]/85 dark:text-rose-100/85">
+                  <ul className="space-y-1.5 text-xs text-slate-200">
                     {['Encrypted Storage', 'Access Controls', 'Audit Trail & History'].map((item) => (
                       <li key={item} className="flex items-center gap-2">
-                        <CheckCircle2 size={14} className="shrink-0 text-[#E25B76] dark:text-rose-300" />
+                        <CheckCircle2 size={14} className="shrink-0 text-[#40B5BC]" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -82,7 +82,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
                   <button
                     type="button"
                     onClick={onViewFullPricing}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#F291A3] dark:border-rose-300/30 bg-white/85 dark:bg-rose-950/60 px-4 py-1.5 text-xs font-semibold text-[#1F1720] dark:text-rose-50 transition-colors hover:bg-white dark:hover:bg-rose-900/60 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#40B5BC]/40 bg-[#40B5BC]/15 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#40B5BC]/25 cursor-pointer"
                   >
                     <span>Learn More</span>
                     <ArrowRight size={12} />
