@@ -11,6 +11,23 @@ import {
   X,
 } from 'lucide-react';
 import { ActiveView, useApp } from '../../context/AppContext';
+import confidentImg from '../../assets/character/confident.png';
+import presentImg from '../../assets/character/present.png';
+import celebrateImg from '../../assets/character/celebrate.png';
+import laptopImg from '../../assets/character/laptop.png';
+import thinkingImg from '../../assets/character/thinking.png';
+import cheeringImg from '../../assets/character/cheering.png';
+
+type CharacterPose = 'confident' | 'present' | 'celebrate' | 'laptop' | 'thinking' | 'cheering';
+
+const POSE_SRC: Record<CharacterPose, string> = {
+  confident: confidentImg,
+  present: presentImg,
+  celebrate: celebrateImg,
+  laptop: laptopImg,
+  thinking: thinkingImg,
+  cheering: cheeringImg,
+};
 
 interface ChatMessage {
   id: string;
@@ -20,48 +37,57 @@ interface ChatMessage {
   onAction?: () => void;
 }
 
-const getContextTips = (activeView: ActiveView, firstName?: string): string[] => {
-  const hi = firstName ? `Hey ${firstName}!` : 'Hi there!';
+interface PromptCheckIn {
+  question: string;
+  yesLabel: string;
+  laterLabel: string;
+  yesReply: string;
+  actionView?: ActiveView;
+  actionSection?: string;
+}
+
+const getCheckInForView = (activeView: ActiveView, firstName?: string): PromptCheckIn => {
+  const hi = firstName ? `Hey ${firstName}!` : 'Hey there!';
   switch (activeView) {
     case 'landing':
-      return [
-        `${hi} I'm Signo, your GSign AI buddy. Click me to chat!`,
-        'Want an Employment Agreement drafted in 10 seconds? Ask me!',
-        'Try the Sun/Moon button at the top to switch Light & Dark mode!',
-        'Scroll down to compare Drawn, OTP & Biometric signing!',
-      ];
+      return {
+        question: `${hi} Want me to help you create or sign an agreement?`,
+        yesLabel: 'Yes, show me!',
+        laterLabel: 'Remind me later',
+        yesReply: 'Nice! Let me show you how fast GSign AI works!',
+        actionView: 'landing',
+        actionSection: 'features',
+      };
     case 'dashboard':
-      return [
-        `${hi} Welcome back! Need help navigating your workspace?`,
-        'I can jump you straight to Agreements, Templates, or HR!',
-        'Click me anytime if you want a quick walkthrough.',
-      ];
+      return {
+        question: `${hi} Need a quick hand navigating your workspace?`,
+        yesLabel: 'Yes, guide me',
+        laterLabel: 'Remind me later',
+        yesReply: 'Nice! Ask me anything or pick a shortcut below!',
+      };
     case 'agreements':
     case 'agreement_detail':
-      return [
-        'Tip: You can generate agreements with AI or send via OTP/eSign!',
-        'Need to check signing status or audit trail? Just ask me!',
-      ];
-    case 'interview_forms':
-    case 'interview_appointments':
-      return [
-        'Managing Recruitment? I can guide you between Forms & Appointments!',
-      ];
-    case 'employees':
-    case 'vault':
-    case 'onboarding':
-      return [
-        'All HR files in Document Vault are encrypted & tenant-isolated!',
-      ];
+      return {
+        question: `${hi} Want to draft a new agreement with AI?`,
+        yesLabel: 'Yes, open AI',
+        laterLabel: 'Remind me later',
+        yesReply: 'Awesome! Taking you to the AI Assistant!',
+        actionView: 'ai_assistant',
+      };
     case 'pricing':
-      return [
-        'Annual plans save 17%! Ask me which plan fits your team best.',
-      ];
+      return {
+        question: `${hi} Need help choosing the right plan?`,
+        yesLabel: 'Yes, help me',
+        laterLabel: 'Remind me later',
+        yesReply: 'Annual plans save 17%! Tell me your team size and I will recommend one.',
+      };
     default:
-      return [
-        `${hi} I'm Signo! Click me anytime to chat or jump to any module.`,
-        'Ask me anything about agreements, signing, HR, or pricing!',
-      ];
+      return {
+        question: `${hi} Have a question about GSign? I'm right here!`,
+        yesLabel: 'Chat now',
+        laterLabel: 'Remind me later',
+        yesReply: 'Awesome! What would you like to do today?',
+      };
   }
 };
 
@@ -70,62 +96,89 @@ export const WalkingRobotGuide: React.FC = () => {
 
   const firstName = currentUser?.fullName?.trim().split(/\s+/)[0];
 
-  // Position in viewport (x from left, bottom from viewport bottom so he's never stuck at bottom edge)
-  const [pos, setPos] = useState<{ x: number; bottom: number }>({ x: 48, bottom: 112 });
+  // Phase mimics reference video: walk-in -> ask (with Yes / Remind me later) -> walk-out -> returns periodically
+  const [phase, setPhase] = useState<'walking-in' | 'asking' | 'walking-out' | 'resting'>('walking-in');
+  const [pos, setPos] = useState<{ x: number; bottom: number }>({ x: -110, bottom: 96 });
   const [direction, setDirection] = useState<1 | -1>(1);
+  const [pose, setPose] = useState<CharacterPose>('confident');
   const [isHovered, setIsHovered] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [isBlinking, setIsBlinking] = useState(false);
-  const [isSpeaking, setIsSpeaking] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [bubbleDismissed, setBubbleDismissed] = useState(false);
-  const [promptIndex, setPromptIndex] = useState(0);
+  const [statusReply, setStatusReply] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
       sender: 'bot',
       text: firstName
-        ? `Hey ${firstName}! I'm Signo, your living GSign AI companion. Talk to me anytime!`
-        : "Hey human! I'm Signo, your living GSign AI companion. Ask me anything or let me guide you!",
+        ? `Hey ${firstName}! I'm Aria, your GSign AI guide. Ask me anything or let me take you where you need!`
+        : "Hey there! I'm Aria, your GSign AI guide. Ask me anything or let me show you around!",
     },
   ]);
 
   const posRef = useRef(pos);
-  const velRef = useRef<{ vx: number; vy: number }>({ vx: 44, vy: 14 });
-  const draggingRef = useRef<{ active: boolean; startX: number; startY: number; origX: number; origBottom: number; moved: boolean }>({
+  const draggingRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    origX: number;
+    origBottom: number;
+    moved: boolean;
+  }>({
     active: false,
     startX: 0,
     startY: 0,
     origX: 48,
-    origBottom: 112,
+    origBottom: 96,
     moved: false,
   });
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
-  const tips = getContextTips(activeView, firstName);
-  const isWalking = !isHovered && !isPaused && !isOpen;
+  const checkIn = getCheckInForView(activeView, firstName);
 
-  // Natural eye blinking every ~3.8s
-  useEffect(() => {
-    const blinkInterval = window.setInterval(() => {
-      setIsBlinking(true);
-      window.setTimeout(() => setIsBlinking(false), 160);
-    }, 3800);
-    return () => window.clearInterval(blinkInterval);
-  }, []);
+  const speakText = (text: string) => {
+    if (!voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.04;
+      utter.pitch = 1.15;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore speech synthesis errors on restricted browsers
+    }
+  };
 
-  // Roam smoothly in both X and Y (above bottom edge: 88px..230px)
+  // Trigger a fresh walk-in when switching pages
   useEffect(() => {
-    if (!isWalking) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
+    if (prefersReduced) {
+      posRef.current = { x: 48, bottom: 96 };
+      setPos({ x: 48, bottom: 96 });
+      setPhase('asking');
+      setPose('present');
+      return;
+    }
+    setStatusReply(null);
+    posRef.current = { x: -110, bottom: 96 };
+    setPos({ x: -110, bottom: 96 });
+    setDirection(1);
+    setPose('confident');
+    setPhase('walking-in');
+  }, [activeView]);
+
+  // Smooth walk-in / walk-out animation like the reference video
+  useEffect(() => {
+    if (isPaused || isOpen || isHovered) return;
+    if (phase !== 'walking-in' && phase !== 'walking-out') return;
 
     let rafId = 0;
     let lastTime = performance.now();
+    const targetX = Math.min(72, Math.max(28, (window.innerWidth || 1024) * 0.06));
+    const exitX = (window.innerWidth || 1024) + 120;
 
     const step = (now: number) => {
       if (draggingRef.current.active) {
@@ -133,79 +186,55 @@ export const WalkingRobotGuide: React.FC = () => {
         rafId = requestAnimationFrame(step);
         return;
       }
-
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
+      const speed = 155; // brisk friendly walk
 
-      const vw = window.innerWidth || 1024;
-      const vh = window.innerHeight || 768;
-      const maxX = Math.max(40, vw - 104);
-      const minBottom = 88;
-      const maxBottom = Math.max(140, Math.min(250, vh - 220));
-
-      let nextX = posRef.current.x + velRef.current.vx * dt;
-      let nextBottom = posRef.current.bottom + velRef.current.vy * dt;
-
-      if (nextX >= maxX) {
-        nextX = maxX;
-        velRef.current.vx = -Math.abs(velRef.current.vx);
-        setDirection(-1);
-      } else if (nextX <= 20) {
-        nextX = 20;
-        velRef.current.vx = Math.abs(velRef.current.vx);
-        setDirection(1);
+      if (phase === 'walking-in') {
+        const nextX = posRef.current.x + speed * dt;
+        if (nextX >= targetX) {
+          posRef.current = { ...posRef.current, x: targetX };
+          setPos(posRef.current);
+          setPose('present');
+          setPhase('asking');
+          return;
+        }
+        posRef.current = { ...posRef.current, x: nextX };
+        setPos(posRef.current);
+      } else if (phase === 'walking-out') {
+        const nextX = posRef.current.x + speed * 1.15 * dt;
+        if (nextX >= exitX) {
+          setPhase('resting');
+          return;
+        }
+        posRef.current = { ...posRef.current, x: nextX };
+        setPos(posRef.current);
       }
 
-      if (nextBottom >= maxBottom) {
-        nextBottom = maxBottom;
-        velRef.current.vy = -Math.abs(velRef.current.vy);
-      } else if (nextBottom <= minBottom) {
-        nextBottom = minBottom;
-        velRef.current.vy = Math.abs(velRef.current.vy);
-      }
-
-      posRef.current = { x: nextX, bottom: nextBottom };
-      setPos({ x: nextX, bottom: nextBottom });
       rafId = requestAnimationFrame(step);
     };
 
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
-  }, [isWalking]);
+  }, [phase, isPaused, isOpen, isHovered]);
 
-  // Cycle contextual speech bubble prompts
+  // If she walked off after "Remind me later", return gently after 28s
   useEffect(() => {
-    setPromptIndex(0);
-    setBubbleDismissed(false);
-  }, [activeView]);
-
-  useEffect(() => {
-    if (isOpen || bubbleDismissed) return;
-    const timer = window.setInterval(() => {
-      setPromptIndex((prev) => (prev + 1) % tips.length);
-    }, 6500);
-    return () => window.clearInterval(timer);
-  }, [isOpen, bubbleDismissed, tips.length]);
+    if (phase !== 'resting') return;
+    const timer = window.setTimeout(() => {
+      posRef.current = { x: -110, bottom: 96 };
+      setPos({ x: -110, bottom: 96 });
+      setDirection(1);
+      setStatusReply(null);
+      setPose('confident');
+      setPhase('walking-in');
+    }, 28000);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isOpen]);
-
-  const speakText = (text: string) => {
-    if (!voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = 1.05;
-      utter.pitch = 1.12;
-      utter.onstart = () => setIsSpeaking(true);
-      utter.onend = () => setIsSpeaking(false);
-      utter.onerror = () => setIsSpeaking(false);
-      window.speechSynthesis.speak(utter);
-    } catch {
-      setIsSpeaking(false);
-    }
-  };
 
   const navigateOrScroll = (view: ActiveView, sectionId?: string) => {
     setIsOpen(false);
@@ -224,74 +253,109 @@ export const WalkingRobotGuide: React.FC = () => {
     }
   };
 
+  const handleQuickYes = () => {
+    setPose('celebrate');
+    setStatusReply(checkIn.yesReply);
+    speakText(checkIn.yesReply);
+    window.setTimeout(() => {
+      setStatusReply(null);
+      if (checkIn.actionView || checkIn.actionSection) {
+        navigateOrScroll(checkIn.actionView || activeView, checkIn.actionSection);
+      } else {
+        setPose('laptop');
+        setIsOpen(true);
+      }
+    }, 1100);
+  };
+
+  const handleQuickLater = () => {
+    setPose('confident');
+    setStatusReply('Okay, I will check back soon!');
+    window.setTimeout(() => {
+      setStatusReply(null);
+      setDirection(1);
+      setPhase('walking-out');
+    }, 900);
+  };
+
   const pushReply = (userText: string) => {
     const q = userText.toLowerCase();
     let reply: Omit<ChatMessage, 'id' | 'sender'>;
+    let nextPose: CharacterPose = 'present';
 
     if (/\b(hi|hello|hey|yo|namaste|good morning|good evening)\b/.test(q)) {
+      nextPose = 'cheering';
       reply = {
         text: firstName
-          ? `Hey ${firstName}! Great to see you! Ask me anything about GSign or tell me where you'd like to go.`
-          : "Hello human! I'm Signo, roaming around GSign to help you out. What can I help you with today?",
+          ? `Hey ${firstName}! Great to see you! Ask me anything or tell me where you want to go.`
+          : "Hey there! I'm Aria, your GSign AI guide. How can I help you today?",
       };
     } else if (q.includes('who are you') || q.includes('your name') || q.includes('how are you')) {
+      nextPose = 'confident';
       reply = {
-        text: "I'm Signo, GSign's living AI assistant! I'm doing great—patrolling the workspace, drafting agreements, and helping humans like you.",
-      };
-    } else if (q.includes('joke')) {
-      reply = {
-        text: 'Why did the PDF go to therapy? Because it had too many unresolved signatures! Want to see how fast I sign them?',
-        actionLabel: 'Try Demo Sandbox',
-        onAction: () => navigateOrScroll('demo_agreement'),
+        text: "I'm Aria, GSign's interactive AI guide! I help visitors explore AI drafting, e-signatures, HR Vault, and onboarding.",
       };
     } else if (q.includes('theme') || q.includes('dark') || q.includes('light')) {
+      nextPose = 'celebrate';
       reply = {
-        text: `You're currently in ${theme} mode! Want me to switch it for you right now?`,
+        text: `You're in ${theme} mode right now. Want me to switch it for you?`,
         actionLabel: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
         onAction: () => toggleTheme(),
       };
     } else if (q.includes('price') || q.includes('plan') || q.includes('cost') || q.includes('billing')) {
+      nextPose = 'thinking';
       reply = {
-        text: 'We offer transparent monthly and annual paid plans (annual saves 17%!). Let me take you to the plans.',
+        text: 'We have transparent monthly and annual plans (annual saves 17%!). Let me show you the plans.',
         actionLabel: 'View Pricing',
-        onAction: () => navigateOrScroll(activeView === 'landing' ? 'landing' : 'pricing', activeView === 'landing' ? 'pricing' : undefined),
+        onAction: () =>
+          navigateOrScroll(
+            activeView === 'landing' ? 'landing' : 'pricing',
+            activeView === 'landing' ? 'pricing' : undefined,
+          ),
       };
     } else if (q.includes('sign') || q.includes('otp') || q.includes('biometric') || q.includes('aadhaar')) {
+      nextPose = 'present';
       reply = {
         text: 'GSign supports Drawn Signatures, OTP-Verified Signing, and Biometric/WebAuthn verification with full audit trails.',
         actionLabel: activeView === 'landing' ? 'Compare Signing' : 'Open Agreements',
-        onAction: () => navigateOrScroll(activeView === 'landing' ? 'landing' : 'agreements', activeView === 'landing' ? 'compare' : undefined),
-      };
-    } else if (q.includes('recruit') || q.includes('interview') || q.includes('hr') || q.includes('employee') || q.includes('vault')) {
-      reply = {
-        text: 'GSign includes Recruitment (Interview Forms & Appointments), Employee Onboarding, and an encrypted Document Vault!',
-        actionLabel: currentUser ? 'Open Employees' : 'Explore Features',
-        onAction: () => navigateOrScroll(currentUser ? 'employees' : 'landing', currentUser ? undefined : 'features'),
+        onAction: () =>
+          navigateOrScroll(
+            activeView === 'landing' ? 'landing' : 'agreements',
+            activeView === 'landing' ? 'compare' : undefined,
+          ),
       };
     } else if (q.includes('ai') || q.includes('draft') || q.includes('agreement') || q.includes('offer')) {
+      nextPose = 'laptop';
       reply = {
-        text: 'Describe any agreement—like an Employment Offer or NDA—and GSign AI drafts, formats, and prepares it for signing in seconds.',
+        text: 'Tell GSign AI what you need—like an Employment Agreement or NDA—and it drafts and prepares it for signing in seconds!',
         actionLabel: currentUser ? 'Open AI Assistant' : 'Explore AI Features',
-        onAction: () => navigateOrScroll(currentUser ? 'ai_assistant' : 'landing', currentUser ? undefined : 'features'),
+        onAction: () =>
+          navigateOrScroll(
+            currentUser ? 'ai_assistant' : 'landing',
+            currentUser ? undefined : 'features',
+          ),
       };
     } else if (q.includes('start') || q.includes('register') || q.includes('signup') || q.includes('onboard')) {
+      nextPose = 'celebrate';
       reply = {
-        text: 'Setting up your workspace takes under 2 minutes—verify your email, pick a plan, and start sending agreements!',
+        text: 'Workspace setup takes under 2 minutes—verify your email, choose a plan, and start sending agreements!',
         actionLabel: currentUser ? 'Go to Dashboard' : 'Create Company Account',
         onAction: () => navigateOrScroll(currentUser ? 'dashboard' : 'register_company'),
       };
-    } else if (q.includes('thank')) {
-      reply = {
-        text: "You're very welcome! I'll be floating right here whenever you need me.",
-      };
     } else {
+      nextPose = 'thinking';
       reply = {
-        text: "I'm here across every page to guide you! Ask me about AI drafting, e-signatures, HR & Recruitment, pricing, or switching themes.",
+        text: 'I can help you with AI agreement drafting, e-signatures, HR Document Vault, or pricing. Try a quick topic below!',
         actionLabel: currentUser ? 'Go to Dashboard' : 'Tour Features',
-        onAction: () => navigateOrScroll(currentUser ? 'dashboard' : 'landing', currentUser ? undefined : 'features'),
+        onAction: () =>
+          navigateOrScroll(
+            currentUser ? 'dashboard' : 'landing',
+            currentUser ? undefined : 'features',
+          ),
       };
     }
 
+    setPose(nextPose);
     setMessages((prev) => [
       ...prev,
       { id: `u-${Date.now()}`, sender: 'user', text: userText },
@@ -329,8 +393,8 @@ export const WalkingRobotGuide: React.FC = () => {
     }
     const vw = window.innerWidth || 1024;
     const vh = window.innerHeight || 768;
-    const nextX = Math.max(12, Math.min(vw - 96, draggingRef.current.origX + dx));
-    const nextBottom = Math.max(24, Math.min(vh - 130, draggingRef.current.origBottom - dy));
+    const nextX = Math.max(12, Math.min(vw - 110, draggingRef.current.origX + dx));
+    const nextBottom = Math.max(24, Math.min(vh - 180, draggingRef.current.origBottom - dy));
     if (dx !== 0) setDirection(dx > 0 ? 1 : -1);
     posRef.current = { x: nextX, bottom: nextBottom };
     setPos({ x: nextX, bottom: nextBottom });
@@ -340,6 +404,8 @@ export const WalkingRobotGuide: React.FC = () => {
     const wasMoved = draggingRef.current.moved;
     draggingRef.current.active = false;
     if (!wasMoved) {
+      setPhase('asking');
+      setPose((prev) => (prev === 'present' ? 'laptop' : 'present'));
       setIsOpen((prev) => {
         const next = !prev;
         if (next) {
@@ -347,14 +413,35 @@ export const WalkingRobotGuide: React.FC = () => {
         }
         return next;
       });
-      setBubbleDismissed(false);
     }
   };
+
+  // When she's resting off-screen, show a small friendly "Summon Aria" pill so she's always accessible
+  if (phase === 'resting' && !isOpen) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          posRef.current = { x: -110, bottom: 96 };
+          setPos({ x: -110, bottom: 96 });
+          setDirection(1);
+          setStatusReply(null);
+          setPose('confident');
+          setPhase('walking-in');
+        }}
+        className="fixed bottom-6 left-6 z-50 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#C86B82] to-[#9E3F55] px-3.5 py-2 text-xs font-semibold text-white shadow-lg hover:from-[#B04D65] hover:to-[#7A1E33] cursor-pointer"
+      >
+        <MessageCircle size={14} />
+        <span>Ask Aria</span>
+      </button>
+    );
+  }
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
   const anchorRight = pos.x > vw * 0.52;
   const openBelow = pos.bottom > vh * 0.55;
+  const isWalking = (phase === 'walking-in' || phase === 'walking-out') && !isPaused && !isOpen && !isHovered;
 
   return (
     <div
@@ -363,17 +450,17 @@ export const WalkingRobotGuide: React.FC = () => {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* Interactive Chat / Guide Popover */}
+      {/* Interactive Chat Popover */}
       {isOpen && (
         <div
           className={`absolute w-[310px] sm:w-[340px] rounded-2xl glass-panel-elevated overflow-hidden shadow-2xl ${
             anchorRight ? 'right-0' : 'left-0'
-          } ${openBelow ? 'top-28' : 'bottom-24'}`}
+          } ${openBelow ? 'top-36' : 'bottom-36'}`}
         >
           <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#C86B82] to-[#9E3F55] px-3.5 py-2.5 text-white">
             <div className="flex items-center gap-2">
               <Sparkles size={15} />
-              <span className="text-xs font-bold tracking-tight">Signo · GSign AI</span>
+              <span className="text-xs font-bold tracking-tight">Aria · GSign AI Guide</span>
             </div>
             <div className="flex items-center gap-1">
               <button
@@ -392,8 +479,8 @@ export const WalkingRobotGuide: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsPaused((p) => !p)}
-                title={isPaused ? 'Resume roaming' : 'Pause roaming'}
-                aria-label={isPaused ? 'Resume roaming' : 'Pause roaming'}
+                title={isPaused ? 'Resume walking' : 'Pause walking'}
+                aria-label={isPaused ? 'Resume walking' : 'Pause walking'}
                 className="rounded-lg p-1 text-white/85 hover:bg-white/20 hover:text-white cursor-pointer"
               >
                 {isPaused ? <Play size={13} /> : <Pause size={13} />}
@@ -441,7 +528,7 @@ export const WalkingRobotGuide: React.FC = () => {
 
           <div className="flex flex-wrap gap-1.5 border-t border-[#E8A8B8]/40 dark:border-[#C86B82]/25 px-3 py-2">
             {[
-              { label: 'Hi Signo!', query: 'Hi!' },
+              { label: 'Hi Aria!', query: 'Hi!' },
               { label: 'AI Drafting', query: 'How does AI agreement drafting work?' },
               { label: 'Signing', query: 'What signing methods do you support?' },
               { label: 'Pricing', query: 'What plans and pricing do you offer?' },
@@ -465,7 +552,7 @@ export const WalkingRobotGuide: React.FC = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Talk to Signo..."
+              placeholder="Talk to Aria..."
               className="flex-1 rounded-xl bg-white/85 dark:bg-[#3B2429] border border-[#E8A8B8]/70 dark:border-[#C86B82]/35 px-2.5 py-1.5 text-xs text-[#2B1B1E] dark:text-[#F6D5DC] placeholder:text-neutral-500 outline-none focus:border-[#9E3F55]"
             />
             <button
@@ -479,120 +566,61 @@ export const WalkingRobotGuide: React.FC = () => {
         </div>
       )}
 
-      {/* Floating Speech Bubble while roaming */}
-      {!isOpen && !bubbleDismissed && (
+      {/* Video-style "Comes and Asks" Prompt Bubble with Yes / Remind me later */}
+      {!isOpen && phase === 'asking' && (
         <div
-          className={`absolute w-56 rounded-2xl glass-panel-elevated px-3 py-2 text-[11px] font-medium text-[#2B1B1E] dark:text-[#F6D5DC] shadow-lg ${
-            anchorRight ? 'right-0' : 'left-0'
-          } ${openBelow ? 'top-[92px]' : 'bottom-[92px]'}`}
+          className={`absolute w-64 rounded-2xl glass-panel-elevated p-3 text-xs text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xl ${
+            anchorRight ? 'right-0' : 'left-20'
+          } bottom-[104px]`}
         >
-          <div className="flex items-start justify-between gap-1.5">
-            <button
-              type="button"
-              onClick={() => setIsOpen(true)}
-              className="text-left leading-snug hover:text-[#7A1E33] dark:hover:text-white cursor-pointer"
-            >
-              {tips[promptIndex % tips.length]}
-            </button>
-            <button
-              type="button"
-              onClick={() => setBubbleDismissed(true)}
-              aria-label="Dismiss tip"
-              className="shrink-0 rounded p-0.5 text-neutral-400 hover:text-[#7A1E33] dark:hover:text-white cursor-pointer"
-            >
-              <X size={11} />
-            </button>
-          </div>
+          {statusReply ? (
+            <p className="font-semibold text-[#7A1E33] dark:text-[#E8A8B8]">{statusReply}</p>
+          ) : (
+            <>
+              <p className="font-semibold leading-snug">{checkIn.question}</p>
+              <div className="mt-2.5 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleQuickYes}
+                  className="rounded-lg bg-gradient-to-r from-[#C86B82] to-[#9E3F55] px-3 py-1 text-[11px] font-bold text-white shadow-xs hover:from-[#B04D65] hover:to-[#7A1E33] cursor-pointer"
+                >
+                  {checkIn.yesLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleQuickLater}
+                  className="rounded-lg border border-[#E8A8B8] dark:border-[#C86B82]/40 bg-white/80 dark:bg-[#3B2429] px-2.5 py-1 text-[11px] font-medium text-[#2B1B1E] dark:text-[#F6D5DC] hover:bg-[#F6D5DC]/60 dark:hover:bg-[#4A2C33] cursor-pointer"
+                >
+                  {checkIn.laterLabel}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 
-      {/* Living Animated Robot (drag to move, click to talk) */}
+      {/* Living Female 3D Character Sprite */}
       <button
         type="button"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        aria-label="Talk to Signo, GSign AI interactive guide"
+        aria-label="Talk to Aria, GSign AI interactive guide"
         title="Click to talk or drag me anywhere!"
         className={`group relative flex flex-col items-center focus:outline-none touch-none cursor-grab active:cursor-grabbing ${
-          isWalking ? 'robot-walking' : 'robot-idle'
+          isWalking ? 'robot-walking' : ''
         }`}
       >
-        <div
-          className="transition-transform duration-300"
+        <img
+          src={POSE_SRC[pose]}
+          alt="Aria - GSign AI Companion"
+          draggable={false}
+          className="h-32 w-auto object-contain drop-shadow-[0_10px_18px_rgba(43,27,30,0.35)] transition-transform duration-300"
           style={{ transform: `scaleX(${direction})` }}
-        >
-          <svg
-            width="76"
-            height="84"
-            viewBox="0 0 80 88"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="drop-shadow-lg"
-          >
-            {/* Antenna */}
-            <line x1="40" y1="6" x2="40" y2="14" stroke="#9E3F55" strokeWidth="2.5" strokeLinecap="round" />
-            <circle cx="40" cy="5" r={isSpeaking ? 3.8 : 3} fill="#40E0D0" />
-
-            {/* Head */}
-            <rect x="17" y="13" width="46" height="30" rx="14" fill="#FFFFFF" stroke="#C86B82" strokeWidth="2" />
-            {/* Ear pods */}
-            <rect x="12" y="22" width="6" height="12" rx="3" fill="#9E3F55" />
-            <rect x="62" y="22" width="6" height="12" rx="3" fill="#9E3F55" />
-            {/* Visor */}
-            <rect x="23" y="18" width="34" height="20" rx="9" fill="#2B1B1E" />
-
-            {/* Expressive Eyes (blink / happy ^^) */}
-            {isBlinking ? (
-              <>
-                <line x1="29" y1="28" x2="36" y2="28" stroke="#5EEAD4" strokeWidth="2.5" strokeLinecap="round" />
-                <line x1="44" y1="28" x2="51" y2="28" stroke="#5EEAD4" strokeWidth="2.5" strokeLinecap="round" />
-              </>
-            ) : (
-              <>
-                <path d="M29 28.5C30.2 25.5 34.8 25.5 36 28.5" stroke="#5EEAD4" strokeWidth="2.8" strokeLinecap="round" />
-                <path d="M44 28.5C45.2 25.5 49.8 25.5 51 28.5" stroke="#5EEAD4" strokeWidth="2.8" strokeLinecap="round" />
-              </>
-            )}
-
-            {/* Animated talking mouth glow */}
-            {isSpeaking && (
-              <rect x="35" y="32.5" width="10" height="3" rx="1.5" fill="#5EEAD4" />
-            )}
-
-            {/* Neck */}
-            <rect x="35" y="43" width="10" height="4" rx="2" fill="#C86B82" />
-
-            {/* Left Arm */}
-            <g className="robot-arm-left" style={{ transformOrigin: '22px 52px' }}>
-              <rect x="12" y="49" width="9" height="17" rx="4.5" fill="#FFFFFF" stroke="#C86B82" strokeWidth="1.8" />
-            </g>
-
-            {/* Right Waving Arm */}
-            <g className="robot-arm-right" style={{ transformOrigin: '58px 52px' }}>
-              <rect x="59" y="46" width="9" height="17" rx="4.5" fill="#FFFFFF" stroke="#C86B82" strokeWidth="1.8" />
-            </g>
-
-            {/* Torso */}
-            <rect x="23" y="47" width="34" height="24" rx="11" fill="#FFFFFF" stroke="#C86B82" strokeWidth="2" />
-            {/* Chest core */}
-            <circle cx="40" cy="59" r="4.5" fill="#F6D5DC" stroke="#9E3F55" strokeWidth="1.5" />
-            <circle cx="40" cy="59" r="2" fill="#5EEAD4" />
-
-            {/* Walking Legs */}
-            <g className="robot-leg-left" style={{ transformOrigin: '32px 70px' }}>
-              <rect x="28" y="69" width="8" height="12" rx="4" fill="#9E3F55" />
-            </g>
-            <g className="robot-leg-right" style={{ transformOrigin: '48px 70px' }}>
-              <rect x="44" y="69" width="8" height="12" rx="4" fill="#C86B82" />
-            </g>
-          </svg>
-        </div>
-
-        <div className="h-2 w-12 rounded-full bg-[#2B1B1E]/20 dark:bg-black/45 blur-[2px] -mt-1" />
-        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#9E3F55] px-2.5 py-0.5 text-[9px] font-bold text-white shadow-sm group-hover:bg-[#7A1E33]">
-          <MessageCircle size={9} />
-          <span>Talk to Signo</span>
+        />
+        <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-[#9E3F55] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm group-hover:bg-[#7A1E33]">
+          <MessageCircle size={10} />
+          <span>Talk to Aria</span>
         </span>
       </button>
     </div>
