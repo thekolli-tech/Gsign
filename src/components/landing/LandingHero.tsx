@@ -14,33 +14,33 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
 }) => {
   return (
     <>
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#120726] via-[#260b59] to-[#160835] text-white">
-        {/* Ambient cosmic violet glows */}
-        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-violet-600/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-0 h-96 w-96 rounded-full bg-fuchsia-600/25 blur-3xl" />
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#ECCF8B] via-[#FBD558] to-[#FEC34C] text-black">
+        {/* Ambient Golden Sunburst Bliss glows */}
+        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#FECD1C]/45 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-0 h-96 w-96 rounded-full bg-[#DFB669]/40 blur-3xl" />
 
         <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="grid items-center gap-10 lg:grid-cols-12">
             {/* Left Copy */}
             <div className="text-center lg:col-span-6 lg:text-left">
-              <div className="inline-flex items-center gap-2 rounded-full liquid-glass-dark px-3.5 py-1 text-xs font-semibold text-violet-100">
-                <Sparkles size={13} className="text-violet-300" />
+              <div className="inline-flex items-center gap-2 rounded-full liquid-glass-dark px-3.5 py-1 text-xs font-semibold text-black">
+                <Sparkles size={13} className="text-black" />
                 <span>AI Powered Platform</span>
               </div>
 
-              <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[54px]">
+              <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-black sm:text-5xl lg:text-[54px]">
                 Agreements Made{' '}
-                <span className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-purple-200 bg-clip-text text-transparent">
+                <span className="underline decoration-[#DFB669] decoration-4 underline-offset-4">
                   Smarter.
                 </span>
                 <br />
                 Signatures Made{' '}
-                <span className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-purple-200 bg-clip-text text-transparent">
+                <span className="underline decoration-[#DFB669] decoration-4 underline-offset-4">
                   Simpler.
                 </span>
               </h1>
 
-              <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-violet-100/85 sm:text-base lg:mx-0">
+              <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-black/85 sm:text-base lg:mx-0">
                 Create, understand, sign and manage your agreements with the power of AI.
               </p>
 
@@ -48,7 +48,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 <button
                   type="button"
                   onClick={onRegister}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-500 to-purple-600 px-6 text-sm font-semibold text-white shadow-lg shadow-violet-600/35 transition-all hover:from-violet-400 hover:to-purple-500 sm:w-auto cursor-pointer"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#FECD1C] border border-[#DFB669] px-6 text-sm font-semibold text-black shadow-lg transition-all hover:bg-[#FEC34C] sm:w-auto cursor-pointer"
                 >
                   <span>Create with GSign AI</span>
                   <ArrowRight size={15} />
@@ -56,7 +56,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 <button
                   type="button"
                   onClick={onExploreFeatures}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full liquid-glass-dark px-6 text-sm font-semibold text-white transition-all hover:bg-white/20 sm:w-auto cursor-pointer"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full liquid-glass-dark px-6 text-sm font-semibold text-black transition-all hover:bg-white/90 sm:w-auto cursor-pointer"
                 >
                   <span>Explore Features</span>
                   <Play size={13} className="fill-current" />
@@ -69,15 +69,15 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                   {['PS', 'RM', 'AV', 'AK'].map((initials, i) => (
                     <div
                       key={initials}
-                      className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#1f0948] text-[10px] font-bold text-white ${
-                        ['bg-violet-500', 'bg-violet-500', 'bg-fuchsia-500', 'bg-emerald-500'][i]
+                      className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#ECCF8B] text-[10px] font-bold text-black ${
+                        ['bg-[#FECD1C]', 'bg-[#FBD558]', 'bg-[#FEC34C]', 'bg-[#DFB669]'][i]
                       }`}
                     >
                       {initials}
                     </div>
                   ))}
                 </div>
-                <span className="text-xs font-medium text-violet-200">
+                <span className="text-xs font-semibold text-black/85">
                   Trusted by 50,000+ Users
                 </span>
               </div>

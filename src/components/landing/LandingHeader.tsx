@@ -94,14 +94,14 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           <button
             type="button"
             onClick={onSignIn}
-            className="hidden sm:inline-flex h-9 items-center rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950 cursor-pointer"
+            className="hidden sm:inline-flex h-9 items-center rounded-full border border-[#DFB669] bg-white px-4 text-xs font-semibold text-black transition-colors hover:bg-[#FDF3D7] cursor-pointer"
           >
             Login
           </button>
           <button
             type="button"
             onClick={onRegister}
-            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-violet-600 to-purple-600 px-4 text-xs font-semibold text-white shadow-sm shadow-violet-500/30 transition-all hover:from-violet-700 hover:to-purple-700 cursor-pointer"
+            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FECD1C] to-[#FEC34C] border border-[#DFB669] px-4 text-xs font-semibold text-black shadow-sm transition-all hover:from-[#FBD558] hover:to-[#DFB669] cursor-pointer"
           >
             <span>Get Started</span>
             <ArrowRight size={13} />
@@ -150,7 +150,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                   setMobileMenuOpen(false);
                   onSignIn();
                 }}
-                className="h-10 rounded-full border border-slate-200 text-xs font-semibold text-slate-700"
+                className="h-10 rounded-full border border-[#DFB669] text-xs font-semibold text-black"
               >
                 Login
               </button>
@@ -160,7 +160,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                   setMobileMenuOpen(false);
                   onRegister();
                 }}
-                className="h-10 rounded-full bg-gradient-to-r from-violet-600 to-purple-600 text-xs font-semibold text-white"
+                className="h-10 rounded-full bg-gradient-to-r from-[#FECD1C] to-[#FEC34C] border border-[#DFB669] text-xs font-semibold text-black"
               >
                 Get Started
               </button>

@@ -3,42 +3,42 @@
 @tailwind utilities;
 
 :root {
-  --glass-bg-canvas: #f5f0ff;
-  --glass-shell-bg: rgba(250, 247, 255, 0.72);
-  --glass-surface: rgba(255, 255, 255, 0.72);
-  --glass-surface-elevated: rgba(255, 255, 255, 0.88);
-  --glass-surface-subtle: rgba(247, 242, 255, 0.68);
-  --glass-border: rgba(255, 255, 255, 0.92);
-  --glass-border-strong: rgba(196, 181, 253, 0.58);
-  --glass-specular: inset 0 1px 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 0 rgba(167, 139, 250, 0.14);
-  --glass-shadow: 0 12px 32px -10px rgba(109, 40, 217, 0.14), 0 2px 8px -2px rgba(109, 40, 217, 0.06);
-  --glass-shadow-elevated: 0 24px 54px -14px rgba(109, 40, 217, 0.22), 0 6px 18px -4px rgba(109, 40, 217, 0.08);
+  --glass-bg-canvas: #FDF8E8;
+  --glass-shell-bg: rgba(254, 249, 231, 0.82);
+  --glass-surface: rgba(255, 253, 245, 0.84);
+  --glass-surface-elevated: rgba(255, 253, 247, 0.94);
+  --glass-surface-subtle: rgba(236, 207, 139, 0.24);
+  --glass-border: rgba(236, 207, 139, 0.72);
+  --glass-border-strong: rgba(223, 182, 105, 0.82);
+  --glass-specular: inset 0 1px 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 0 rgba(223, 182, 105, 0.22);
+  --glass-shadow: 0 12px 32px -10px rgba(223, 182, 105, 0.24), 0 2px 8px -2px rgba(223, 182, 105, 0.12);
+  --glass-shadow-elevated: 0 24px 54px -14px rgba(223, 182, 105, 0.32), 0 6px 18px -4px rgba(223, 182, 105, 0.16);
   --glass-blur: 22px;
   --glass-blur-heavy: 30px;
 }
 
 .dark {
-  --glass-bg-canvas: #120726;
-  --glass-shell-bg: rgba(24, 10, 52, 0.74);
-  --glass-surface: rgba(33, 14, 70, 0.66);
-  --glass-surface-elevated: rgba(42, 18, 88, 0.86);
-  --glass-surface-subtle: rgba(46, 20, 96, 0.52);
-  --glass-border: rgba(196, 181, 253, 0.18);
-  --glass-border-strong: rgba(167, 139, 250, 0.30);
-  --glass-specular: inset 0 1px 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 0 rgba(139, 92, 246, 0.15);
-  --glass-shadow: 0 14px 36px -10px rgba(8, 3, 20, 0.56), 0 2px 8px -2px rgba(8, 3, 20, 0.32);
-  --glass-shadow-elevated: 0 26px 60px -14px rgba(8, 3, 20, 0.72), 0 6px 18px -4px rgba(8, 3, 20, 0.42);
+  --glass-bg-canvas: #1A1408;
+  --glass-shell-bg: rgba(34, 26, 11, 0.80);
+  --glass-surface: rgba(45, 34, 14, 0.72);
+  --glass-surface-elevated: rgba(56, 43, 18, 0.88);
+  --glass-surface-subtle: rgba(62, 48, 20, 0.56);
+  --glass-border: rgba(236, 207, 139, 0.24);
+  --glass-border-strong: rgba(254, 205, 28, 0.36);
+  --glass-specular: inset 0 1px 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 0 rgba(223, 182, 105, 0.18);
+  --glass-shadow: 0 14px 36px -10px rgba(10, 7, 2, 0.56), 0 2px 8px -2px rgba(10, 7, 2, 0.32);
+  --glass-shadow-elevated: 0 26px 60px -14px rgba(10, 7, 2, 0.72), 0 6px 18px -4px rgba(10, 7, 2, 0.42);
 }
 
 @layer base {
   body {
     background-color: var(--glass-bg-canvas);
-    @apply text-slate-800 dark:text-slate-100 antialiased font-sans transition-colors duration-200;
+    @apply text-black dark:text-amber-50 antialiased font-sans transition-colors duration-200;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   input, select, textarea {
-    @apply text-slate-900 dark:text-slate-100;
+    @apply text-black dark:text-amber-50;
   }
 
   button:focus-visible,
@@ -47,56 +47,56 @@
   select:focus-visible,
   textarea:focus-visible,
   [tabindex]:focus-visible {
-    @apply outline-2 outline-offset-2 outline-violet-600;
+    @apply outline-2 outline-offset-2 outline-[#DFB669];
   }
 }
 
 @layer components {
-  /* Cosmic purple & soft-lavender Liquid Glass backdrop */
+  /* Golden Sunburst Bliss Liquid Glass backdrop */
   .glass-canvas {
     background-color: var(--glass-bg-canvas);
     background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.40) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.40) 1px, transparent 1px),
-      radial-gradient(960px 580px at 12% 8%, rgba(221, 214, 254, 0.72), transparent 65%),
-      radial-gradient(880px 560px at 88% 12%, rgba(233, 213, 255, 0.68), transparent 62%),
-      radial-gradient(980px 620px at 78% 92%, rgba(216, 180, 254, 0.55), transparent 65%),
-      radial-gradient(760px 480px at 16% 88%, rgba(243, 232, 255, 0.70), transparent 62%);
+      linear-gradient(to right, rgba(255, 255, 255, 0.45) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.45) 1px, transparent 1px),
+      radial-gradient(960px 580px at 12% 8%, rgba(236, 207, 139, 0.55), transparent 65%),
+      radial-gradient(880px 560px at 88% 12%, rgba(251, 213, 88, 0.45), transparent 62%),
+      radial-gradient(980px 620px at 78% 92%, rgba(254, 195, 76, 0.42), transparent 65%),
+      radial-gradient(760px 480px at 16% 88%, rgba(254, 205, 28, 0.28), transparent 62%);
     background-size: 46px 46px, 46px 46px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
   }
 
   .dark .glass-canvas {
     background-image:
-      linear-gradient(to right, rgba(196, 181, 253, 0.04) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(196, 181, 253, 0.04) 1px, transparent 1px),
-      radial-gradient(960px 560px at 10% 0%, rgba(124, 58, 237, 0.24), transparent 65%),
-      radial-gradient(820px 500px at 90% 10%, rgba(168, 85, 247, 0.16), transparent 60%),
-      radial-gradient(900px 540px at 50% 105%, rgba(139, 92, 246, 0.18), transparent 65%);
+      linear-gradient(to right, rgba(236, 207, 139, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(236, 207, 139, 0.05) 1px, transparent 1px),
+      radial-gradient(960px 560px at 10% 0%, rgba(254, 205, 28, 0.16), transparent 65%),
+      radial-gradient(820px 500px at 90% 10%, rgba(254, 195, 76, 0.14), transparent 60%),
+      radial-gradient(900px 540px at 50% 105%, rgba(223, 182, 105, 0.16), transparent 65%);
     background-size: 46px 46px, 46px 46px, 100% 100%, 100% 100%, 100% 100%;
   }
 
   /* Liquid Glass light card */
   .liquid-glass {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(245, 240, 255, 0.62) 100%);
+    background: linear-gradient(135deg, rgba(255, 253, 245, 0.88) 0%, rgba(236, 207, 139, 0.32) 100%);
     backdrop-filter: blur(24px) saturate(185%);
     -webkit-backdrop-filter: blur(24px) saturate(185%);
-    border: 1px solid rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(236, 207, 139, 0.78);
     box-shadow:
       inset 0 1px 1px 0 rgba(255, 255, 255, 0.98),
-      inset 0 -1px 0 0 rgba(167, 139, 250, 0.18),
-      0 14px 36px -12px rgba(109, 40, 217, 0.14);
+      inset 0 -1px 0 0 rgba(223, 182, 105, 0.24),
+      0 14px 36px -12px rgba(223, 182, 105, 0.24);
   }
 
-  /* Liquid Glass dark cosmic card */
+  /* Liquid Glass sunburst accent card */
   .liquid-glass-dark {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(139, 92, 246, 0.10) 100%);
+    background: linear-gradient(135deg, rgba(255, 253, 245, 0.78) 0%, rgba(236, 207, 139, 0.45) 100%);
     backdrop-filter: blur(24px) saturate(180%);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
-    border: 1px solid rgba(216, 180, 254, 0.26);
+    border: 1px solid rgba(223, 182, 105, 0.75);
     box-shadow:
-      inset 0 1px 1px 0 rgba(255, 255, 255, 0.24),
-      inset 0 -1px 0 0 rgba(168, 85, 247, 0.18),
-      0 18px 42px -12px rgba(12, 4, 28, 0.55);
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.85),
+      inset 0 -1px 0 0 rgba(223, 182, 105, 0.28),
+      0 18px 42px -12px rgba(184, 142, 61, 0.28);
   }
 
   /* Large rounded outer application shell */
@@ -105,7 +105,7 @@
     backdrop-filter: blur(26px) saturate(180%);
     -webkit-backdrop-filter: blur(26px) saturate(180%);
     border: 1.5px solid var(--glass-border);
-    box-shadow: var(--glass-specular), 0 28px 70px -18px rgba(109, 40, 217, 0.20);
+    box-shadow: var(--glass-specular), 0 28px 70px -18px rgba(223, 182, 105, 0.26);
   }
 
   /* Primary Liquid Glass floating card */
@@ -136,59 +136,61 @@
 
   /* Outlined active nav pill */
   .glass-nav-active {
-    background: rgba(255, 255, 255, 0.94);
-    border: 1px solid rgba(139, 92, 246, 0.60);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 4px 14px -4px rgba(109, 40, 217, 0.20);
-    @apply text-slate-900 font-semibold;
+    background: linear-gradient(135deg, #FBD558 0%, #FECD1C 100%);
+    border: 1px solid #DFB669;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 14px -4px rgba(223, 182, 105, 0.45);
+    @apply text-black font-semibold;
   }
 
   .dark .glass-nav-active {
-    background: rgba(124, 58, 237, 0.24);
-    border: 1px solid rgba(167, 139, 250, 0.50);
+    background: rgba(254, 205, 28, 0.28);
+    border: 1px solid rgba(254, 205, 28, 0.60);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 16px -4px rgba(0, 0, 0, 0.45);
-    @apply text-white font-semibold;
+    @apply text-black dark:text-amber-50 font-semibold;
   }
 
-  /* Violet Liquid Glass AI pill */
+  /* Golden Sunburst Liquid Glass AI pill */
   .glass-ai-pill {
-    @apply inline-flex items-center gap-1.5 font-semibold text-white rounded-full transition-all duration-150 active:scale-[0.98] cursor-pointer;
-    background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 14px -2px rgba(124, 58, 237, 0.45);
+    @apply inline-flex items-center gap-1.5 font-semibold text-black rounded-full transition-all duration-150 active:scale-[0.98] cursor-pointer;
+    background: linear-gradient(135deg, #FECD1C 0%, #FEC34C 100%);
+    border: 1px solid #DFB669;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 4px 14px -2px rgba(223, 182, 105, 0.45);
   }
 
   .glass-ai-pill:hover {
-    background: linear-gradient(135deg, #6d28d9 0%, #7e22ce 100%);
+    background: linear-gradient(135deg, #FBD558 0%, #DFB669 100%);
   }
 
   /* Tactile Liquid Glass buttons */
   .glass-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 font-semibold text-white active:scale-[0.985] disabled:opacity-50 disabled:pointer-events-none transition-all duration-150 cursor-pointer;
-    background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 6px 20px -4px rgba(124, 58, 237, 0.45);
+    @apply inline-flex items-center justify-center gap-2 font-semibold text-black active:scale-[0.985] disabled:opacity-50 disabled:pointer-events-none transition-all duration-150 cursor-pointer;
+    background: linear-gradient(135deg, #FECD1C 0%, #FEC34C 100%);
+    border: 1px solid #DFB669;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 6px 20px -4px rgba(223, 182, 105, 0.45);
   }
 
   .glass-btn-primary:hover {
-    background: linear-gradient(135deg, #6d28d9 0%, #7e22ce 100%);
+    background: linear-gradient(135deg, #FBD558 0%, #DFB669 100%);
   }
 
   .glass-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 font-medium text-slate-700 dark:text-slate-200 hover:bg-white/95 dark:hover:bg-purple-950/80 active:scale-[0.985] disabled:opacity-50 disabled:pointer-events-none transition-all duration-150 cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 font-medium text-black dark:text-amber-100 hover:bg-[#FDF3D7] dark:hover:bg-amber-950/80 active:scale-[0.985] disabled:opacity-50 disabled:pointer-events-none transition-all duration-150 cursor-pointer;
     background: var(--glass-surface);
     backdrop-filter: blur(16px) saturate(160%);
     -webkit-backdrop-filter: blur(16px) saturate(160%);
     border: 1px solid var(--glass-border-strong);
-    box-shadow: var(--glass-specular), 0 2px 8px -2px rgba(109, 40, 217, 0.08);
+    box-shadow: var(--glass-specular), 0 2px 8px -2px rgba(223, 182, 105, 0.16);
   }
 
   /* Crisp translucent form controls */
   .glass-input {
-    @apply w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all duration-150 outline-none;
+    @apply w-full rounded-xl px-3.5 py-2.5 text-sm text-black dark:text-amber-50 placeholder:text-neutral-600 dark:placeholder:text-amber-200/50 transition-all duration-150 outline-none;
     background: var(--glass-surface-subtle);
     border: 1px solid var(--glass-border-strong);
   }
 
   .glass-input:focus {
-    @apply border-violet-500 ring-2 ring-violet-500/25 bg-white/95 dark:bg-purple-950/80;
+    @apply border-[#DFB669] ring-2 ring-[#FECD1C]/40 bg-white/95 dark:bg-amber-950/80;
   }
 
   /* Fast, purposeful view transition */
@@ -227,5 +229,17 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-violet-300/70 dark:bg-violet-800/70 rounded-full hover:bg-violet-400/80 dark:hover:bg-violet-700/80;
+  @apply bg-[#DFB669]/70 dark:bg-amber-800/70 rounded-full hover:bg-[#B88E3D]/80 dark:hover:bg-amber-700/80;
+}
+
+/* Ensure crisp black text on Golden Sunburst Bliss accent backgrounds */
+@layer utilities {
+  [class*="bg-brand-"].text-white,
+  [class*="bg-violet-"].text-white,
+  [class*="bg-purple-"].text-white,
+  [class*="from-violet-"].text-white,
+  [class*="from-purple-"].text-white,
+  [class*="from-brand-"].text-white {
+    color: #000000 !important;
+  }
 }

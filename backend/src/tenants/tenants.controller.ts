@@ -38,7 +38,8 @@ import { AuthGuard } from '../common/guards/auth.guard';
 import { PlatformOwnerGuard } from '../common/guards/platform-owner.guard';
 import { SuperAdminGuard } from '../common/guards/super-admin.guard';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
-import { CurrentTenant, CurrentUser, Public, RequireFeature } from '../common/decorators/auth.decorators';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
+import { CurrentTenant, CurrentUser, Permissions, Public, RequireFeature } from '../common/decorators/auth.decorators';
 import { PlatformAnalyticsService } from './platform-analytics.service';
 import { SalesInquiriesService } from './sales-inquiries.service';
 import { CustomDomainsService } from './custom-domains.service';
@@ -191,6 +192,8 @@ export class TenantsController {
 
   @UseGuards(SubscriptionGuard)
   @RequireFeature('custom_branding')
+  @UseGuards(PermissionsGuard)
+  @Permissions('tenant:manage')
   @Patch('current/branding')
   @ApiOperation({ summary: 'Persist branding & custom domain settings for the current tenant' })
   async updateCurrentBranding(
@@ -239,7 +242,8 @@ export class TenantsController {
     return merged;
   }
 
-  @UseGuards(SubscriptionGuard)
+  @UseGuards(SubscriptionGuard, PermissionsGuard)
+  @Permissions('tenant:manage')
   @RequireFeature('custom_domain')
   @Post('current/verify-domain')
   @ApiOperation({ summary: 'Perform real-time DNS verification for a custom domain' })
@@ -316,7 +320,8 @@ export class TenantsController {
     return this.customDomains.listTenantDomains(tenantId);
   }
 
-  @UseGuards(SubscriptionGuard)
+  @UseGuards(SubscriptionGuard, PermissionsGuard)
+  @Permissions('tenant:manage')
   @RequireFeature('custom_domain')
   @Post('current/domains')
   @ApiOperation({ summary: 'Register a new custom domain and generate DNS TXT verification token' })
@@ -331,7 +336,8 @@ export class TenantsController {
     return this.customDomains.addTenantDomain(tenantId, user?.userId || user?.id || null, dto.domain);
   }
 
-  @UseGuards(SubscriptionGuard)
+  @UseGuards(SubscriptionGuard, PermissionsGuard)
+  @Permissions('tenant:manage')
   @RequireFeature('custom_domain')
   @Post('current/domains/:id/verify')
   @ApiOperation({ summary: 'Verify TXT ownership, CNAME/A DNS routing, and SSL provisioning status' })
@@ -345,7 +351,8 @@ export class TenantsController {
     return this.customDomains.verifyDomain(tenantId, id);
   }
 
-  @UseGuards(SubscriptionGuard)
+  @UseGuards(SubscriptionGuard, PermissionsGuard)
+  @Permissions('tenant:manage')
   @RequireFeature('custom_domain')
   @Post('current/domains/:id/activate')
   @ApiOperation({ summary: 'Reverify DNS and activate custom domain for signing links' })
@@ -359,6 +366,8 @@ export class TenantsController {
     return this.customDomains.activateDomain(tenantId, id);
   }
 
+  @UseGuards(PermissionsGuard)
+  @Permissions('tenant:manage')
   @Post('current/domains/:id/deactivate')
   @ApiOperation({ summary: 'Deactivate a custom domain without deleting DNS records' })
   async deactivateTenantCustomDomain(
@@ -371,7 +380,8 @@ export class TenantsController {
     return this.customDomains.deactivateDomain(tenantId, id);
   }
 
-  @UseGuards(SubscriptionGuard)
+  @UseGuards(SubscriptionGuard, PermissionsGuard)
+  @Permissions('tenant:manage')
   @RequireFeature('custom_domain')
   @Post('current/domains/:id/set-default')
   @ApiOperation({ summary: 'Set an active verified domain as default signing domain' })
@@ -385,6 +395,8 @@ export class TenantsController {
     return this.customDomains.setDefaultDomain(tenantId, id);
   }
 
+  @UseGuards(PermissionsGuard)
+  @Permissions('tenant:manage')
   @Delete('current/domains/:id')
   @ApiOperation({ summary: 'Remove a custom domain from the current tenant' })
   async removeTenantCustomDomain(

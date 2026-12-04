@@ -12,6 +12,8 @@ import {
   HttpCode,
   HttpStatus,
   UseGuards,
+  BadRequestException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
@@ -143,9 +145,9 @@ export class AuthController {
   @ApiOperation({ summary: 'Check whether MFA is enabled for the current user' })
   async getMfaStatus(@CurrentUser() user: any) {
     const res = await (this.authService as any).db.executeAsSuperAdmin(async (client: any) => {
-      return client.query(`SELECT mfa_enabled FROM users WHERE id = $1::uuid LIMIT 1`, [user.id]);
+      return client.query(`SELECT is_enabled FROM user_mfa_configs WHERE user_id = $1::uuid LIMIT 1`, [user.id]);
     });
-    return { mfa_enabled: Boolean(res.rows[0]?.mfa_enabled) };
+    return { mfa_enabled: Boolean(res.rows[0]?.is_enabled) };
   }
 
   @UseGuards(AuthGuard)
@@ -198,13 +200,13 @@ export class AuthController {
       (req.headers.authorization && req.headers.authorization.replace('Bearer ', ''));
 
     if (!sessionId) {
-      throw new Error('Must provide mfa_token for login OR have an active session for enrollment');
+      throw new BadRequestException('Must provide mfa_token for login OR have an active session for enrollment');
     }
 
     // Verify session
     const session = await (this.authService as any).sessionService.getSession(sessionId);
     if (!session) {
-      throw new Error('Active session required to confirm MFA enrollment');
+      throw new UnauthorizedException('Active session required to confirm MFA enrollment');
     }
 
     return this.authService.verifyMfaEnrollment(session.userId, body.code);

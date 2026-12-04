@@ -13,22 +13,61 @@ export default {
       },
       colors: {
         brand: {
-          50: '#f5f3ff',   // soft violet tint
-          100: '#ede9fe',  // light violet badge bg
-          200: '#ddd6fe',
-          300: '#c4b5fd',
-          400: '#a78bfa',
-          500: '#7c3aed',
-          600: '#5b13ec',  // GSign primary brand violet from official logo
-          700: '#4b05eb',  // Deep logo violet
-          800: '#3b04ba',  // Dark logo indigo
-          900: '#2b038f',
-          950: '#190266',  // Deepest logo indigo (text from BY GENEMAX)
+          50: '#FEFBF2',
+          100: '#FDF3D7',
+          200: '#ECCF8B',  // Golden Sunburst Bliss - Warm Sand
+          300: '#FBD558',  // Golden Sunburst Bliss - Sunburst Yellow
+          400: '#FEC34C',  // Golden Sunburst Bliss - Marigold Gold
+          500: '#FECD1C',  // Golden Sunburst Bliss - Primary Sunburst
+          600: '#FECD1C',
+          700: '#DFB669',  // Golden Sunburst Bliss - Honey Bronze
+          800: '#B88E3D',
+          900: '#7A5B1F',
+          950: '#3D2B0B',
+        },
+        violet: {
+          50: '#FEFBF2',
+          100: '#FDF3D7',
+          200: '#ECCF8B',
+          300: '#FBD558',
+          400: '#FEC34C',
+          500: '#FECD1C',
+          600: '#FECD1C',
+          700: '#DFB669',
+          800: '#B88E3D',
+          900: '#7A5B1F',
+          950: '#3D2B0B',
+        },
+        purple: {
+          50: '#FEFBF2',
+          100: '#FDF3D7',
+          200: '#ECCF8B',
+          300: '#FBD558',
+          400: '#FEC34C',
+          500: '#FECD1C',
+          600: '#FEC34C',
+          700: '#DFB669',
+          800: '#B88E3D',
+          900: '#7A5B1F',
+          950: '#3D2B0B',
+        },
+        fuchsia: {
+          50: '#FEFBF2',
+          100: '#FDF3D7',
+          200: '#ECCF8B',
+          300: '#FBD558',
+          400: '#FEC34C',
+          500: '#FECD1C',
+          600: '#DFB669',
+          700: '#B88E3D',
+          800: '#7A5B1F',
+          900: '#543D12',
+          950: '#3D2B0B',
         },
         navy: {
-          800: '#1e293b',
-          900: '#0f172a',
-          950: '#0b0f19',
+          800: '#2A2111',
+          900: '#171209',
+          950: '#0D0A05',
         }
       },
       boxShadow: {
