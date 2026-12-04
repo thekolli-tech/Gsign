@@ -142,7 +142,7 @@ describe('Phase 5E — Document History, Completion Certificate & Access Control
         getPrivateObjectBuffer: jest.fn(async () => samplePdfBytes),
       };
       const service = new DocumentsService(dbMock, storageMock, {} as any);
-      return { service, controller: new DocumentsController(service), queries };
+      return { service, controller: new DocumentsController(service, {} as any), queries };
     }
 
     it('rejects requests without tenant workspace context (e.g. Platform Owner or unauthenticated tenant)', async () => {

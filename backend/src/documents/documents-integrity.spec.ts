@@ -163,7 +163,7 @@ describe('DocumentsService & DocumentsController — Integrity & Authorization (
     const permissions = Reflect.getMetadata('permissions', DocumentsController.prototype.verify);
     expect(permissions).toEqual(['agreement:read']);
 
-    const controller = new DocumentsController({ verifyDocumentIntegrity: jest.fn() } as any);
+    const controller = new DocumentsController({ verifyDocumentIntegrity: jest.fn() } as any, {} as any);
     await expect(
       controller.verify(null, userA, docId, versionId, { ip: '127.0.0.1', headers: {} } as any),
     ).rejects.toThrow(ForbiddenException);

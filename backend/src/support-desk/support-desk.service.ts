@@ -457,9 +457,12 @@ export class SupportDeskService {
   async getTicketDetail(actor: SupportActor, tenantId: string | null, ticketId: string) {
     const staff = this.isSupportStaff(actor);
     return this.runScoped(actor, tenantId, async (client) => {
+      const isGlobalAdmin = Boolean(actor.isPlatformOwner || actor.isSuperAdmin);
       const ticketRes = await client.query(
-        `SELECT * FROM support_tickets WHERE id = $1::uuid LIMIT 1`,
-        [ticketId],
+        isGlobalAdmin
+          ? `SELECT * FROM support_tickets WHERE id = $1::uuid LIMIT 1`
+          : `SELECT * FROM support_tickets WHERE id = $1::uuid AND tenant_id = $2::uuid LIMIT 1`,
+        isGlobalAdmin ? [ticketId] : [ticketId, tenantId],
       );
       if (ticketRes.rows.length === 0) {
         throw new NotFoundException('Support ticket not found.');
@@ -512,9 +515,12 @@ export class SupportDeskService {
     }
 
     const result = await this.runScoped(actor, tenantId, async (client) => {
+      const isGlobalAdmin = Boolean(actor.isPlatformOwner || actor.isSuperAdmin);
       const ticketRes = await client.query(
-        `SELECT * FROM support_tickets WHERE id = $1::uuid LIMIT 1`,
-        [ticketId],
+        isGlobalAdmin
+          ? `SELECT * FROM support_tickets WHERE id = $1::uuid LIMIT 1`
+          : `SELECT * FROM support_tickets WHERE id = $1::uuid AND tenant_id = $2::uuid LIMIT 1`,
+        isGlobalAdmin ? [ticketId] : [ticketId, tenantId],
       );
       if (ticketRes.rows.length === 0) {
         throw new NotFoundException('Support ticket not found.');
