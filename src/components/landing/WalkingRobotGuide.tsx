@@ -97,12 +97,13 @@ const getCheckInForView = (activeView: ActiveView, firstName?: string): PromptCh
   }
 };
 
+const ease = (p: number) => p * p * (3 - 2 * p);
+
 export const WalkingRobotGuide: React.FC = () => {
   const { activeView, setActiveView, setPreselectedPlan, currentUser, toggleTheme, theme } = useApp();
 
   const firstName = currentUser?.fullName?.trim().split(/\s+/)[0];
 
-  // Phase mimics reference video: walk-in -> ask (with Yes / Remind me later) -> walk-out -> returns periodically
   const [phase, setPhase] = useState<'walking-in' | 'asking' | 'walking-out' | 'resting'>('walking-in');
   const [pos, setPos] = useState<{ x: number; bottom: number }>({ x: -110, bottom: 96 });
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -114,6 +115,13 @@ export const WalkingRobotGuide: React.FC = () => {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [statusReply, setStatusReply] = useState<string | null>(null);
   const [input, setInput] = useState('');
+  const [motionStyle, setMotionStyle] = useState<{
+    dy: number;
+    rot: number;
+    scaleX: number;
+    scaleY: number;
+    shadowScale: number;
+  }>({ dy: 0, rot: 0, scaleX: 1, scaleY: 1, shadowScale: 1 });
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -124,7 +132,24 @@ export const WalkingRobotGuide: React.FC = () => {
     },
   ]);
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const posRef = useRef(pos);
+  const physRef = useRef({
+    t: 0,
+    ph: 0,
+    wk: 0,
+    air: 0,
+    yo: 0,
+    yv: 0,
+    squashY: 1,
+    targetSquashY: 1,
+    prevX: -110,
+    walkStartMs: 0,
+    walkFromX: -110,
+    walkToX: 64,
+    walkDurMs: 2600,
+    walkActive: false,
+  });
   const draggingRef = useRef<{
     active: boolean;
     startX: number;
@@ -141,10 +166,10 @@ export const WalkingRobotGuide: React.FC = () => {
     moved: false,
   });
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
 
   const checkIn = getCheckInForView(activeView, firstName);
-
-  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const isWalking = (phase === 'walking-in' || phase === 'walking-out') && !isPaused && !isOpen && !isHovered;
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -183,91 +208,187 @@ export const WalkingRobotGuide: React.FC = () => {
       utter.pitch = 1.2;
       window.speechSynthesis.speak(utter);
     } catch {
-      // Ignore speech synthesis errors on restricted browsers
+      // Ignore speech synthesis errors
     }
   };
 
-  // Trigger a fresh walk-in when switching pages
+  const spawnConfetti = () => {
+    const host = containerRef.current;
+    if (!host) return;
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+    const colors = ['#9E3F55', '#C86B82', '#E8A8B8', '#F6D5DC', '#ffffff'];
+    for (let i = 0; i < 18; i++) {
+      const bit = document.createElement('i');
+      bit.style.position = 'absolute';
+      bit.style.left = '50%';
+      bit.style.top = '28px';
+      bit.style.width = '8px';
+      bit.style.height = '12px';
+      bit.style.borderRadius = '3px';
+      bit.style.pointerEvents = 'none';
+      bit.style.background = colors[i % colors.length];
+      host.appendChild(bit);
+      const a = Math.random() * Math.PI * 2;
+      const r = 65 + Math.random() * 95;
+      bit.animate(
+        [
+          { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+          {
+            transform: `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r - 45}px) rotate(${Math.random() * 540}deg)`,
+            opacity: 1,
+            offset: 0.6,
+          },
+          {
+            transform: `translate(${Math.cos(a) * r * 1.1}px, ${Math.sin(a) * r + 70}px) rotate(680deg)`,
+            opacity: 0,
+          },
+        ],
+        { duration: 1050, easing: 'ease-out' },
+      ).onfinish = () => bit.remove();
+    }
+  };
+
+  // Parabolic jump with crouch anticipation & landing squash from reference physics
+  const triggerJump = (withConfetti = true) => {
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+    const p = physRef.current;
+    p.targetSquashY = 0.91; // crouch anticipation
+    window.setTimeout(() => {
+      p.targetSquashY = 1.06;
+      const start = performance.now();
+      let burst = false;
+      const jumpTick = (now: number) => {
+        const prog = Math.min(1, (now - start) / 760);
+        p.air = 95 * 4 * prog * (1 - prog);
+        if (prog > 0.48 && !burst && withConfetti) {
+          burst = true;
+          spawnConfetti();
+        }
+        if (prog < 1) {
+          requestAnimationFrame(jumpTick);
+        } else {
+          p.air = 0;
+          p.targetSquashY = 0.92; // landing squash
+          p.yv = 220; // spring settle
+          window.setTimeout(() => {
+            p.targetSquashY = 1;
+          }, 180);
+        }
+      };
+      requestAnimationFrame(jumpTick);
+    }, 180);
+  };
+
+  // Trigger smoothstep walk-in on page change
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const targetX = Math.min(72, Math.max(28, (window.innerWidth || 1024) * 0.06));
     if (prefersReduced) {
-      posRef.current = { x: 48, bottom: 96 };
-      setPos({ x: 48, bottom: 96 });
+      posRef.current = { x: targetX, bottom: 96 };
+      setPos(posRef.current);
       setPhase('asking');
       setPose('present');
       return;
     }
     setStatusReply(null);
     posRef.current = { x: -110, bottom: 96 };
-    setPos({ x: -110, bottom: 96 });
+    setPos(posRef.current);
     setDirection(1);
     setPose('confident');
+    physRef.current.walkFromX = -110;
+    physRef.current.walkToX = targetX;
+    physRef.current.walkDurMs = 2600;
+    physRef.current.walkStartMs = performance.now();
+    physRef.current.walkActive = true;
     setPhase('walking-in');
   }, [activeView]);
 
-  // Smooth walk-in / walk-out animation like the reference video
+  // Unified physics loop (smoothstep walk, stride bob, breathing, spring-damper, squash/stretch)
   useEffect(() => {
-    if (isPaused || isOpen || isHovered) return;
-    if (phase !== 'walking-in' && phase !== 'walking-out') return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
 
     let rafId = 0;
-    let lastTime = performance.now();
-    const targetX = Math.min(72, Math.max(28, (window.innerWidth || 1024) * 0.06));
-    const exitX = (window.innerWidth || 1024) + 120;
+    let last = performance.now();
 
-    const step = (now: number) => {
-      if (draggingRef.current.active) {
-        lastTime = now;
-        rafId = requestAnimationFrame(step);
-        return;
-      }
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-      const speed = 155; // brisk friendly walk
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const p = physRef.current;
+      p.t += dt;
 
-      if (phase === 'walking-in') {
-        const nextX = posRef.current.x + speed * dt;
-        if (nextX >= targetX) {
-          posRef.current = { ...posRef.current, x: targetX };
-          setPos(posRef.current);
-          setPose('present');
-          setPhase('asking');
-          return;
-        }
+      // Smoothly damp walk blend wk (0..1)
+      const wantWalk = isWalking && p.walkActive ? 1 : 0;
+      p.wk += (wantWalk - p.wk) * (1 - Math.exp(-dt * 6));
+
+      if (isWalking && p.walkActive && !draggingRef.current.active) {
+        const prog = Math.min(1, (now - p.walkStartMs) / p.walkDurMs);
+        const nextX = p.walkFromX + (p.walkToX - p.walkFromX) * ease(prog);
         posRef.current = { ...posRef.current, x: nextX };
-        setPos(posRef.current);
-      } else if (phase === 'walking-out') {
-        const nextX = posRef.current.x + speed * 1.15 * dt;
-        if (nextX >= exitX) {
-          setPhase('resting');
-          return;
+        setPos({ ...posRef.current });
+
+        if (prog >= 1) {
+          p.walkActive = false;
+          if (phase === 'walking-in') {
+            setPose('present');
+            setPhase('asking');
+            p.yv = 210; // lively settle bounce on arrival
+          } else if (phase === 'walking-out') {
+            setPhase('resting');
+          }
         }
-        posRef.current = { ...posRef.current, x: nextX };
-        setPos(posRef.current);
       }
 
-      rafId = requestAnimationFrame(step);
+      // Gait phase & double-frequency foot-plant bob (1.15 cycles/sec)
+      if (p.wk > 0.01) {
+        p.ph += dt * Math.PI * 2 * 1.15;
+      }
+
+      // Spring-damper vertical bounce (yv, yo)
+      p.yv += (-160 * p.yo - 13 * p.yv) * dt;
+      p.yo += p.yv * dt;
+
+      // Squash & stretch damping
+      p.squashY += (p.targetSquashY - p.squashY) * (1 - Math.exp(-dt * 14));
+
+      // Horizontal velocity tilt
+      const vx = (posRef.current.x - p.prevX) / Math.max(dt, 0.001);
+      p.prevX = posRef.current.x;
+
+      // Breathing scale + stride bob + air arc
+      const breath = 1 + Math.sin(p.t * 2.2) * 0.012;
+      const strideBob = p.wk * (1 - Math.abs(Math.cos(p.ph))) * 7;
+      const strideLean = p.wk * (3.2 + 1.8 * Math.cos(2 * p.ph));
+      const velLean = Math.max(-4, Math.min(4, vx * 0.018));
+
+      const dy = -(p.air + Math.max(0, p.yo) + strideBob);
+      const rot = direction * (strideLean + velLean);
+      const scaleY = p.squashY * breath;
+      const scaleX = 1 / Math.sqrt(Math.max(0.85, p.squashY));
+      const shadowScale = 1 - Math.min(1, p.air / 180) * 0.45;
+
+      setMotionStyle({ dy, rot, scaleX, scaleY, shadowScale });
+      rafId = requestAnimationFrame(loop);
     };
 
-    rafId = requestAnimationFrame(step);
+    rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [phase, isPaused, isOpen, isHovered]);
+  }, [isWalking, phase, direction]);
 
-  // If she walked off after "Remind me later", return gently after 28s
+  // Cycle 4-frame walk sprite synced with gait
   useEffect(() => {
-    if (phase !== 'resting') return;
-    const timer = window.setTimeout(() => {
-      posRef.current = { x: -110, bottom: 96 };
-      setPos({ x: -110, bottom: 96 });
-      setDirection(1);
-      setStatusReply(null);
-      setPose('confident');
-      setPhase('walking-in');
-    }, 28000);
-    return () => window.clearTimeout(timer);
-  }, [phase]);
+    if (!isWalking) return;
+    const frameTimer = window.setInterval(() => {
+      setWalkFrame((prev) => (prev + 1) % WALK_FRAMES.length);
+    }, 155);
+    return () => window.clearInterval(frameTimer);
+  }, [isWalking]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -292,6 +413,7 @@ export const WalkingRobotGuide: React.FC = () => {
 
   const handleQuickYes = () => {
     setPose('celebrate');
+    triggerJump(true);
     setStatusReply(checkIn.yesReply);
     speakText(checkIn.yesReply);
     window.setTimeout(() => {
@@ -302,11 +424,12 @@ export const WalkingRobotGuide: React.FC = () => {
         setPose('laptop');
         setIsOpen(true);
       }
-    }, 1100);
+    }, 1150);
   };
 
   const handleQuickTalk = () => {
     setStatusReply(null);
+    physRef.current.yv = 220;
     setPose('laptop');
     setIsOpen(true);
     speakText(firstName ? `Hi ${firstName}! Let's chat!` : "Hi! I'm SUJI, let's chat!");
@@ -319,6 +442,7 @@ export const WalkingRobotGuide: React.FC = () => {
 
     if (/\b(hi|hello|hey|yo|namaste|good morning|good evening)\b/.test(q)) {
       nextPose = 'cheering';
+      physRef.current.yv = 260;
       reply = {
         text: firstName
           ? `Hey ${firstName}! Great to see you! Ask me anything or tell me where you want to go.`
@@ -331,6 +455,7 @@ export const WalkingRobotGuide: React.FC = () => {
       };
     } else if (q.includes('theme') || q.includes('dark') || q.includes('light')) {
       nextPose = 'celebrate';
+      triggerJump(true);
       reply = {
         text: `You're in ${theme} mode right now. Want me to switch it for you?`,
         actionLabel: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
@@ -371,6 +496,7 @@ export const WalkingRobotGuide: React.FC = () => {
       };
     } else if (q.includes('start') || q.includes('register') || q.includes('signup') || q.includes('onboard')) {
       nextPose = 'celebrate';
+      triggerJump(true);
       reply = {
         text: 'Workspace setup takes under 2 minutes—verify your email, choose a plan, and start sending agreements!',
         actionLabel: currentUser ? 'Go to Dashboard' : 'Create Company Account',
@@ -437,57 +563,30 @@ export const WalkingRobotGuide: React.FC = () => {
   const handlePointerUp = () => {
     const wasMoved = draggingRef.current.moved;
     draggingRef.current.active = false;
-    if (!wasMoved) {
-      setPhase('asking');
-      setPose((prev) => (prev === 'present' ? 'laptop' : 'present'));
-      setIsOpen((prev) => {
-        const next = !prev;
-        if (next) {
-          speakText(firstName ? `Hey ${firstName}, how can I help?` : 'Hey there! How can I help?');
-        }
-        return next;
-      });
+    if (wasMoved) {
+      physRef.current.yv = 180; // soft bounce on drop
+      return;
     }
+    setPhase('asking');
+    setPose((prev) => (prev === 'present' ? 'laptop' : 'present'));
+    setIsOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        physRef.current.yv = 200;
+        speakText(firstName ? `Hey ${firstName}, how can I help?` : 'Hey there! How can I help?');
+      }
+      return next;
+    });
   };
-
-  // When she's resting off-screen, show a small friendly "Summon Aria" pill so she's always accessible
-  if (phase === 'resting' && !isOpen) {
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          posRef.current = { x: -110, bottom: 96 };
-          setPos({ x: -110, bottom: 96 });
-          setDirection(1);
-          setStatusReply(null);
-          setPose('confident');
-          setPhase('walking-in');
-        }}
-        className="fixed bottom-6 left-6 z-50 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#C86B82] to-[#9E3F55] px-3.5 py-2 text-xs font-semibold text-white shadow-lg hover:from-[#B04D65] hover:to-[#7A1E33] cursor-pointer"
-      >
-        <MessageCircle size={14} />
-        <span>Ask SUJI</span>
-      </button>
-    );
-  }
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
   const anchorRight = pos.x > vw * 0.52;
   const openBelow = pos.bottom > vh * 0.55;
-  const isWalking = (phase === 'walking-in' || phase === 'walking-out') && !isPaused && !isOpen && !isHovered;
-
-  // Cycle 4-frame walk animation when walking
-  useEffect(() => {
-    if (!isWalking) return;
-    const frameTimer = window.setInterval(() => {
-      setWalkFrame((prev) => (prev + 1) % WALK_FRAMES.length);
-    }, 165);
-    return () => window.clearInterval(frameTimer);
-  }, [isWalking]);
 
   return (
     <div
+      ref={containerRef}
       className="fixed z-50 select-none"
       style={{ left: `${Math.round(pos.x)}px`, bottom: `${Math.round(pos.bottom)}px` }}
       onMouseEnter={() => setIsHovered(true)}
@@ -609,7 +708,7 @@ export const WalkingRobotGuide: React.FC = () => {
         </div>
       )}
 
-      {/* Video-style "Comes and Asks" Prompt Bubble with Yes / Remind me later */}
+      {/* Video-style "Comes and Asks" Prompt Bubble */}
       {!isOpen && phase === 'asking' && (
         <div
           className={`absolute w-64 rounded-2xl glass-panel-elevated p-3 text-xs text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xl ${
@@ -642,7 +741,7 @@ export const WalkingRobotGuide: React.FC = () => {
         </div>
       )}
 
-      {/* Living Female 3D Character Sprite */}
+      {/* Living SUJI Character with Reference Physics (stride, ease, spring, squash/stretch, breathing) */}
       <button
         type="button"
         onPointerDown={handlePointerDown}
@@ -650,16 +749,24 @@ export const WalkingRobotGuide: React.FC = () => {
         onPointerUp={handlePointerUp}
         aria-label="Talk to SUJI, GSign AI interactive guide"
         title="Click to talk to SUJI or drag her anywhere!"
-        className={`group relative flex flex-col items-center focus:outline-none touch-none cursor-grab active:cursor-grabbing ${
-          isWalking ? 'robot-walking' : ''
-        }`}
+        className="group relative flex flex-col items-center focus:outline-none touch-none cursor-grab active:cursor-grabbing"
       >
-        <img
-          src={isWalking ? WALK_FRAMES[walkFrame] : POSE_SRC[pose]}
-          alt="SUJI - GSign AI Companion"
-          draggable={false}
-          className="h-48 sm:h-56 w-auto object-contain drop-shadow-[0_12px_22px_rgba(43,27,30,0.38)] transition-transform duration-300"
-          style={{ transform: `scaleX(${direction})` }}
+        <div
+          style={{
+            transform: `translateY(${motionStyle.dy.toFixed(1)}px) rotate(${motionStyle.rot.toFixed(2)}deg) scale(${(motionStyle.scaleX * direction).toFixed(3)}, ${motionStyle.scaleY.toFixed(3)})`,
+            transformOrigin: 'bottom center',
+          }}
+        >
+          <img
+            src={isWalking ? WALK_FRAMES[walkFrame] : POSE_SRC[pose]}
+            alt="SUJI - GSign AI Companion"
+            draggable={false}
+            className="h-48 sm:h-56 w-auto object-contain drop-shadow-[0_12px_22px_rgba(43,27,30,0.38)]"
+          />
+        </div>
+        <div
+          className="h-2.5 w-20 rounded-full bg-[#2B1B1E]/25 dark:bg-black/45 blur-[3px] -mt-1"
+          style={{ transform: `scaleX(${motionStyle.shadowScale.toFixed(2)})` }}
         />
         <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#9E3F55] px-3 py-1 text-[11px] font-bold text-white shadow-sm group-hover:bg-[#7A1E33]">
           <MessageCircle size={11} />
