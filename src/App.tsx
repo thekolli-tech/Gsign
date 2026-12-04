@@ -6,6 +6,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { ToastContainer } from './components/layout/Toast';
 import { ViewSkeleton } from './components/layout/ViewSkeleton';
+import { WalkingRobotGuide } from './components/landing/WalkingRobotGuide';
 
 // Core synchronous views for instant first paint
 import { DashboardView } from './components/views/DashboardView';
@@ -268,6 +269,7 @@ export default function App() {
       <AppProvider>
         <ErrorBoundary>
           <AppContent />
+          <WalkingRobotGuide />
         </ErrorBoundary>
       </AppProvider>
     </ErrorBoundary>
