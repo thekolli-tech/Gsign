@@ -54,10 +54,10 @@ export const LandingFeatures: React.FC = () => {
     <section id="features" className="py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700 dark:text-rose-300">
             POWERFUL FEATURES
           </p>
-          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-rose-50 sm:text-4xl">
             Everything You Need in One Platform
           </h2>
         </div>
@@ -69,11 +69,11 @@ export const LandingFeatures: React.FC = () => {
             { icon: PenTool, label: 'Sign Documents' },
             { icon: FolderLock, label: 'Manage Files' },
           ].map(({ icon: Icon, label }) => (
-            <div key={label} className="rounded-2xl border border-violet-100 bg-white p-3 text-center shadow-xs">
-              <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
+            <div key={label} className="rounded-2xl border border-violet-100 dark:border-rose-300/20 bg-white dark:bg-[#2D1926] p-3 text-center shadow-xs">
+              <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 dark:bg-rose-950/70 text-violet-700 dark:text-rose-300">
                 <Icon size={17} />
               </span>
-              <div className="mt-2 text-[11px] font-semibold leading-tight text-slate-800">{label}</div>
+              <div className="mt-2 text-[11px] font-semibold leading-tight text-slate-800 dark:text-rose-100">{label}</div>
             </div>
           ))}
         </div>
@@ -84,18 +84,18 @@ export const LandingFeatures: React.FC = () => {
             return (
               <div
                 key={item.title}
-                className="group flex items-center justify-between gap-4 rounded-2xl liquid-glass p-5 transition-all hover:-translate-y-0.5 hover:border-violet-300"
+                className="group flex items-center justify-between gap-4 rounded-2xl liquid-glass p-5 transition-all hover:-translate-y-0.5 hover:border-violet-300 dark:hover:border-rose-300/40"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${item.tone}`}>
+                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${item.tone} dark:bg-rose-950/70 dark:text-rose-300`}>
                     <Icon size={20} />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-slate-950">{item.title}</h3>
-                    <p className="mt-0.5 text-xs text-slate-500">{item.description}</p>
+                    <h3 className="text-sm font-bold text-slate-950 dark:text-rose-50">{item.title}</h3>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-rose-200/75">{item.description}</p>
                   </div>
                 </div>
-                <ArrowRight size={15} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-violet-700" />
+                <ArrowRight size={15} className="shrink-0 text-slate-400 dark:text-rose-300/60 transition-transform group-hover:translate-x-0.5 group-hover:text-violet-700 dark:group-hover:text-rose-200" />
               </div>
             );
           })}

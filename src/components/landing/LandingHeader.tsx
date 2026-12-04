@@ -23,7 +23,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#FADADD]/75 bg-white/80 backdrop-blur-2xl shadow-[inset_0_-1px_0_rgba(242,145,163,0.22)]">
+    <header className="sticky top-0 z-50 border-b border-[#FADADD]/75 dark:border-rose-300/20 bg-white/80 dark:bg-[#1F141B]/85 backdrop-blur-2xl shadow-[inset_0_-1px_0_rgba(242,145,163,0.22)]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <button
           type="button"
@@ -31,62 +31,62 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           className="flex shrink-0 items-center gap-2.5 focus:outline-none cursor-pointer"
           aria-label="GSign Home"
         >
-          <img src={gsignLogo} alt="GSign" className="h-9 w-9 rounded-xl object-contain" />
+          <img src={gsignLogo} alt="GSign" className="h-9 w-9 rounded-xl object-contain dark:bg-white/95 dark:p-0.5" />
           <div className="text-left leading-none">
-            <span className="text-xl font-extrabold tracking-tight text-slate-900">
-              <span className="text-violet-700">G</span>Sign
+            <span className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-rose-50">
+              <span className="text-violet-700 dark:text-rose-300">G</span>Sign
             </span>
-            <span className="block text-[9px] font-semibold uppercase tracking-widest text-slate-400">
+            <span className="block text-[9px] font-semibold uppercase tracking-widest text-slate-400 dark:text-rose-200/70">
               by GENEMAX
             </span>
           </div>
         </button>
 
-        <nav aria-label="Primary" className="hidden items-center gap-6 text-sm font-medium text-slate-600 lg:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-6 text-sm font-medium text-slate-600 dark:text-rose-100/80 lg:flex">
           <button
             type="button"
             onClick={() => handleSectionClick('top')}
-            className="text-violet-700 font-semibold transition-colors hover:text-violet-800 cursor-pointer"
+            className="text-violet-700 dark:text-rose-300 font-semibold transition-colors hover:text-violet-800 dark:hover:text-rose-200 cursor-pointer"
           >
             Home
           </button>
           <button
             type="button"
             onClick={() => handleSectionClick('features')}
-            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 cursor-pointer"
+            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 dark:hover:text-white cursor-pointer"
           >
             <span>AI Assistant</span>
           </button>
           <button
             type="button"
             onClick={() => handleSectionClick('features')}
-            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 cursor-pointer"
+            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 dark:hover:text-white cursor-pointer"
           >
             <span>Features</span>
-            <ChevronDown size={13} className="text-slate-400" />
+            <ChevronDown size={13} className="text-slate-400 dark:text-rose-300/70" />
           </button>
           <button
             type="button"
             onClick={() => handleSectionClick('solutions')}
-            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 cursor-pointer"
+            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 dark:hover:text-white cursor-pointer"
           >
             <span>Solutions</span>
-            <ChevronDown size={13} className="text-slate-400" />
+            <ChevronDown size={13} className="text-slate-400 dark:text-rose-300/70" />
           </button>
           <button
             type="button"
             onClick={() => handleSectionClick('pricing')}
-            className="transition-colors hover:text-slate-950 cursor-pointer"
+            className="transition-colors hover:text-slate-950 dark:hover:text-white cursor-pointer"
           >
             Pricing
           </button>
           <button
             type="button"
             onClick={() => handleSectionClick('how-it-works')}
-            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 cursor-pointer"
+            className="inline-flex items-center gap-1 transition-colors hover:text-slate-950 dark:hover:text-white cursor-pointer"
           >
             <span>Resources</span>
-            <ChevronDown size={13} className="text-slate-400" />
+            <ChevronDown size={13} className="text-slate-400 dark:text-rose-300/70" />
           </button>
         </nav>
 
@@ -94,7 +94,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           <button
             type="button"
             onClick={onSignIn}
-            className="hidden sm:inline-flex h-9 items-center rounded-full border border-[#F7B9C4] bg-white px-4 text-xs font-semibold text-[#1F1720] transition-colors hover:bg-[#FFEFF5] cursor-pointer"
+            className="hidden sm:inline-flex h-9 items-center rounded-full border border-[#F7B9C4] dark:border-rose-300/30 bg-white dark:bg-rose-950/60 px-4 text-xs font-semibold text-[#1F1720] dark:text-rose-100 transition-colors hover:bg-[#FFEFF5] dark:hover:bg-rose-900/60 cursor-pointer"
           >
             Login
           </button>
@@ -119,8 +119,8 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
       </div>
 
       {mobileMenuOpen && (
-        <div className="border-t border-slate-100 bg-white px-4 py-4 shadow-lg lg:hidden">
-          <nav aria-label="Mobile" className="grid grid-cols-1 gap-1 text-sm font-medium text-slate-700">
+        <div className="border-t border-rose-100 dark:border-rose-300/20 bg-white dark:bg-[#2B1B24] px-4 py-4 shadow-lg lg:hidden">
+          <nav aria-label="Mobile" className="grid grid-cols-1 gap-1 text-sm font-medium text-slate-700 dark:text-rose-100">
             <button type="button" onClick={() => handleSectionClick('features')} className="rounded-lg px-3 py-2 text-left hover:bg-violet-50">
               Features
             </button>

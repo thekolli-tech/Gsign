@@ -58,23 +58,23 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
         <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
           {/* Left: Security Japanese Sakura Card */}
           <div className="lg:col-span-5">
-            <div className="relative overflow-hidden rounded-3xl border border-[#F7B9C4] bg-gradient-to-br from-[#FFF5F8] via-[#FFE4EC] to-[#FADADD] p-6 text-[#1F1720] shadow-xl">
+            <div className="relative overflow-hidden rounded-3xl border border-[#F7B9C4] dark:border-rose-300/25 bg-gradient-to-br from-[#FFF5F8] via-[#FFE4EC] to-[#FADADD] dark:from-[#2D1926] dark:via-[#381E2E] dark:to-[#22121C] p-6 text-[#1F1720] dark:text-rose-50 shadow-xl">
               <div className="grid items-center gap-4 sm:grid-cols-12">
                 <div className="sm:col-span-5">
                   <img
                     src={securityShieldImg}
                     alt="Encrypted Document Vault Security Shield"
-                    className="mx-auto h-36 w-36 rounded-2xl object-cover shadow-lg ring-1 ring-[#F291A3]"
+                    className="mx-auto h-36 w-36 rounded-2xl object-cover shadow-lg ring-1 ring-[#F291A3] dark:ring-rose-300/30"
                   />
                 </div>
                 <div className="space-y-3 sm:col-span-7">
-                  <h3 className="text-xl font-extrabold leading-snug text-[#1F1720]">
+                  <h3 className="text-xl font-extrabold leading-snug text-[#1F1720] dark:text-rose-50">
                     Your Documents Deserve a Secure Home
                   </h3>
-                  <ul className="space-y-1.5 text-xs text-[#1F1720]/85">
+                  <ul className="space-y-1.5 text-xs text-[#1F1720]/85 dark:text-rose-100/85">
                     {['Encrypted Storage', 'Access Controls', 'Audit Trail & History'].map((item) => (
                       <li key={item} className="flex items-center gap-2">
-                        <CheckCircle2 size={14} className="shrink-0 text-[#E25B76]" />
+                        <CheckCircle2 size={14} className="shrink-0 text-[#E25B76] dark:text-rose-300" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -82,7 +82,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
                   <button
                     type="button"
                     onClick={onViewFullPricing}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#F291A3] bg-white/85 px-4 py-1.5 text-xs font-semibold text-[#1F1720] transition-colors hover:bg-white cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#F291A3] dark:border-rose-300/30 bg-white/85 dark:bg-rose-950/60 px-4 py-1.5 text-xs font-semibold text-[#1F1720] dark:text-rose-50 transition-colors hover:bg-white dark:hover:bg-rose-900/60 cursor-pointer"
                   >
                     <span>Learn More</span>
                     <ArrowRight size={12} />
@@ -96,15 +96,15 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
           <div className="lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700 dark:text-rose-300">
                   SIMPLE PLANS
                 </p>
-                <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-950">
+                <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-rose-50">
                   Simple Plans for Every Need
                 </h2>
               </div>
 
-              <div className="inline-flex items-center rounded-full border border-violet-200 bg-white p-1 shadow-xs">
+              <div className="inline-flex items-center rounded-full border border-violet-200 dark:border-rose-300/25 bg-white dark:bg-[#2D1926] p-1 shadow-xs">
                 <button
                   type="button"
                   onClick={() => setBillingCycle('monthly')}

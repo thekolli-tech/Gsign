@@ -26,13 +26,13 @@ const STEPS = [
 
 export const LandingHowItWorks: React.FC = () => {
   return (
-    <section id="how-it-works" className="bg-violet-100/45 backdrop-blur-md border-y border-white/60 py-14 sm:py-18">
+    <section id="how-it-works" className="bg-violet-100/45 dark:bg-rose-950/30 backdrop-blur-md border-y border-white/60 dark:border-rose-300/15 py-14 sm:py-18">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700 dark:text-rose-300">
             HOW IT WORKS
           </p>
-          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-rose-50 sm:text-3xl">
             From Idea to Signed Agreement in 4 Simple Steps
           </h2>
         </div>
