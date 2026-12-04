@@ -20,6 +20,9 @@ import thinkingImg from '../../assets/character/thinking.png';
 import cheeringImg from '../../assets/character/cheering.png';
 import meditateImg from '../../assets/character/meditate.png';
 import surprisedImg from '../../assets/character/surprised.png';
+import winkImg from '../../assets/character/wink.png';
+import waveImg from '../../assets/character/wave.png';
+import glassesImg from '../../assets/character/glasses.png';
 import walk1Img from '../../assets/character/walk1.png';
 import walk2Img from '../../assets/character/walk2.png';
 import walk3Img from '../../assets/character/walk3.png';
@@ -36,7 +39,10 @@ type CharacterPose =
   | 'thinking'
   | 'cheering'
   | 'meditate'
-  | 'surprised';
+  | 'surprised'
+  | 'wink'
+  | 'wave'
+  | 'glasses';
 
 const POSE_SRC: Record<CharacterPose, string> = {
   confident: confidentImg,
@@ -48,6 +54,25 @@ const POSE_SRC: Record<CharacterPose, string> = {
   cheering: cheeringImg,
   meditate: meditateImg,
   surprised: surprisedImg,
+  wink: winkImg,
+  wave: waveImg,
+  glasses: glassesImg,
+};
+
+// Full-body poses only for the standing/ground character so legs never disappear
+const FLOOR_POSE_SRC: Record<CharacterPose, string> = {
+  confident: confidentImg,
+  sitting: sittingImg,
+  celebrate: celebrateImg,
+  present: confidentImg,
+  laptop: confidentImg,
+  thinking: confidentImg,
+  cheering: celebrateImg,
+  meditate: meditateImg,
+  surprised: confidentImg,
+  wink: confidentImg,
+  wave: confidentImg,
+  glasses: confidentImg,
 };
 
 interface QuickOption {
@@ -1010,10 +1035,17 @@ export const WalkingRobotGuide: React.FC = () => {
             anchorRight ? 'right-0' : 'left-0'
           } ${openBelow ? 'top-56 sm:top-64' : 'bottom-56 sm:bottom-64'}`}
         >
-          <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#C86B82] to-[#9E3F55] px-3.5 py-2.5 text-white">
+          <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#C86B82] to-[#9E3F55] px-3.5 py-2 text-white">
             <div className="flex items-center gap-2">
-              <Sparkles size={15} />
-              <span className="text-xs font-bold tracking-tight">SUJI · GSign AI Guide</span>
+              <img
+                src={POSE_SRC[pose]}
+                alt="SUJI expression"
+                className="h-8 w-8 rounded-full object-cover object-top border border-white/40 bg-[#2B1B1E]/25"
+              />
+              <div className="flex items-center gap-1.5">
+                <Sparkles size={13} />
+                <span className="text-xs font-bold tracking-tight">SUJI · GSign AI Guide</span>
+              </div>
             </div>
             <div className="flex items-center gap-1">
               <button
@@ -1182,7 +1214,7 @@ export const WalkingRobotGuide: React.FC = () => {
             </div>
           ) : (
             <img
-              src={POSE_SRC[pose]}
+              src={FLOOR_POSE_SRC[pose]}
               alt="SUJI - GSign AI Companion"
               draggable={false}
               className="h-48 sm:h-56 w-auto object-contain drop-shadow-[0_12px_22px_rgba(43,27,30,0.38)]"
