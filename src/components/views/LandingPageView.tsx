@@ -7,6 +7,7 @@ import { LandingHowItWorks } from '../landing/LandingHowItWorks';
 import { LandingPricing } from '../landing/LandingPricing';
 import { LandingComparison } from '../landing/LandingComparison';
 import { LandingFooter } from '../landing/LandingFooter';
+import { WalkingRobotGuide } from '../landing/WalkingRobotGuide';
 
 export const LandingPageView: React.FC = () => {
   const { setActiveView, setPreselectedPlan } = useApp();
@@ -59,6 +60,15 @@ export const LandingPageView: React.FC = () => {
           if (view === 'register_company') setPreselectedPlan(null);
           setActiveView(view);
         }}
+      />
+
+      <WalkingRobotGuide
+        onScrollToSection={scrollToSection}
+        onNavigate={(view) => {
+          if (view === 'register_company') setPreselectedPlan(null);
+          setActiveView(view);
+        }}
+        onRegister={goToRegister}
       />
     </div>
   );

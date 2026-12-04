@@ -291,3 +291,51 @@
 ::-webkit-scrollbar-thumb {
   @apply bg-[#E8A8B8]/80 dark:bg-[#C86B82]/55 rounded-full hover:bg-[#C86B82] dark:hover:bg-[#E8A8B8]/80;
 }
+
+/* Walking AI Robot Animations */
+@keyframes robotBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes robotLegSwing {
+  0%, 100% { transform: rotate(-16deg); }
+  50% { transform: rotate(16deg); }
+}
+
+@keyframes robotArmWave {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(24deg); }
+}
+
+.robot-walking {
+  animation: robotBob 0.55s ease-in-out infinite;
+}
+
+.robot-walking .robot-leg-left {
+  animation: robotLegSwing 0.55s ease-in-out infinite;
+}
+
+.robot-walking .robot-leg-right {
+  animation: robotLegSwing 0.55s ease-in-out infinite reverse;
+}
+
+.robot-walking .robot-arm-left {
+  animation: robotLegSwing 0.55s ease-in-out infinite reverse;
+}
+
+.robot-walking .robot-arm-right,
+.robot-idle .robot-arm-right {
+  animation: robotArmWave 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .robot-walking,
+  .robot-walking .robot-leg-left,
+  .robot-walking .robot-leg-right,
+  .robot-walking .robot-arm-left,
+  .robot-walking .robot-arm-right,
+  .robot-idle .robot-arm-right {
+    animation: none !important;
+  }
+}

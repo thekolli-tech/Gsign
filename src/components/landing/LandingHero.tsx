@@ -1,6 +1,5 @@
 import React from 'react';
-import { ArrowRight, Play, ShieldCheck, Zap, Globe, Lock, Sparkles } from 'lucide-react';
-import heroRobotImg from '../../assets/landing_ai_robot.jpg';
+import { ArrowRight, CheckCircle2, Play, ShieldCheck, Zap, Globe, Lock, Sparkles } from 'lucide-react';
 
 interface LandingHeroProps {
   onRegister: () => void;
@@ -83,14 +82,53 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               </div>
             </div>
 
-            {/* Right Illustration */}
+            {/* Right Live AI Agreement Preview (robot walks interactively across the page) */}
             <div className="lg:col-span-6">
-              <div className="relative mx-auto max-w-xl overflow-hidden rounded-3xl liquid-glass-dark p-1.5">
-                <img
-                  src={heroRobotImg}
-                  alt="GSign AI Assistant creating and signing an Employment Agreement"
-                  className="h-auto w-full rounded-[20px] object-cover"
-                />
+              <div className="relative mx-auto max-w-xl overflow-hidden rounded-3xl liquid-glass-dark p-5 sm:p-6 shadow-2xl">
+                <div className="mb-4 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 dark:bg-[#2B1B1E]/80 px-3 py-1 text-[11px] font-semibold text-[#7A1E33] dark:text-[#F6D5DC]">
+                    <Sparkles size={12} />
+                    <span>GSign AI Prompt</span>
+                  </span>
+                  <span className="text-[11px] font-medium text-[#2B1B1E]/70 dark:text-[#F6D5DC]/70">
+                    Instant Draft &amp; eSign
+                  </span>
+                </div>
+
+                <div className="rounded-2xl border border-[#C86B82]/40 bg-white/80 dark:bg-[#2B1B1E]/75 px-4 py-3 text-xs sm:text-sm font-medium text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xs">
+                  “Create an employment agreement for a new employee with a monthly salary of ₹25,000.”
+                </div>
+
+                <div className="mt-4 rounded-2xl border border-[#C86B82]/40 bg-white/90 dark:bg-[#3B2429]/90 p-5 shadow-lg">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#E8A8B8]/40 dark:border-[#C86B82]/25 pb-3">
+                    <h3 className="text-sm sm:text-base font-bold text-[#2B1B1E] dark:text-[#F6D5DC]">
+                      Employment Agreement
+                    </h3>
+                    <span className="rounded-full bg-[#F6D5DC] dark:bg-[#4A2C33] px-2.5 py-0.5 text-[10px] font-semibold text-[#7A1E33] dark:text-[#E8A8B8]">
+                      AI Drafted
+                    </span>
+                  </div>
+                  <div className="mt-3.5 space-y-2">
+                    <div className="h-2.5 w-3/4 rounded-full bg-[#E8A8B8]/55 dark:bg-[#C86B82]/35" />
+                    <div className="h-2.5 w-full rounded-full bg-[#F6D5DC] dark:bg-[#C86B82]/25" />
+                    <div className="h-2.5 w-5/6 rounded-full bg-[#F6D5DC] dark:bg-[#C86B82]/25" />
+                    <div className="h-2.5 w-2/3 rounded-full bg-[#E8A8B8]/45 dark:bg-[#C86B82]/30" />
+                  </div>
+                  <div className="mt-5 flex items-center justify-between gap-3 pt-2">
+                    <div>
+                      <span className="block text-[10px] uppercase tracking-wider text-[#2B1B1E]/60 dark:text-[#F6D5DC]/60">
+                        Digital Signature
+                      </span>
+                      <span className="font-serif italic text-xl font-semibold text-[#7A1E33] dark:text-[#F6D5DC]">
+                        Signo
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm">
+                      <CheckCircle2 size={13} />
+                      <span>Signed Successfully</span>
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
