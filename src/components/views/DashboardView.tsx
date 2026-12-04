@@ -135,7 +135,7 @@ export const DashboardView: React.FC = () => {
           hint="Awaiting recipient action"
           icon={<Clock size={14} />}
           tone="brand"
-          accentColor="linear-gradient(90deg, #40B5BC 0%, #473DF6 100%)"
+          accentColor="linear-gradient(90deg, #E8A8B8 0%, #C86B82 100%)"
           onClick={() => setActiveView('agreements')}
         />
         <GlassStatCard
@@ -438,7 +438,7 @@ export const DashboardView: React.FC = () => {
                       className="h-full rounded-full"
                       style={{
                         width: `${Math.max(8, dept.pct)}%`,
-                        background: 'linear-gradient(90deg, #40B5BC 0%, #473DF6 100%)',
+                        background: 'linear-gradient(90deg, #E8A8B8 0%, #C86B82 100%)',
                       }}
                     />
                   </div>
@@ -479,7 +479,7 @@ export const DashboardView: React.FC = () => {
                 className="h-full rounded-full transition-all duration-300"
                 style={{
                   width: `${quotaPct}%`,
-                  background: 'linear-gradient(90deg, #3B8842 0%, #40B5BC 100%)',
+                  background: 'linear-gradient(90deg, #F6D5DC 0%, #9E3F55 100%)',
                 }}
               />
             </div>

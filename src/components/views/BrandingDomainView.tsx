@@ -73,10 +73,10 @@ export const BrandingDomainView: React.FC = () => {
   }, [logoUrl]);
 
   const colorPresets = [
-    { name: 'Peacock Cobalt', hex: '#473DF6' },
-    { name: 'Peacock Turquoise', hex: '#40B5BC' },
-    { name: 'Peacock Emerald', hex: '#3B8842' },
-    { name: 'Peacock Midnight', hex: '#061E28' },
+    { name: 'Light Burgundy', hex: '#9E3F55' },
+    { name: 'Muted Rose', hex: '#C86B82' },
+    { name: 'Dusty Pink', hex: '#E8A8B8' },
+    { name: 'Espresso Burgundy', hex: '#2B1B1E' },
   ];
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
