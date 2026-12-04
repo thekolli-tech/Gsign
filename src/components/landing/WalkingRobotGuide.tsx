@@ -112,8 +112,8 @@ export const WalkingRobotGuide: React.FC = () => {
       id: 'welcome',
       sender: 'bot',
       text: firstName
-        ? `Hey ${firstName}! I'm Aria, your GSign AI guide. Ask me anything or let me take you where you need!`
-        : "Hey there! I'm Aria, your GSign AI guide. Ask me anything or let me show you around!",
+        ? `Hey ${firstName}! I'm SUJI, your GSign AI guide. Ask me anything or let me take you where you need!`
+        : "Hey there! I'm SUJI, your GSign AI guide. Ask me anything or let me show you around!",
     },
   ]);
 
@@ -137,13 +137,43 @@ export const WalkingRobotGuide: React.FC = () => {
 
   const checkIn = getCheckInForView(activeView, firstName);
 
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const loadVoices = () => {
+      voicesRef.current = window.speechSynthesis.getVoices();
+    };
+    loadVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', loadVoices);
+    };
+  }, []);
+
+  const pickFemaleVoice = (): SpeechSynthesisVoice | undefined => {
+    const voices = voicesRef.current.length
+      ? voicesRef.current
+      : window.speechSynthesis.getVoices();
+    const femalePattern =
+      /female|woman|zira|aria|jenny|neerja|heera|samantha|victoria|karen|moira|tessa|veena|hazel|susan|eva|sonia|libby|natasha|fiona/i;
+    const enFemale = voices.find((v) => v.lang.startsWith('en') && femalePattern.test(v.name));
+    if (enFemale) return enFemale;
+    const anyFemale = voices.find((v) => femalePattern.test(v.name));
+    if (anyFemale) return anyFemale;
+    return voices.find((v) => v.lang.startsWith('en')) || voices[0];
+  };
+
   const speakText = (text: string) => {
     if (!voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = 1.04;
-      utter.pitch = 1.15;
+      const femaleVoice = pickFemaleVoice();
+      if (femaleVoice) utter.voice = femaleVoice;
+      utter.lang = femaleVoice?.lang || 'en-US';
+      utter.rate = 1.02;
+      utter.pitch = 1.2;
       window.speechSynthesis.speak(utter);
     } catch {
       // Ignore speech synthesis errors on restricted browsers
@@ -288,12 +318,12 @@ export const WalkingRobotGuide: React.FC = () => {
       reply = {
         text: firstName
           ? `Hey ${firstName}! Great to see you! Ask me anything or tell me where you want to go.`
-          : "Hey there! I'm Aria, your GSign AI guide. How can I help you today?",
+          : "Hey there! I'm SUJI, your GSign AI guide. How can I help you today?",
       };
     } else if (q.includes('who are you') || q.includes('your name') || q.includes('how are you')) {
       nextPose = 'confident';
       reply = {
-        text: "I'm Aria, GSign's interactive AI guide! I help visitors explore AI drafting, e-signatures, HR Vault, and onboarding.",
+        text: "I'm SUJI, GSign's interactive AI guide! I help visitors explore AI drafting, e-signatures, HR Vault, and onboarding.",
       };
     } else if (q.includes('theme') || q.includes('dark') || q.includes('light')) {
       nextPose = 'celebrate';
@@ -432,7 +462,7 @@ export const WalkingRobotGuide: React.FC = () => {
         className="fixed bottom-6 left-6 z-50 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#C86B82] to-[#9E3F55] px-3.5 py-2 text-xs font-semibold text-white shadow-lg hover:from-[#B04D65] hover:to-[#7A1E33] cursor-pointer"
       >
         <MessageCircle size={14} />
-        <span>Ask Aria</span>
+        <span>Ask SUJI</span>
       </button>
     );
   }
@@ -455,12 +485,12 @@ export const WalkingRobotGuide: React.FC = () => {
         <div
           className={`absolute w-[310px] sm:w-[340px] rounded-2xl glass-panel-elevated overflow-hidden shadow-2xl ${
             anchorRight ? 'right-0' : 'left-0'
-          } ${openBelow ? 'top-36' : 'bottom-36'}`}
+          } ${openBelow ? 'top-56 sm:top-64' : 'bottom-56 sm:bottom-64'}`}
         >
           <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#C86B82] to-[#9E3F55] px-3.5 py-2.5 text-white">
             <div className="flex items-center gap-2">
               <Sparkles size={15} />
-              <span className="text-xs font-bold tracking-tight">Aria · GSign AI Guide</span>
+              <span className="text-xs font-bold tracking-tight">SUJI · GSign AI Guide</span>
             </div>
             <div className="flex items-center gap-1">
               <button
@@ -528,7 +558,7 @@ export const WalkingRobotGuide: React.FC = () => {
 
           <div className="flex flex-wrap gap-1.5 border-t border-[#E8A8B8]/40 dark:border-[#C86B82]/25 px-3 py-2">
             {[
-              { label: 'Hi Aria!', query: 'Hi!' },
+              { label: 'Hi SUJI!', query: 'Hi!' },
               { label: 'AI Drafting', query: 'How does AI agreement drafting work?' },
               { label: 'Signing', query: 'What signing methods do you support?' },
               { label: 'Pricing', query: 'What plans and pricing do you offer?' },
@@ -552,7 +582,7 @@ export const WalkingRobotGuide: React.FC = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Talk to Aria..."
+              placeholder="Talk to SUJI..."
               className="flex-1 rounded-xl bg-white/85 dark:bg-[#3B2429] border border-[#E8A8B8]/70 dark:border-[#C86B82]/35 px-2.5 py-1.5 text-xs text-[#2B1B1E] dark:text-[#F6D5DC] placeholder:text-neutral-500 outline-none focus:border-[#9E3F55]"
             />
             <button
@@ -570,8 +600,8 @@ export const WalkingRobotGuide: React.FC = () => {
       {!isOpen && phase === 'asking' && (
         <div
           className={`absolute w-64 rounded-2xl glass-panel-elevated p-3 text-xs text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xl ${
-            anchorRight ? 'right-0' : 'left-20'
-          } bottom-[104px]`}
+            anchorRight ? 'right-0' : 'left-28 sm:left-32'
+          } bottom-[172px] sm:bottom-[196px]`}
         >
           {statusReply ? (
             <p className="font-semibold text-[#7A1E33] dark:text-[#E8A8B8]">{statusReply}</p>
@@ -605,22 +635,22 @@ export const WalkingRobotGuide: React.FC = () => {
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        aria-label="Talk to Aria, GSign AI interactive guide"
-        title="Click to talk or drag me anywhere!"
+        aria-label="Talk to SUJI, GSign AI interactive guide"
+        title="Click to talk to SUJI or drag her anywhere!"
         className={`group relative flex flex-col items-center focus:outline-none touch-none cursor-grab active:cursor-grabbing ${
           isWalking ? 'robot-walking' : ''
         }`}
       >
         <img
           src={POSE_SRC[pose]}
-          alt="Aria - GSign AI Companion"
+          alt="SUJI - GSign AI Companion"
           draggable={false}
-          className="h-32 w-auto object-contain drop-shadow-[0_10px_18px_rgba(43,27,30,0.35)] transition-transform duration-300"
+          className="h-48 sm:h-56 w-auto object-contain drop-shadow-[0_12px_22px_rgba(43,27,30,0.38)] transition-transform duration-300"
           style={{ transform: `scaleX(${direction})` }}
         />
-        <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-[#9E3F55] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm group-hover:bg-[#7A1E33]">
-          <MessageCircle size={10} />
-          <span>Talk to Aria</span>
+        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#9E3F55] px-3 py-1 text-[11px] font-bold text-white shadow-sm group-hover:bg-[#7A1E33]">
+          <MessageCircle size={11} />
+          <span>Talk to SUJI</span>
         </span>
       </button>
     </div>
