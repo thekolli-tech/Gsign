@@ -23,7 +23,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#ECCF8B]/70 bg-white/80 backdrop-blur-2xl shadow-[inset_0_-1px_0_rgba(223,182,105,0.28)]">
+    <header className="sticky top-0 z-50 border-b border-[#FADADD]/75 bg-white/80 backdrop-blur-2xl shadow-[inset_0_-1px_0_rgba(242,145,163,0.22)]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <button
           type="button"
@@ -94,14 +94,14 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           <button
             type="button"
             onClick={onSignIn}
-            className="hidden sm:inline-flex h-9 items-center rounded-full border border-[#DFB669] bg-white px-4 text-xs font-semibold text-black transition-colors hover:bg-[#FDF3D7] cursor-pointer"
+            className="hidden sm:inline-flex h-9 items-center rounded-full border border-[#F7B9C4] bg-white px-4 text-xs font-semibold text-[#1F1720] transition-colors hover:bg-[#FFEFF5] cursor-pointer"
           >
             Login
           </button>
           <button
             type="button"
             onClick={onRegister}
-            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FECD1C] to-[#FEC34C] border border-[#DFB669] px-4 text-xs font-semibold text-black shadow-sm transition-all hover:from-[#FBD558] hover:to-[#DFB669] cursor-pointer"
+            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F291A3] to-[#E25B76] px-4 text-xs font-semibold text-white shadow-sm shadow-rose-300/40 transition-all hover:from-[#E86F87] hover:to-[#C9425F] cursor-pointer"
           >
             <span>Get Started</span>
             <ArrowRight size={13} />
@@ -150,7 +150,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                   setMobileMenuOpen(false);
                   onSignIn();
                 }}
-                className="h-10 rounded-full border border-[#DFB669] text-xs font-semibold text-black"
+                className="h-10 rounded-full border border-[#F7B9C4] text-xs font-semibold text-[#1F1720]"
               >
                 Login
               </button>
@@ -160,7 +160,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
                   setMobileMenuOpen(false);
                   onRegister();
                 }}
-                className="h-10 rounded-full bg-gradient-to-r from-[#FECD1C] to-[#FEC34C] border border-[#DFB669] text-xs font-semibold text-black"
+                className="h-10 rounded-full bg-gradient-to-r from-[#F291A3] to-[#E25B76] text-xs font-semibold text-white"
               >
                 Get Started
               </button>

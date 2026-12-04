@@ -150,7 +150,7 @@ interface AppContextType {
 const initialBranding: BrandingSettings = {
   logoText: 'GSIGN',
   logoUrl: '/gsign_logo.png',
-  brandColor: '#FECD1C',
+  brandColor: '#E25B76',
   emailDisplayName: 'GSIGN HR',
   customDomain: 'sign.gsign.in',
   dnsVerified: false,

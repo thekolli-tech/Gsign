@@ -6,6 +6,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { ToastContainer } from './components/layout/Toast';
 import { ViewSkeleton } from './components/layout/ViewSkeleton';
+import { SakuraPetals } from './components/SakuraPetals';
 
 // Core synchronous views for instant first paint
 import { DashboardView } from './components/views/DashboardView';
@@ -267,6 +268,7 @@ export default function App() {
     <ErrorBoundary>
       <AppProvider>
         <ErrorBoundary>
+          <SakuraPetals />
           <AppContent />
         </ErrorBoundary>
       </AppProvider>

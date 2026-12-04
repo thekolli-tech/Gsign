@@ -14,22 +14,22 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
 }) => {
   return (
     <>
-      {/* Golden Sunburst Bliss Bottom CTA Banner */}
+      {/* Japanese Sakura Bottom CTA Banner */}
       <div className="pt-4 pb-10">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="flex flex-col items-center justify-between gap-4 rounded-3xl border border-[#DFB669] bg-gradient-to-r from-[#ECCF8B] via-[#FBD558] to-[#FEC34C] px-6 py-8 text-center text-black shadow-xl sm:flex-row sm:px-10 sm:text-left">
+          <div className="flex flex-col items-center justify-between gap-4 rounded-3xl border border-[#F7B9C4] bg-gradient-to-r from-[#FFF5F8] via-[#FFE4EC] to-[#FADADD] px-6 py-8 text-center text-[#1F1720] shadow-xl sm:flex-row sm:px-10 sm:text-left">
             <div>
-              <h2 className="text-xl font-extrabold text-black sm:text-2xl">
+              <h2 className="text-xl font-extrabold text-[#1F1720] sm:text-2xl">
                 Ready to Make Agreements Smarter?
               </h2>
-              <p className="mt-1 text-xs text-black/80 sm:text-sm">
+              <p className="mt-1 text-xs text-[#1F1720]/80 sm:text-sm">
                 Experience a simpler way to create, sign and manage documents.
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('register_company')}
-              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-[#DFB669] bg-[#FECD1C] px-6 text-xs font-semibold text-black shadow-lg transition-all hover:bg-[#FEC34C] cursor-pointer"
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-gradient-to-r from-[#F291A3] to-[#E25B76] px-6 text-xs font-semibold text-white shadow-lg shadow-rose-300/45 transition-all hover:from-[#E86F87] hover:to-[#C9425F] cursor-pointer"
             >
               <span>Get Started with GSign AI</span>
               <ArrowRight size={14} />
@@ -38,27 +38,27 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
         </div>
       </div>
 
-      {/* Golden Sunburst Bliss Footer */}
-      <footer className="relative overflow-hidden border-t border-[#DFB669]/70 bg-gradient-to-b from-[#ECCF8B] via-[#FBD558]/85 to-[#DFB669] text-black">
-        <div className="pointer-events-none absolute -top-24 left-1/4 h-64 w-64 rounded-full bg-[#FECD1C]/35 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-1/4 h-64 w-64 rounded-full bg-[#FEC34C]/30 blur-3xl" />
+      {/* Japanese Sakura Footer */}
+      <footer className="relative overflow-hidden border-t border-[#F7B9C4]/70 bg-gradient-to-b from-[#FFF5F8] via-[#FFE4EC] to-[#FADADD] text-[#1F1720]">
+        <div className="pointer-events-none absolute -top-24 left-1/4 h-64 w-64 rounded-full bg-[#F7B9C4]/35 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-1/4 h-64 w-64 rounded-full bg-[#F291A3]/25 blur-3xl" />
 
         <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12">
             {/* Brand Card */}
             <div className="lg:col-span-4 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/95 p-1.5 shadow-lg ring-1 ring-[#DFB669]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/95 p-1.5 shadow-lg ring-1 ring-[#F7B9C4]">
                   <img src={gsignLogo} alt="GSign" className="h-full w-full object-contain" />
                 </div>
                 <div>
-                  <span className="text-xl font-extrabold tracking-tight text-black">GSign</span>
-                  <span className="block text-[9px] font-semibold uppercase tracking-[0.2em] text-black/75">
+                  <span className="text-xl font-extrabold tracking-tight text-[#1F1720]">GSign</span>
+                  <span className="block text-[9px] font-semibold uppercase tracking-[0.2em] text-[#C9425F]">
                     by GENEMAX
                   </span>
                 </div>
               </div>
-              <p className="max-w-xs text-xs leading-relaxed text-black/80">
+              <p className="max-w-xs text-xs leading-relaxed text-[#1F1720]/80">
                 Your intelligent platform for AI-assisted agreements, digital signatures, and secure enterprise document vaults.
               </p>
               <a
