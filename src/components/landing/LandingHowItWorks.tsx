@@ -44,15 +44,15 @@ export const LandingHowItWorks: React.FC = () => {
             return (
               <React.Fragment key={step.num}>
                 <div className="flex flex-1 flex-col items-center text-center">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-200 bg-white text-violet-700 shadow-xs">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-200 dark:border-[#C86B82]/40 bg-white dark:bg-[#3B2429] text-violet-700 dark:text-[#E8A8B8] shadow-xs">
                     <Icon size={20} />
                   </span>
-                  <p className="mt-3 max-w-[160px] text-sm font-semibold text-slate-800">
+                  <p className="mt-3 max-w-[160px] text-sm font-semibold text-slate-800 dark:text-[#F6D5DC]">
                     {step.title}
                   </p>
                 </div>
                 {idx < STEPS.length - 1 && (
-                  <ArrowRight size={20} className="shrink-0 text-violet-400" />
+                  <ArrowRight size={20} className="shrink-0 text-violet-400 dark:text-[#E8A8B8]" />
                 )}
               </React.Fragment>
             );
@@ -66,12 +66,12 @@ export const LandingHowItWorks: React.FC = () => {
             return (
               <div
                 key={step.num}
-                className="flex items-center gap-3.5 rounded-2xl border border-violet-100 bg-white p-4 shadow-xs"
+                className="flex items-center gap-3.5 rounded-2xl border border-violet-100 dark:border-[#C86B82]/30 bg-white dark:bg-[#3B2429] p-4 shadow-xs"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 dark:bg-[#4A2C33] text-violet-700 dark:text-[#E8A8B8]">
                   <Icon size={17} />
                 </span>
-                <span className="text-sm font-semibold text-slate-800">{step.title}</span>
+                <span className="text-sm font-semibold text-slate-800 dark:text-[#F6D5DC]">{step.title}</span>
               </div>
             );
           })}

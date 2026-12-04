@@ -111,7 +111,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
                   className={`rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
                     billingCycle === 'monthly'
                       ? 'bg-violet-700 text-white'
-                      : 'text-slate-600 hover:text-slate-950'
+                      : 'text-slate-600 dark:text-[#E8A8B8] hover:text-slate-950 dark:hover:text-white'
                   }`}
                 >
                   Monthly
@@ -122,7 +122,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
                   className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
                     billingCycle === 'annual'
                       ? 'bg-violet-700 text-white'
-                      : 'text-slate-600 hover:text-slate-950'
+                      : 'text-slate-600 dark:text-[#E8A8B8] hover:text-slate-950 dark:hover:text-white'
                   }`}
                 >
                   <span>Annual</span>
@@ -136,15 +136,15 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
             {loading && (
               <div className="grid gap-4 sm:grid-cols-3">
                 {[0, 1, 2].map((slot) => (
-                  <div key={slot} className="h-52 animate-pulse rounded-2xl border border-slate-200 bg-white p-5" />
+                  <div key={slot} className="h-52 animate-pulse rounded-2xl border border-slate-200 dark:border-[#C86B82]/30 bg-white dark:bg-[#3B2429] p-5" />
                 ))}
               </div>
             )}
 
             {!loading && loadFailed && (
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xs">
-                <h3 className="text-base font-bold text-slate-950">Explore GSign Workspace Plans</h3>
-                <p className="mt-1 text-xs text-slate-500">
+              <div className="rounded-2xl border border-slate-200 dark:border-[#C86B82]/30 bg-white dark:bg-[#3B2429] p-6 text-center shadow-xs">
+                <h3 className="text-base font-bold text-slate-950 dark:text-[#F6D5DC]">Explore GSign Workspace Plans</h3>
+                <p className="mt-1 text-xs text-slate-500 dark:text-[#E8A8B8]/80">
                   View live subscription tiers, agreement quotas, and enterprise options.
                 </p>
                 <div className="mt-4 flex justify-center gap-2.5">
@@ -158,7 +158,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
                   <button
                     type="button"
                     onClick={onContactSales}
-                    className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 cursor-pointer"
+                    className="rounded-full border border-slate-200 dark:border-[#C86B82]/40 bg-white dark:bg-[#4A2C33] px-4 py-2 text-xs font-semibold text-slate-800 dark:text-[#F6D5DC] cursor-pointer"
                   >
                     Contact Us
                   </button>
@@ -190,21 +190,21 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
                         </span>
                       )}
                       <div>
-                        <h3 className="text-base font-bold text-slate-950 text-center">{plan.name}</h3>
-                        <p className="mt-0.5 text-center text-[11px] text-slate-500">
+                        <h3 className="text-base font-bold text-slate-950 dark:text-[#F6D5DC] text-center">{plan.name}</h3>
+                        <p className="mt-0.5 text-center text-[11px] text-slate-500 dark:text-[#E8A8B8]/80">
                           {isEnterprise ? 'For large organisations' : highlighted ? 'For growing businesses' : 'Perfect for personal use'}
                         </p>
                         <div className="mt-4 text-center">
-                          <span className="text-2xl font-extrabold text-slate-950">
+                          <span className="text-2xl font-extrabold text-slate-950 dark:text-white">
                             {isEnterprise ? 'Custom Pricing' : formattedPrice}
                           </span>
                           {!isEnterprise && (
-                            <span className="text-xs text-slate-500">
+                            <span className="text-xs text-slate-500 dark:text-[#E8A8B8]/85">
                               {billingCycle === 'annual' ? ' /year' : ' /month'}
                             </span>
                           )}
                           {!isEnterprise && (
-                            <div className="mt-1 text-[10px] text-slate-400">
+                            <div className="mt-1 text-[10px] text-slate-400 dark:text-[#E8A8B8]/70">
                               + 18% GST ({formatInrAmount(breakdown.totalAmount)} total)
                             </div>
                           )}
@@ -216,7 +216,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
                           <button
                             type="button"
                             onClick={onContactSales}
-                            className="h-9 w-full rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-900 hover:bg-slate-50 cursor-pointer"
+                            className="h-9 w-full rounded-full border border-slate-200 dark:border-[#C86B82]/40 bg-white dark:bg-[#3B2429] text-xs font-semibold text-slate-900 dark:text-[#F6D5DC] hover:bg-slate-50 dark:hover:bg-[#4A2C33] cursor-pointer"
                           >
                             Contact Us
                           </button>

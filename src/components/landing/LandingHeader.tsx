@@ -25,7 +25,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#E8A8B8]/60 dark:border-[#C86B82]/25 bg-white/80 dark:bg-[#2B1B1E]/88 backdrop-blur-2xl shadow-[inset_0_-1px_0_rgba(200,107,130,0.18)]">
+    <header className="sticky top-0 z-50 border-b border-[#E8A8B8]/60 dark:border-[#C86B82]/25 bg-white/80 dark:bg-[#2B1B1E]/90 backdrop-blur-2xl shadow-[inset_0_-1px_0_rgba(200,107,130,0.18)]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <button
           type="button"
