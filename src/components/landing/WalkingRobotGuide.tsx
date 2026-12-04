@@ -23,6 +23,16 @@ import surprisedImg from '../../assets/character/surprised.png';
 import winkImg from '../../assets/character/wink.png';
 import waveImg from '../../assets/character/wave.png';
 import glassesImg from '../../assets/character/glasses.png';
+import namasteImg from '../../assets/character/namaste.png';
+import pointUpImg from '../../assets/character/point_up.png';
+import heartImg from '../../assets/character/heart.png';
+import overwhelmedImg from '../../assets/character/overwhelmed.png';
+import stopImg from '../../assets/character/stop.png';
+import standingCrossedImg from '../../assets/character/standing_crossed.png';
+import pointRightImg from '../../assets/character/point_right.png';
+import focusedImg from '../../assets/character/focused.png';
+import penNoteImg from '../../assets/character/pen_note.png';
+import phoneCallImg from '../../assets/character/phone_call.png';
 import walk1Img from '../../assets/character/walk1.png';
 import walk2Img from '../../assets/character/walk2.png';
 import walk3Img from '../../assets/character/walk3.png';
@@ -42,7 +52,17 @@ type CharacterPose =
   | 'surprised'
   | 'wink'
   | 'wave'
-  | 'glasses';
+  | 'glasses'
+  | 'namaste'
+  | 'point_up'
+  | 'heart'
+  | 'overwhelmed'
+  | 'stop'
+  | 'standing_crossed'
+  | 'point_right'
+  | 'focused'
+  | 'pen_note'
+  | 'phone_call';
 
 const POSE_SRC: Record<CharacterPose, string> = {
   confident: confidentImg,
@@ -57,6 +77,16 @@ const POSE_SRC: Record<CharacterPose, string> = {
   wink: winkImg,
   wave: waveImg,
   glasses: glassesImg,
+  namaste: namasteImg,
+  point_up: pointUpImg,
+  heart: heartImg,
+  overwhelmed: overwhelmedImg,
+  stop: stopImg,
+  standing_crossed: standingCrossedImg,
+  point_right: pointRightImg,
+  focused: focusedImg,
+  pen_note: penNoteImg,
+  phone_call: phoneCallImg,
 };
 
 // Full-body poses only for the standing/ground character so legs never disappear
@@ -64,15 +94,25 @@ const FLOOR_POSE_SRC: Record<CharacterPose, string> = {
   confident: confidentImg,
   sitting: sittingImg,
   celebrate: celebrateImg,
-  present: confidentImg,
+  present: standingCrossedImg,
   laptop: confidentImg,
-  thinking: confidentImg,
+  thinking: standingCrossedImg,
   cheering: celebrateImg,
   meditate: meditateImg,
   surprised: confidentImg,
-  wink: confidentImg,
+  wink: standingCrossedImg,
   wave: confidentImg,
-  glasses: confidentImg,
+  glasses: standingCrossedImg,
+  namaste: standingCrossedImg,
+  point_up: standingCrossedImg,
+  heart: standingCrossedImg,
+  overwhelmed: confidentImg,
+  stop: confidentImg,
+  standing_crossed: standingCrossedImg,
+  point_right: standingCrossedImg,
+  focused: confidentImg,
+  pen_note: penNoteImg,
+  phone_call: standingCrossedImg,
 };
 
 interface QuickOption {
@@ -511,7 +551,7 @@ export const WalkingRobotGuide: React.FC = () => {
     // 1. Greetings / Casual human check-in
     if (/^(hi|hello|hey|yo|namaste|good morning|good evening|hii+)\b/.test(q)) {
       return {
-        nextPose: 'cheering',
+        nextPose: q.includes('namaste') ? 'namaste' : 'wave',
         nextMemory: { ...updated, stage: 'greeting' },
         reply: {
           text: `Hey${callName}! So nice to meet you! Tell me — what's on your plate today? Are you creating an agreement, signing one, or checking GSign for your team?`,
@@ -642,7 +682,7 @@ export const WalkingRobotGuide: React.FC = () => {
       updated.docType = docLabel;
       updated.stage = 'signers_or_size';
       return {
-        nextPose: 'present',
+        nextPose: 'pen_note',
         nextMemory: updated,
         reply: {
           text: `Got it — a ${docLabel}! One quick question${callName}: how many people will need to sign it? Just two of you, or a multi-signer flow?`,
@@ -701,7 +741,7 @@ export const WalkingRobotGuide: React.FC = () => {
       if (q.includes('1-5') || q.includes('just for me') || q.includes('solo') || q.includes('personal')) {
         updated.teamSize = '1-5';
         return {
-          nextPose: 'present',
+          nextPose: 'point_up',
           nextMemory: updated,
           reply: {
             text: `For a solo founder or small team${callName}, our Starter Plan (₹499/mo — or 17% off billed annually!) gives you AI drafting + e-signing without any bloat. Do you also need an HR Document Vault, or mainly agreements?`,
@@ -782,7 +822,7 @@ export const WalkingRobotGuide: React.FC = () => {
     if (q.includes('sign') || q.includes('otp') || q.includes('biometric') || q.includes('secure') || q.includes('legal') || q.includes('audit')) {
       updated.goal = 'sign';
       return {
-        nextPose: 'meditate',
+        nextPose: 'focused',
         nextMemory: updated,
         reply: {
           text: `Great question${callName}! Every document signed on GSign uses Drawn, OTP-Verified, or Biometric/WebAuthn verification with SHA-256 document hashing and a full timestamped audit trail. Are you looking to sign a link you received, or send documents for others to sign?`,
@@ -845,10 +885,28 @@ export const WalkingRobotGuide: React.FC = () => {
       };
     }
 
-    // 11. Exploring / Thanks / Catch-all (never dead-ends!)
-    if (q.includes('thank') || q.includes('cool') || q.includes('nice') || q.includes('awesome')) {
+    // 10b. Contact / Call / Support
+    if (q.includes('call') || q.includes('phone') || q.includes('contact') || q.includes('sales') || q.includes('support') || q.includes('help')) {
       return {
-        nextPose: 'cheering',
+        nextPose: 'phone_call',
+        nextMemory: updated,
+        reply: {
+          text: `Sure thing${callName}! You can reach our team directly or request a callback via Contact Sales. Want me to open it for you, or do you have a quick question I can answer right here?`,
+          actionLabel: 'Contact Sales & Support',
+          onAction: () => navigateOrScroll('contact_sales'),
+        },
+        nextOptions: [
+          { label: 'See pricing', value: 'What are your plans?' },
+          { label: 'Try AI drafting', value: 'I want to create an agreement' },
+        ],
+        nextBubble: bubbleStep,
+      };
+    }
+
+    // 11. Exploring / Thanks / Catch-all (never dead-ends!)
+    if (q.includes('thank') || q.includes('cool') || q.includes('nice') || q.includes('awesome') || q.includes('love')) {
+      return {
+        nextPose: 'heart',
         nextMemory: updated,
         reply: {
           text: `Anytime${callName}! 😊 Is there anything else you'd like to ask me about GSign — like AI drafting, pricing, or security?`,
@@ -1162,7 +1220,14 @@ export const WalkingRobotGuide: React.FC = () => {
             anchorRight ? 'right-0' : 'left-28 sm:left-32'
           } bottom-[172px] sm:bottom-[196px]`}
         >
-          <p className="font-semibold leading-snug">{bubbleStep.question}</p>
+          <div className="flex items-start gap-2.5">
+            <img
+              src={POSE_SRC[pose]}
+              alt="SUJI expression"
+              className="h-9 w-9 shrink-0 rounded-full object-cover object-top border border-[#E8A8B8] dark:border-[#C86B82]/40 bg-[#F6D5DC]/40 dark:bg-[#3B2429]"
+            />
+            <p className="font-semibold leading-snug">{bubbleStep.question}</p>
+          </div>
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             {bubbleStep.options.map((opt) => (
               <button
