@@ -12,7 +12,7 @@ import {
   formatInrAmount,
   getPricingViewState,
 } from '../../utils/pricing';
-import gsignLogo from '../../assets/gsign_logo.png';
+import { ThemeLogo } from '../shared/ThemeLogo';
 
 export const PricingView: React.FC = () => {
   const { branding, setActiveView, setPreselectedPlan } = useApp();
@@ -60,8 +60,8 @@ export const PricingView: React.FC = () => {
       {/* Top Header */}
       <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-3">
         <div className="flex items-center gap-3">
-          <img
-            src={branding.logoUrl || gsignLogo}
+          <ThemeLogo
+            customLogoUrl={branding.logoUrl}
             alt="GSIGN"
             className="h-8 w-auto max-w-[160px] object-contain cursor-pointer"
             onClick={() => setActiveView('landing')}

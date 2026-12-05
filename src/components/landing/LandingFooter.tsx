@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { ActiveView } from '../../context/AppContext';
-import gsignLogo from '../../assets/gsign_logo.png';
+import { ThemeLogo } from '../shared/ThemeLogo';
 
 interface LandingFooterProps {
   onScrollToSection: (sectionId: string) => void;
@@ -48,8 +48,8 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             {/* Brand Card */}
             <div className="lg:col-span-4 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/95 p-1.5 shadow-lg ring-1 ring-[#C86B82]/40">
-                  <img src={gsignLogo} alt="GSign" className="h-full w-full object-contain" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/90 dark:bg-transparent p-1 dark:p-0 shadow-sm dark:shadow-none ring-1 ring-[#C86B82]/30 dark:ring-0">
+                  <ThemeLogo alt="GSign" className="h-full w-full object-contain" />
                 </div>
                 <div>
                   <span className="text-xl font-extrabold tracking-tight text-[#2B1B1E] dark:text-[#F6D5DC]">GSign</span>

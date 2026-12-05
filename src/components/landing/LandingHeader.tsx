@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, ChevronDown, Menu, Moon, Sun, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import gsignLogo from '../../assets/gsign_logo.png';
+import { ThemeLogo } from '../shared/ThemeLogo';
 
 interface LandingHeaderProps {
   onScrollToSection: (sectionId: string) => void;
@@ -33,7 +33,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           className="flex shrink-0 items-center gap-2.5 focus:outline-none cursor-pointer"
           aria-label="GSign Home"
         >
-          <img src={gsignLogo} alt="GSign" className="h-9 w-9 rounded-xl object-contain dark:bg-white/95 dark:p-0.5" />
+          <ThemeLogo alt="GSign" className="h-9 w-9 object-contain" />
           <div className="text-left leading-none">
             <span className="text-xl font-extrabold tracking-tight text-[#2B1B1E] dark:text-[#F6D5DC]">
               <span className="text-[#9E3F55] dark:text-[#E8A8B8]">G</span>Sign

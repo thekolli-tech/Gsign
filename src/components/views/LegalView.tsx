@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import gsignLogo from '../../assets/gsign_logo.png';
+import { ThemeLogo } from '../shared/ThemeLogo';
 
 interface LegalViewProps {
   mode: 'privacy' | 'terms';
@@ -20,7 +20,7 @@ export const LegalView: React.FC<LegalViewProps> = ({ mode }) => {
             onClick={() => setActiveView('landing')}
             className="flex items-center gap-2 focus:outline-none"
           >
-            <img src={gsignLogo} alt="GSIGN" className="h-8 w-auto object-contain" />
+            <ThemeLogo alt="GSIGN" className="h-8 w-auto object-contain" />
           </button>
           <div className="flex items-center gap-4 text-xs font-medium">
             <button

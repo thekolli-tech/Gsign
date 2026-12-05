@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { RazorpayCheckoutController } from '../../utils/razorpayCheckout';
 import { calculatePlanPricing } from '../../utils/pricing';
-import gsignLogo from '../../assets/gsign_logo.png';
+import { ThemeLogo } from '../shared/ThemeLogo';
 
 export const RegisterCompanyView: React.FC = () => {
   const { branding, setActiveView, addToast, preselectedPlan, setPreselectedPlan } = useApp();
@@ -356,8 +356,8 @@ export const RegisterCompanyView: React.FC = () => {
       {/* Header */}
       <div className="max-w-4xl w-full mx-auto flex items-center justify-between py-3">
         <div className="flex items-center gap-3">
-          <img
-            src={branding.logoUrl || gsignLogo}
+          <ThemeLogo
+            customLogoUrl={branding.logoUrl}
             alt="GSIGN"
             className="h-8 w-auto max-w-[160px] object-contain cursor-pointer"
             onClick={() => setActiveView('landing')}

@@ -46,7 +46,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { SecuritySettingsModal } from '../modals/SecuritySettingsModal';
-import gsignLogo from '../../assets/gsign_logo.png';
+import { ThemeLogo } from '../shared/ThemeLogo';
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -300,9 +300,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
             className="flex items-center focus:outline-none group text-left min-w-0"
             title="Go to Dashboard"
           >
-            <div className="rounded-xl transition-colors dark:bg-white/95 dark:px-2 dark:py-1">
-              <img
-                src={branding.logoUrl || gsignLogo}
+            <div className="rounded-xl transition-colors">
+              <ThemeLogo
+                customLogoUrl={branding.logoUrl}
                 alt="GSign"
                 className={`${collapsed ? 'h-7 w-7 object-left object-cover' : 'h-8 w-auto max-w-[150px] object-contain'} transition-opacity group-hover:opacity-90`}
               />

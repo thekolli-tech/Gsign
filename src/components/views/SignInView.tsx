@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
-import gsignLogo from '../../assets/gsign_logo.png';
+import { ThemeLogo } from '../shared/ThemeLogo';
 
 export const SignInView: React.FC = () => {
   const { branding, setActiveView, setCurrentRole, loadLiveWorkspaceData, addToast } = useApp();
@@ -155,8 +155,8 @@ export const SignInView: React.FC = () => {
       {/* Top Header Navigation */}
       <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-2.5 px-4 rounded-2xl glass-panel">
         <div className="flex items-center gap-3">
-          <img
-            src={branding.logoUrl || gsignLogo}
+          <ThemeLogo
+            customLogoUrl={branding.logoUrl}
             alt="GSIGN"
             className="h-8 w-auto max-w-[160px] object-contain cursor-pointer"
             onClick={() => setActiveView('landing')}
