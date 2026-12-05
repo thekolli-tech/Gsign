@@ -6,8 +6,6 @@ import {
   Play,
   Send,
   Sparkles,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
 import { ActiveView, useApp } from '../../context/AppContext';
@@ -182,15 +180,20 @@ export const WalkingRobotGuide: React.FC = () => {
 
   const firstName = currentUser?.fullName?.trim().split(/\s+/)[0];
 
+  const getDefaultBottom = () =>
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 16 : 40;
+
   const [phase, setPhase] = useState<'walking-in' | 'asking' | 'walking-out' | 'resting'>('walking-in');
-  const [pos, setPos] = useState<{ x: number; bottom: number }>({ x: -110, bottom: 96 });
+  const [pos, setPos] = useState<{ x: number; bottom: number }>(() => ({
+    x: -110,
+    bottom: getDefaultBottom(),
+  }));
   const [direction, setDirection] = useState<1 | -1>(1);
   const [pose, setPose] = useState<CharacterPose>('confident');
   const [isHovered, setIsHovered] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [input, setInput] = useState('');
 
   const [memory, setMemory] = useState<VisitorMemory>({
@@ -261,53 +264,26 @@ export const WalkingRobotGuide: React.FC = () => {
   });
 
   const chatEndRef = useRef<HTMLDivElement | null>(null);
-  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
 
   const isWalking = (phase === 'walking-in' || phase === 'walking-out') && !isPaused && !isOpen && !isHovered;
   isWalkingRef.current = isWalking;
   directionRef.current = direction;
 
+  // Keep SUJI clamped inside viewport on mobile/tablet rotation or resize
   useEffect(() => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const loadVoices = () => {
-      voicesRef.current = window.speechSynthesis.getVoices();
+    const onResize = () => {
+      const vw = window.innerWidth || 1024;
+      const vh = window.innerHeight || 768;
+      const maxX = Math.max(12, vw - 104);
+      const maxB = Math.max(16, vh - 160);
+      const clampedX = Math.max(12, Math.min(maxX, posRef.current.x));
+      const clampedB = Math.max(12, Math.min(maxB, posRef.current.bottom));
+      posRef.current = { x: clampedX, bottom: clampedB };
+      setPos({ x: clampedX, bottom: clampedB });
     };
-    loadVoices();
-    window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
-    return () => {
-      window.speechSynthesis.removeEventListener?.('voiceschanged', loadVoices);
-    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
-
-  const pickFemaleVoice = (): SpeechSynthesisVoice | undefined => {
-    const voices = voicesRef.current.length
-      ? voicesRef.current
-      : window.speechSynthesis.getVoices();
-    const femalePattern =
-      /female|woman|zira|aria|jenny|neerja|heera|samantha|victoria|karen|moira|tessa|veena|hazel|susan|eva|sonia|libby|natasha|fiona/i;
-    const enFemale = voices.find((v) => v.lang.startsWith('en') && femalePattern.test(v.name));
-    if (enFemale) return enFemale;
-    const anyFemale = voices.find((v) => femalePattern.test(v.name));
-    if (anyFemale) return anyFemale;
-    return voices.find((v) => v.lang.startsWith('en')) || voices[0];
-  };
-
-  const speakText = (text: string) => {
-    if (!voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const clean = text.replace(/[\u{1F300}-\u{1FAFF}]/gu, '');
-      const utter = new SpeechSynthesisUtterance(clean);
-      const femaleVoice = pickFemaleVoice();
-      if (femaleVoice) utter.voice = femaleVoice;
-      utter.lang = femaleVoice?.lang || 'en-US';
-      utter.rate = 1.02;
-      utter.pitch = 1.18;
-      window.speechSynthesis.speak(utter);
-    } catch {
-      // Ignore speech synthesis errors
-    }
-  };
 
   const spawnConfetti = () => {
     const host = containerRef.current;
@@ -382,18 +358,20 @@ export const WalkingRobotGuide: React.FC = () => {
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const targetX = Math.min(72, Math.max(28, (window.innerWidth || 1024) * 0.06));
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+    const targetX = vw < 640 ? 14 : Math.min(64, Math.max(24, vw * 0.05));
+    const defaultBottom = vw < 640 ? 16 : 40;
     setBubbleStep(getInitialBubbleStep(activeView, memory.name || firstName));
 
     if (prefersReduced) {
-      posRef.current = { x: targetX, bottom: 96 };
+      posRef.current = { x: targetX, bottom: defaultBottom };
       setPos(posRef.current);
       setPhase('asking');
       setPose('present');
       return;
     }
 
-    posRef.current = { x: -110, bottom: 96 };
+    posRef.current = { x: -110, bottom: defaultBottom };
     setPos(posRef.current);
     setDirection(1);
     setPose('confident');
@@ -961,7 +939,6 @@ export const WalkingRobotGuide: React.FC = () => {
         ...prev,
         { id: `b-${Date.now() + 1}`, sender: 'bot', ...turn.reply },
       ]);
-      speakText(turn.reply.text);
     }, 340);
   };
 
@@ -970,11 +947,6 @@ export const WalkingRobotGuide: React.FC = () => {
       physRef.current.yv = 200;
       setPose('laptop');
       setIsOpen(true);
-      speakText(
-        memory.name
-          ? `Hey ${memory.name}! What's on your mind?`
-          : "Hey! I'm SUJI, let's chat! What brings you to GSign today?",
-      );
       return;
     }
     if (value === '__go_ai__') {
@@ -1011,7 +983,6 @@ export const WalkingRobotGuide: React.FC = () => {
       { id: `u-${Date.now()}`, sender: 'user', text: value },
       { id: `b-${Date.now() + 1}`, sender: 'bot', ...turn.reply },
     ]);
-    speakText(turn.nextBubble.question);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -1067,7 +1038,6 @@ export const WalkingRobotGuide: React.FC = () => {
       const next = !prev;
       if (next) {
         physRef.current.yv = 200;
-        speakText(memory.name ? `Hey ${memory.name}, what's on your mind?` : 'Hey there! What brings you to GSign?');
       }
       return next;
     });
@@ -1086,14 +1056,14 @@ export const WalkingRobotGuide: React.FC = () => {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* Interactive Person-to-Person Chat Popover */}
+      {/* Interactive Person-to-Person Chat Popover (Mobile Bottom Card, Tablet/Desktop Anchored) */}
       {isOpen && (
         <div
-          className={`absolute w-[315px] sm:w-[350px] rounded-2xl glass-panel-elevated overflow-hidden shadow-2xl ${
-            anchorRight ? 'right-0' : 'left-0'
-          } ${openBelow ? 'top-56 sm:top-64' : 'bottom-56 sm:bottom-64'}`}
+          className={`fixed inset-x-3 bottom-3 z-50 max-h-[76dvh] flex flex-col sm:absolute sm:inset-x-auto sm:w-[340px] md:w-[360px] sm:max-h-[calc(100dvh-32px)] rounded-2xl glass-panel-elevated overflow-hidden shadow-2xl ${
+            anchorRight ? 'sm:right-0' : 'sm:left-0'
+          } ${openBelow ? 'sm:top-48 md:top-56 sm:bottom-auto' : 'sm:bottom-48 md:bottom-56'}`}
         >
-          <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#C86B82] to-[#9E3F55] px-3.5 py-2 text-white">
+          <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#C86B82] to-[#9E3F55] px-3.5 py-2 text-white shrink-0">
             <div className="flex items-center gap-2">
               <img
                 src={POSE_SRC[pose]}
@@ -1106,19 +1076,6 @@ export const WalkingRobotGuide: React.FC = () => {
               </div>
             </div>
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !voiceEnabled;
-                  setVoiceEnabled(next);
-                  if (!next && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-                }}
-                title={voiceEnabled ? 'Mute voice' : 'Unmute voice'}
-                aria-label={voiceEnabled ? 'Mute voice' : 'Unmute voice'}
-                className="rounded-lg p-1 text-white/85 hover:bg-white/20 hover:text-white cursor-pointer"
-              >
-                {voiceEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
-              </button>
               <button
                 type="button"
                 onClick={() => setIsPaused((p) => !p)}
@@ -1139,7 +1096,7 @@ export const WalkingRobotGuide: React.FC = () => {
             </div>
           </div>
 
-          <div className="max-h-60 overflow-y-auto p-3 space-y-2.5 text-xs">
+          <div className="flex-1 min-h-[140px] max-h-[42dvh] sm:max-h-60 overflow-y-auto p-3 space-y-2.5 text-xs">
             {messages.map((m) => (
               <div
                 key={m.id}
@@ -1216,9 +1173,9 @@ export const WalkingRobotGuide: React.FC = () => {
       {/* Multi-turn Person-to-Person Prompt Bubble */}
       {!isOpen && phase === 'asking' && (
         <div
-          className={`absolute w-72 rounded-2xl glass-panel-elevated p-3 text-xs text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xl ${
-            anchorRight ? 'right-0' : 'left-28 sm:left-32'
-          } bottom-[172px] sm:bottom-[196px]`}
+          className={`absolute w-[min(272px,calc(100vw-24px))] rounded-2xl glass-panel-elevated p-3 text-xs text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xl ${
+            anchorRight ? 'right-0' : 'left-0 sm:left-24 md:left-28'
+          } bottom-[168px] sm:bottom-[198px] md:bottom-[232px]`}
         >
           <div className="flex items-start gap-2.5">
             <img
@@ -1262,7 +1219,7 @@ export const WalkingRobotGuide: React.FC = () => {
           style={{ transformOrigin: 'bottom center', willChange: 'transform' }}
         >
           {isWalking ? (
-            <div className="relative h-48 sm:h-56 w-28 sm:w-32">
+            <div className="relative h-32 sm:h-44 md:h-52 w-20 sm:w-28 md:w-32">
               {WALK_FRAMES.map((src, idx) => (
                 <img
                   key={idx}
@@ -1282,7 +1239,7 @@ export const WalkingRobotGuide: React.FC = () => {
               src={FLOOR_POSE_SRC[pose]}
               alt="SUJI - GSign AI Companion"
               draggable={false}
-              className="h-48 sm:h-56 w-auto object-contain drop-shadow-[0_12px_22px_rgba(43,27,30,0.38)]"
+              className="h-32 sm:h-44 md:h-52 w-auto object-contain drop-shadow-[0_12px_22px_rgba(43,27,30,0.38)]"
             />
           )}
         </div>
