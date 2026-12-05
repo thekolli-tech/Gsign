@@ -62,7 +62,7 @@ import { RecipientPortalModal } from './components/modals/RecipientPortalModal';
 import { NewAgreementModal } from './components/modals/NewAgreementModal';
 
 const AppContent: React.FC = () => {
-  const { activeView, setActiveView, authLoading, currentRole, entitlements } = useApp();
+  const { activeView, setActiveView, authLoading, currentRole, entitlements, currentUser } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const isRootAdmin = currentRole === 'platform_owner' || currentRole === 'super_admin';
 
@@ -259,6 +259,7 @@ const AppContent: React.FC = () => {
       <RecipientPortalModal />
       <NewAgreementModal />
       <ToastContainer />
+      {!currentUser && <WalkingRobotGuide />}
     </div>
   );
 };
@@ -269,7 +270,6 @@ export default function App() {
       <AppProvider>
         <ErrorBoundary>
           <AppContent />
-          <WalkingRobotGuide />
         </ErrorBoundary>
       </AppProvider>
     </ErrorBoundary>
