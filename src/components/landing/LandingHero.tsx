@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Play, ShieldCheck, Zap, Globe, Lock, Sparkles } from 'lucide-react';
+import { SpotlightTiltCard } from './MotionPrimitives';
 
 interface LandingHeroProps {
   onRegister: () => void;
@@ -15,6 +16,7 @@ const HERO_PRESETS = [
     docTitle: 'Employment Agreement',
     badge: 'INK AI Drafted',
     signer: 'Signo',
+    svgPath: 'M 8 34 C 18 10, 32 8, 34 26 C 36 42, 48 14, 58 22 C 64 26, 68 18, 76 24 C 84 30, 96 16, 118 22 C 132 26, 146 19, 162 24',
   },
   {
     key: 'nda',
@@ -23,6 +25,7 @@ const HERO_PRESETS = [
     docTitle: 'Mutual Non-Disclosure Agreement',
     badge: '8 Clauses Mapped',
     signer: 'Aarav Mehta',
+    svgPath: 'M 6 32 L 24 10 L 34 32 M 12 24 L 30 24 M 44 26 C 52 14, 62 34, 74 20 C 82 12, 92 32, 108 20 C 122 10, 138 30, 164 18',
   },
   {
     key: 'saas',
@@ -31,6 +34,7 @@ const HERO_PRESETS = [
     docTitle: 'SaaS Subscription Agreement',
     badge: 'SLA & DPA Ready',
     signer: 'Priya Nair',
+    svgPath: 'M 10 34 L 14 10 C 28 8, 34 22, 14 23 M 38 26 C 46 14, 58 32, 70 18 C 80 30, 96 14, 114 26 C 128 16, 144 28, 166 20',
   },
 ];
 
@@ -39,24 +43,54 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
   onExploreFeatures,
 }) => {
   const [presetIndex, setPresetIndex] = useState(0);
+  const [typedLength, setTypedLength] = useState(HERO_PRESETS[0].prompt.length);
+  const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     const timer = window.setInterval(() => {
       setPresetIndex((prev) => (prev + 1) % HERO_PRESETS.length);
-    }, 4800);
+    }, 5400);
     return () => window.clearInterval(timer);
   }, []);
 
   const activePreset = HERO_PRESETS[presetIndex];
 
+  useEffect(() => {
+    setTypedLength(0);
+    const fullLen = activePreset.prompt.length;
+    const interval = window.setInterval(() => {
+      setTypedLength((prev) => {
+        if (prev >= fullLen) {
+          window.clearInterval(interval);
+          return fullLen;
+        }
+        return prev + 2;
+      });
+    }, 18);
+    return () => window.clearInterval(interval);
+  }, [activePreset.key, activePreset.prompt.length]);
+
+  const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setMouseOffset({ x: nx * 24, y: ny * 18 });
+  };
+
   return (
     <>
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#F6D5DC] via-[#E8A8B8] to-[#D9899C] dark:from-[#3B2429] dark:via-[#4A2C33] dark:to-[#2B1B1E] text-[#2B1B1E] dark:text-[#F6D5DC]">
-        {/* Ambient Lighter Burgundy & Rose glows */}
-        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#C86B82]/35 dark:bg-[#C86B82]/25 blur-3xl landing-ambient-drift" />
+      <section
+        onMouseMove={handleHeroMouseMove}
+        className="relative overflow-hidden bg-gradient-to-br from-[#F6D5DC] via-[#E8A8B8] to-[#D9899C] dark:from-[#3B2429] dark:via-[#4A2C33] dark:to-[#2B1B1E] text-[#2B1B1E] dark:text-[#F6D5DC]"
+      >
+        {/* Ambient Mouse-Parallax Lighter Burgundy & Rose glows */}
         <div
-          className="pointer-events-none absolute -bottom-24 right-0 h-96 w-96 rounded-full bg-[#9E3F55]/25 dark:bg-[#9E3F55]/30 blur-3xl landing-ambient-drift"
-          style={{ animationDelay: '-6s' }}
+          className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#C86B82]/35 dark:bg-[#C86B82]/25 blur-3xl transition-transform duration-300 ease-out"
+          style={{ transform: `translate3d(${mouseOffset.x}px, ${mouseOffset.y}px, 0)` }}
+        />
+        <div
+          className="pointer-events-none absolute -bottom-24 right-0 h-96 w-96 rounded-full bg-[#9E3F55]/25 dark:bg-[#9E3F55]/30 blur-3xl transition-transform duration-300 ease-out"
+          style={{ transform: `translate3d(${-mouseOffset.x * 1.2}px, ${-mouseOffset.y * 1.2}px, 0)` }}
         />
 
         <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
@@ -142,10 +176,10 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               </div>
             </div>
 
-            {/* Right Live AI Agreement Preview (robot walks interactively across the page) */}
+            {/* Right Live AI Agreement Preview with 3D Tilt, Typewriter & SVG Ink Signature */}
             <div className="lg:col-span-6 landing-hero-in" style={{ animationDelay: '180ms' }}>
-              <div className="relative mx-auto max-w-xl overflow-hidden rounded-3xl liquid-glass-dark p-5 sm:p-6 shadow-2xl landing-float">
-                <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+              <SpotlightTiltCard maxTilt={5} className="relative mx-auto max-w-xl overflow-hidden rounded-3xl liquid-glass-dark p-5 sm:p-6 shadow-2xl landing-float">
+                <div className="relative z-10 mb-3.5 flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 dark:bg-[#2B1B1E]/85 px-3 py-1 text-[11px] font-semibold text-[#7A1E33] dark:text-[#F6D5DC] shadow-xs">
                     <Sparkles size={12} />
                     <span>INK AI Prompt</span>
@@ -158,7 +192,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                         onClick={() => setPresetIndex(idx)}
                         className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition-all duration-200 cursor-pointer ${
                           idx === presetIndex
-                            ? 'bg-[#9E3F55] text-white shadow-xs'
+                            ? 'bg-[#9E3F55] text-white shadow-xs scale-105'
                             : 'bg-white/60 dark:bg-[#2B1B1E]/60 text-[#2B1B1E]/75 dark:text-[#F6D5DC]/75 hover:bg-white/90 dark:hover:bg-[#3B2429]'
                         }`}
                       >
@@ -168,16 +202,16 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                   </div>
                 </div>
 
-                <div
-                  key={`prompt-${activePreset.key}`}
-                  className="rounded-2xl border border-[#C86B82]/40 bg-white/85 dark:bg-[#2B1B1E]/80 px-4 py-3 text-xs sm:text-sm font-medium text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xs transition-all duration-300"
-                >
-                  {activePreset.prompt}
+                <div className="relative z-10 min-h-[58px] rounded-2xl border border-[#C86B82]/40 bg-white/85 dark:bg-[#2B1B1E]/80 px-4 py-3 text-xs sm:text-sm font-medium text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xs">
+                  <span>{activePreset.prompt.slice(0, typedLength)}</span>
+                  {typedLength < activePreset.prompt.length && (
+                    <span className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse bg-[#9E3F55] align-middle" />
+                  )}
                 </div>
 
                 <div
                   key={`doc-${activePreset.key}`}
-                  className="mt-4 rounded-2xl border border-[#C86B82]/40 bg-white/92 dark:bg-[#3B2429]/92 p-5 shadow-lg transition-all duration-300"
+                  className="relative z-10 mt-4 rounded-2xl border border-[#C86B82]/40 bg-white/92 dark:bg-[#3B2429]/92 p-5 shadow-lg"
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-[#E8A8B8]/40 dark:border-[#C86B82]/25 pb-3">
                     <h3 className="text-sm sm:text-base font-bold text-[#2B1B1E] dark:text-[#F6D5DC]">
@@ -196,19 +230,35 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                   <div className="mt-5 flex items-center justify-between gap-3 pt-2">
                     <div>
                       <span className="block text-[10px] uppercase tracking-wider text-[#2B1B1E]/60 dark:text-[#F6D5DC]/60">
-                        Digital Signature
+                        Live Ink Signature
                       </span>
-                      <span className="font-serif italic text-xl font-semibold text-[#7A1E33] dark:text-[#F6D5DC]">
-                        {activePreset.signer}
-                      </span>
+                      <svg
+                        key={`sig-${activePreset.key}`}
+                        viewBox="0 0 180 42"
+                        className="mt-0.5 h-8 w-36 overflow-visible"
+                        aria-label={`Signature of ${activePreset.signer}`}
+                      >
+                        <path
+                          d={activePreset.svgPath}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="ink-signature-path text-[#7A1E33] dark:text-[#F6D5DC]"
+                        />
+                      </svg>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm">
+                    <span
+                      key={`badge-${activePreset.key}`}
+                      className="landing-badge-pop inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm"
+                    >
                       <CheckCircle2 size={13} />
                       <span>Signed Successfully</span>
                     </span>
                   </div>
                 </div>
-              </div>
+              </SpotlightTiltCard>
             </div>
           </div>
         </div>

@@ -10,6 +10,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { useScrollReveal } from './useScrollReveal';
+import { SpotlightTiltCard } from './MotionPrimitives';
 
 const FEATURES = [
   {
@@ -89,12 +90,13 @@ export const LandingFeatures: React.FC = () => {
           {FEATURES.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <div
+              <SpotlightTiltCard
                 key={item.title}
+                maxTilt={7}
                 style={{ transitionDelay: `${idx * 75}ms` }}
-                className={`group flex items-center justify-between gap-4 rounded-2xl liquid-glass p-5 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl hover:border-violet-300 dark:hover:border-rose-300/45 landing-reveal ${visible ? 'is-visible' : ''}`}
+                className={`group flex items-center justify-between gap-4 rounded-2xl liquid-glass p-5 transition-all duration-300 hover:shadow-xl hover:border-violet-300 dark:hover:border-rose-300/45 landing-reveal ${visible ? 'is-visible' : ''}`}
               >
-                <div className="flex items-center gap-3.5 min-w-0">
+                <div className="relative z-10 flex items-center gap-3.5 min-w-0">
                   <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${item.tone} dark:bg-rose-950/70 dark:text-rose-300 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3`}>
                     <Icon size={20} />
                   </div>
@@ -103,8 +105,8 @@ export const LandingFeatures: React.FC = () => {
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-rose-200/75">{item.description}</p>
                   </div>
                 </div>
-                <ArrowRight size={15} className="shrink-0 text-slate-400 dark:text-rose-300/60 transition-transform duration-300 group-hover:translate-x-1 group-hover:text-violet-700 dark:group-hover:text-rose-200" />
-              </div>
+                <ArrowRight size={15} className="relative z-10 shrink-0 text-slate-400 dark:text-rose-300/60 transition-transform duration-300 group-hover:translate-x-1 group-hover:text-violet-700 dark:group-hover:text-rose-200" />
+              </SpotlightTiltCard>
             );
           })}
         </div>

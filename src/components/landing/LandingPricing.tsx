@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { api } from '../../services/api';
 import securityShieldImg from '../../assets/landing_security_shield.jpg';
 import { useScrollReveal } from './useScrollReveal';
+import { SpotlightTiltCard } from './MotionPrimitives';
 import {
   ANNUAL_DISCOUNT_LABEL,
   PublicSubscriptionPlan,
@@ -60,7 +61,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
         <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
           {/* Left: Security Lighter Burgundy Card */}
           <div className={`lg:col-span-5 landing-reveal ${visible ? 'is-visible' : ''}`}>
-            <div className="relative overflow-hidden rounded-3xl border border-[#C86B82]/45 bg-gradient-to-br from-[#F6D5DC] via-[#E8A8B8] to-[#C86B82] dark:from-[#3B2429] dark:via-[#4A2C33] dark:to-[#2B1B1E] p-6 text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xl transition-transform duration-300 hover:-translate-y-1">
+            <SpotlightTiltCard maxTilt={5} className="relative overflow-hidden rounded-3xl border border-[#C86B82]/45 bg-gradient-to-br from-[#F6D5DC] via-[#E8A8B8] to-[#C86B82] dark:from-[#3B2429] dark:via-[#4A2C33] dark:to-[#2B1B1E] p-6 text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xl">
               <div className="grid items-center gap-4 sm:grid-cols-12">
                 <div className="sm:col-span-5">
                   <img
@@ -91,7 +92,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
                   </button>
                 </div>
               </div>
-            </div>
+            </SpotlightTiltCard>
           </div>
 
           {/* Right: Simple Plans for Every Need */}
