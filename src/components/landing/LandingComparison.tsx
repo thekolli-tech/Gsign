@@ -1,5 +1,6 @@
 import React from 'react';
 import { PenTool, Fingerprint, ShieldCheck, Users, Scale, Building2, GraduationCap, Landmark } from 'lucide-react';
+import { useScrollReveal } from './useScrollReveal';
 
 const SIGNING_METHODS = [
   {
@@ -31,12 +32,14 @@ const SOLUTIONS = [
 ];
 
 export const LandingComparison: React.FC = () => {
+  const { ref, visible } = useScrollReveal<HTMLElement>(0.15);
+
   return (
-    <section id="solutions" className="py-14 sm:py-16">
+    <section ref={ref} id="solutions" className="py-14 sm:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
           {/* Left: Signing Methods */}
-          <div id="compare" className="lg:col-span-6">
+          <div id="compare" className={`lg:col-span-6 landing-reveal ${visible ? 'is-visible' : ''}`}>
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700 dark:text-rose-300 text-center lg:text-left">
               SIGNING METHODS
             </p>
@@ -44,12 +47,13 @@ export const LandingComparison: React.FC = () => {
               Choose Your Way to Sign
             </h2>
             <div className="mt-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-3">
-              {SIGNING_METHODS.map(({ icon: Icon, title, subtitle, tone }) => (
+              {SIGNING_METHODS.map(({ icon: Icon, title, subtitle, tone }, idx) => (
                 <div
                   key={title}
-                  className="flex items-center gap-3 rounded-2xl liquid-glass p-4 sm:flex-col sm:text-center"
+                  style={{ transitionDelay: `${idx * 80}ms` }}
+                  className={`group flex items-center gap-3 rounded-2xl liquid-glass p-4 sm:flex-col sm:text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-lg landing-reveal ${visible ? 'is-visible' : ''}`}
                 >
-                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone} dark:bg-rose-950/70 dark:text-rose-300`}>
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone} dark:bg-rose-950/70 dark:text-rose-300 transition-transform duration-300 group-hover:scale-110`}>
                     <Icon size={18} />
                   </span>
                   <div>
@@ -62,7 +66,7 @@ export const LandingComparison: React.FC = () => {
           </div>
 
           {/* Right: Solutions */}
-          <div className="lg:col-span-6">
+          <div className={`lg:col-span-6 landing-reveal ${visible ? 'is-visible' : ''}`} style={{ transitionDelay: '120ms' }}>
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700 dark:text-rose-300 text-center lg:text-left">
               SOLUTIONS
             </p>
@@ -70,12 +74,13 @@ export const LandingComparison: React.FC = () => {
               Designed for Every Business
             </h2>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
-              {SOLUTIONS.map(({ icon: Icon, label }) => (
+              {SOLUTIONS.map(({ icon: Icon, label }, idx) => (
                 <div
                   key={label}
-                  className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/90 dark:border-rose-300/20 bg-[#fff5f8] dark:bg-[#2D1926] p-3.5 text-center shadow-xs transition-colors hover:border-violet-200 dark:hover:border-rose-300/40"
+                  style={{ transitionDelay: `${140 + idx * 65}ms` }}
+                  className={`group flex flex-col items-center justify-center rounded-2xl border border-slate-200/90 dark:border-rose-300/20 bg-[#fff5f8] dark:bg-[#2D1926] p-3.5 text-center shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:border-violet-200 dark:hover:border-rose-300/40 landing-reveal ${visible ? 'is-visible' : ''}`}
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white dark:bg-rose-950/70 text-violet-700 dark:text-rose-300 shadow-xs">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white dark:bg-rose-950/70 text-violet-700 dark:text-rose-300 shadow-xs transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
                     <Icon size={17} />
                   </span>
                   <span className="mt-2 text-[11px] font-semibold leading-tight text-slate-800 dark:text-rose-100">{label}</span>

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { api } from '../../services/api';
 import securityShieldImg from '../../assets/landing_security_shield.jpg';
+import { useScrollReveal } from './useScrollReveal';
 import {
   ANNUAL_DISCOUNT_LABEL,
   PublicSubscriptionPlan,
@@ -50,21 +51,22 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
     };
   }, []);
 
+  const { ref, visible } = useScrollReveal<HTMLElement>(0.12);
   const displayedPlans = plans.slice(0, 3);
 
   return (
-    <section id="pricing" className="py-14 sm:py-18">
+    <section ref={ref} id="pricing" className="py-14 sm:py-18">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
           {/* Left: Security Lighter Burgundy Card */}
-          <div className="lg:col-span-5">
-            <div className="relative overflow-hidden rounded-3xl border border-[#C86B82]/45 bg-gradient-to-br from-[#F6D5DC] via-[#E8A8B8] to-[#C86B82] dark:from-[#3B2429] dark:via-[#4A2C33] dark:to-[#2B1B1E] p-6 text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xl">
+          <div className={`lg:col-span-5 landing-reveal ${visible ? 'is-visible' : ''}`}>
+            <div className="relative overflow-hidden rounded-3xl border border-[#C86B82]/45 bg-gradient-to-br from-[#F6D5DC] via-[#E8A8B8] to-[#C86B82] dark:from-[#3B2429] dark:via-[#4A2C33] dark:to-[#2B1B1E] p-6 text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xl transition-transform duration-300 hover:-translate-y-1">
               <div className="grid items-center gap-4 sm:grid-cols-12">
                 <div className="sm:col-span-5">
                   <img
                     src={securityShieldImg}
                     alt="Encrypted Document Vault Security Shield"
-                    className="mx-auto h-36 w-36 rounded-2xl object-cover shadow-lg ring-1 ring-[#C86B82]/40"
+                    className="mx-auto h-36 w-36 rounded-2xl object-cover shadow-lg ring-1 ring-[#C86B82]/40 landing-float"
                   />
                 </div>
                 <div className="space-y-3 sm:col-span-7">
@@ -178,7 +180,8 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({
                   return (
                     <div
                       key={plan.id}
-                      className={`relative flex flex-col justify-between rounded-2xl liquid-glass p-5 transition-all ${
+                      style={{ transitionDelay: `${index * 90}ms` }}
+                      className={`relative flex flex-col justify-between rounded-2xl liquid-glass p-5 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl landing-reveal ${visible ? 'is-visible' : ''} ${
                         highlighted
                           ? 'ring-2 ring-violet-600/80 shadow-lg shadow-violet-300/50'
                           : ''

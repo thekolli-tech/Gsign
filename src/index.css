@@ -374,7 +374,112 @@
   .robot-walking .robot-leg-right,
   .robot-walking .robot-arm-left,
   .robot-walking .robot-arm-right,
-  .robot-idle .robot-arm-right {
+  .robot-idle .robot-arm-right,
+  .landing-hero-in,
+  .landing-float,
+  .landing-ambient-drift,
+  .landing-line-shimmer {
     animation: none !important;
   }
+  .landing-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Landing Page GPU-Accelerated Experience Animations */
+@keyframes landingHeroIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes landingFloat {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes landingAmbientDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.07);
+  }
+}
+
+@keyframes landingLineShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.landing-hero-in {
+  animation: landingHeroIn 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.landing-float {
+  animation: landingFloat 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.landing-ambient-drift {
+  animation: landingAmbientDrift 13s ease-in-out infinite;
+  will-change: transform;
+}
+
+.landing-line-shimmer {
+  background: linear-gradient(90deg, rgba(232, 168, 184, 0.35) 0%, rgba(255, 255, 255, 0.85) 50%, rgba(232, 168, 184, 0.35) 100%);
+  background-size: 200% 100%;
+  animation: landingLineShimmer 3.2s ease-in-out infinite;
+}
+
+.dark .landing-line-shimmer {
+  background: linear-gradient(90deg, rgba(200, 107, 130, 0.25) 0%, rgba(232, 168, 184, 0.55) 50%, rgba(200, 107, 130, 0.25) 100%);
+  background-size: 200% 100%;
+}
+
+/* Scroll-triggered reveal */
+.landing-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition: opacity 620ms cubic-bezier(0.22, 1, 0.36, 1), transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Specular light sweep on interactive CTA buttons */
+.landing-cta-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.landing-cta-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.landing-cta-shine:hover::after {
+  transform: translateX(120%) skewX(-20deg);
 }

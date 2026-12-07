@@ -9,6 +9,7 @@ import {
   ArrowRight,
   FileText,
 } from 'lucide-react';
+import { useScrollReveal } from './useScrollReveal';
 
 const FEATURES = [
   {
@@ -50,10 +51,12 @@ const FEATURES = [
 ];
 
 export const LandingFeatures: React.FC = () => {
+  const { ref, visible } = useScrollReveal<HTMLElement>(0.12);
+
   return (
-    <section id="features" className="py-16 sm:py-20">
+    <section ref={ref} id="features" className="py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto max-w-2xl text-center">
+        <div className={`mx-auto max-w-2xl text-center landing-reveal ${visible ? 'is-visible' : ''}`}>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700 dark:text-rose-300">
             POWERFUL FEATURES
           </p>
@@ -68,8 +71,12 @@ export const LandingFeatures: React.FC = () => {
             { icon: FileText, label: 'Create Agreements' },
             { icon: PenTool, label: 'Sign Documents' },
             { icon: FolderLock, label: 'Manage Files' },
-          ].map(({ icon: Icon, label }) => (
-            <div key={label} className="rounded-2xl border border-violet-100 dark:border-rose-300/20 bg-white dark:bg-[#2D1926] p-3 text-center shadow-xs">
+          ].map(({ icon: Icon, label }, idx) => (
+            <div
+              key={label}
+              style={{ transitionDelay: `${idx * 70}ms` }}
+              className={`rounded-2xl border border-violet-100 dark:border-rose-300/20 bg-white dark:bg-[#2D1926] p-3 text-center shadow-xs landing-reveal ${visible ? 'is-visible' : ''}`}
+            >
               <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 dark:bg-rose-950/70 text-violet-700 dark:text-rose-300">
                 <Icon size={17} />
               </span>
@@ -79,15 +86,16 @@ export const LandingFeatures: React.FC = () => {
         </div>
 
         <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((item) => {
+          {FEATURES.map((item, idx) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.title}
-                className="group flex items-center justify-between gap-4 rounded-2xl liquid-glass p-5 transition-all hover:-translate-y-0.5 hover:border-violet-300 dark:hover:border-rose-300/40"
+                style={{ transitionDelay: `${idx * 75}ms` }}
+                className={`group flex items-center justify-between gap-4 rounded-2xl liquid-glass p-5 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl hover:border-violet-300 dark:hover:border-rose-300/45 landing-reveal ${visible ? 'is-visible' : ''}`}
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${item.tone} dark:bg-rose-950/70 dark:text-rose-300`}>
+                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${item.tone} dark:bg-rose-950/70 dark:text-rose-300 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3`}>
                     <Icon size={20} />
                   </div>
                   <div className="min-w-0">
@@ -95,7 +103,7 @@ export const LandingFeatures: React.FC = () => {
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-rose-200/75">{item.description}</p>
                   </div>
                 </div>
-                <ArrowRight size={15} className="shrink-0 text-slate-400 dark:text-rose-300/60 transition-transform group-hover:translate-x-0.5 group-hover:text-violet-700 dark:group-hover:text-rose-200" />
+                <ArrowRight size={15} className="shrink-0 text-slate-400 dark:text-rose-300/60 transition-transform duration-300 group-hover:translate-x-1 group-hover:text-violet-700 dark:group-hover:text-rose-200" />
               </div>
             );
           })}
