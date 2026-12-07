@@ -17,6 +17,9 @@ import {
   ChevronDown,
   ChevronRight,
   Check,
+  Copy,
+  Paperclip,
+  X,
   SlidersHorizontal,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -31,28 +34,29 @@ interface Message {
   content: string;
   action_type?: string;
   action_payload?: any;
-  provider?: 'gemini' | 'fallback';
+  provider?: 'openai' | 'gemini' | 'fallback';
   model?: string;
+  toolsUsed?: string[];
+  streaming?: boolean;
   isError?: boolean;
   retryPrompt?: string;
   created_at: string;
 }
 
 /**
- * Lightweight, safe Markdown & Code renderer for AI responses
+ * Safe Markdown renderer supporting code blocks, tables, headings, lists, blockquotes, bold, italic, and links
  */
 const FormattedMessageContent: React.FC<{ content: string; isUser?: boolean }> = ({
   content,
   isUser,
 }) => {
+  const [copiedCodeIdx, setCopiedCodeIdx] = useState<number | null>(null);
   if (!content) return null;
 
-  // Split by fenced code blocks ```...```
   const segments = content.split(/(```[\s\S]*?```)/g);
 
   const renderInline = (text: string, keyPrefix: string) => {
-    // Handle inline code `...` and bold **...**
-    const tokens = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+    const tokens = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\(https?:\/\/[^)]+\))/g);
     return tokens.map((tok, idx) => {
       if (tok.startsWith('`') && tok.endsWith('`') && tok.length >= 2) {
         return (
@@ -75,30 +79,200 @@ const FormattedMessageContent: React.FC<{ content: string; isUser?: boolean }> =
           </strong>
         );
       }
+      if (tok.startsWith('*') && tok.endsWith('*') && tok.length >= 2) {
+        return (
+          <em key={`${keyPrefix}-${idx}`} className="italic">
+            {tok.slice(1, -1)}
+          </em>
+        );
+      }
+      const linkMatch = tok.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
+      if (linkMatch) {
+        return (
+          <a
+            key={`${keyPrefix}-${idx}`}
+            href={linkMatch[2]}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline font-medium hover:opacity-80"
+          >
+            {linkMatch[1]}
+          </a>
+        );
+      }
       return <React.Fragment key={`${keyPrefix}-${idx}`}>{tok}</React.Fragment>;
     });
   };
 
+  const renderMarkdownBlock = (blockText: string, sIdx: number) => {
+    const lines = blockText.split('\n');
+    const nodes: React.ReactNode[] = [];
+    let i = 0;
+
+    while (i < lines.length) {
+      const line = lines[i];
+
+      // Markdown table detection
+      if (
+        line.trim().startsWith('|') &&
+        i + 1 < lines.length &&
+        /^\s*\|?[\s:-]+\|/.test(lines[i + 1])
+      ) {
+        const headerCells = line
+          .trim()
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split('|')
+          .map((c) => c.trim());
+        i += 2; // skip header + separator
+        const bodyRows: string[][] = [];
+        while (i < lines.length && lines[i].trim().startsWith('|')) {
+          bodyRows.push(
+            lines[i]
+              .trim()
+              .replace(/^\|/, '')
+              .replace(/\|$/, '')
+              .split('|')
+              .map((c) => c.trim()),
+          );
+          i++;
+        }
+        nodes.push(
+          <div key={`tbl-${sIdx}-${i}`} className="overflow-x-auto my-2 rounded-lg border border-slate-200 dark:border-slate-700">
+            <table className="min-w-full text-[11px] text-left">
+              <thead className="bg-slate-200/70 dark:bg-slate-700/70 font-semibold">
+                <tr>
+                  {headerCells.map((hc, ci) => (
+                    <th key={ci} className="px-2.5 py-1.5 border-b border-slate-200 dark:border-slate-700">
+                      {renderInline(hc, `th-${sIdx}-${i}-${ci}`)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-700/70">
+                {bodyRows.map((row, ri) => (
+                  <tr key={ri}>
+                    {row.map((cell, ci) => (
+                      <td key={ci} className="px-2.5 py-1.5">
+                        {renderInline(cell, `td-${sIdx}-${i}-${ri}-${ci}`)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>,
+        );
+        continue;
+      }
+
+      // Headings
+      const hMatch = line.match(/^(#{1,3})\s+(.+)$/);
+      if (hMatch) {
+        const level = hMatch[1].length;
+        const cls = level === 1 ? 'text-sm font-bold mt-1' : level === 2 ? 'text-[13px] font-bold mt-1' : 'text-xs font-semibold mt-0.5';
+        nodes.push(
+          <div key={`h-${sIdx}-${i}`} className={cls}>
+            {renderInline(hMatch[2], `hd-${sIdx}-${i}`)}
+          </div>,
+        );
+        i++;
+        continue;
+      }
+
+      // Blockquote
+      if (line.trim().startsWith('> ')) {
+        nodes.push(
+          <blockquote
+            key={`bq-${sIdx}-${i}`}
+            className="border-l-2 border-brand-500 pl-2.5 italic opacity-90 my-1"
+          >
+            {renderInline(line.trim().slice(2), `bqt-${sIdx}-${i}`)}
+          </blockquote>,
+        );
+        i++;
+        continue;
+      }
+
+      // Unordered list
+      if (/^\s*[-*•]\s+/.test(line)) {
+        const items: string[] = [];
+        while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
+          items.push(lines[i].replace(/^\s*[-*•]\s+/, ''));
+          i++;
+        }
+        nodes.push(
+          <ul key={`ul-${sIdx}-${i}`} className="list-disc pl-4 space-y-0.5 my-1">
+            {items.map((it, li) => (
+              <li key={li}>{renderInline(it, `uli-${sIdx}-${i}-${li}`)}</li>
+            ))}
+          </ul>,
+        );
+        continue;
+      }
+
+      // Ordered list
+      if (/^\s*\d+\.\s+/.test(line)) {
+        const items: string[] = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          items.push(lines[i].replace(/^\s*\d+\.\s+/, ''));
+          i++;
+        }
+        nodes.push(
+          <ol key={`ol-${sIdx}-${i}`} className="list-decimal pl-4 space-y-0.5 my-1">
+            {items.map((it, li) => (
+              <li key={li}>{renderInline(it, `oli-${sIdx}-${i}-${li}`)}</li>
+            ))}
+          </ol>,
+        );
+        continue;
+      }
+
+      if (line.trim() === '') {
+        nodes.push(<div key={`sp-${sIdx}-${i}`} className="h-1" />);
+      } else {
+        nodes.push(
+          <div key={`p-${sIdx}-${i}`}>{renderInline(line, `p-${sIdx}-${i}`)}</div>,
+        );
+      }
+      i++;
+    }
+
+    return nodes;
+  };
+
   return (
-    <div className="space-y-2 break-words">
+    <div className="space-y-1.5 break-words">
       {segments.map((seg, sIdx) => {
         if (seg.startsWith('```') && seg.endsWith('```')) {
-          const inner = seg.slice(3, -3).replace(/^\w*\n/, '');
+          const langMatch = seg.match(/^```([a-zA-Z0-9_-]*)\n?/);
+          const langLabel = langMatch?.[1] || 'code';
+          const inner = seg.slice(3, -3).replace(/^[a-zA-Z0-9_-]*\n/, '');
           return (
-            <pre
-              key={`code-${sIdx}`}
-              className="p-3 rounded-lg bg-slate-900 text-slate-100 font-mono text-[11px] overflow-x-auto border border-slate-700"
-            >
-              <code>{inner}</code>
-            </pre>
+            <div key={`code-${sIdx}`} className="rounded-lg overflow-hidden border border-slate-700 bg-slate-900 my-1.5">
+              <div className="flex items-center justify-between px-3 py-1 bg-slate-800 text-[10px] text-slate-300 font-mono">
+                <span>{langLabel}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(inner);
+                    setCopiedCodeIdx(sIdx);
+                    setTimeout(() => setCopiedCodeIdx(null), 1500);
+                  }}
+                  className="inline-flex items-center gap-1 hover:text-white cursor-pointer"
+                >
+                  {copiedCodeIdx === sIdx ? <Check size={11} /> : <Copy size={11} />}
+                  <span>{copiedCodeIdx === sIdx ? 'Copied' : 'Copy'}</span>
+                </button>
+              </div>
+              <pre className="p-3 text-slate-100 font-mono text-[11px] overflow-x-auto">
+                <code>{inner}</code>
+              </pre>
+            </div>
           );
         }
 
-        return (
-          <div key={`txt-${sIdx}`} className="whitespace-pre-wrap">
-            {renderInline(seg, `seg-${sIdx}`)}
-          </div>
-        );
+        return <div key={`txt-${sIdx}`}>{renderMarkdownBlock(seg, sIdx)}</div>;
       })}
     </div>
   );
@@ -251,7 +425,7 @@ export const AIAssistantView: React.FC = () => {
       id: 'welcome',
       role: 'assistant',
       content:
-        'Hello! I am your GSIGN AI Assistant by GENEMAX. I can help you draft agreements, analyze clauses, query pending documents, and answer any questions in English, తెలుగు, हिन्दी, தமிழ், or ಕನ್ನಡ. How can I help you today?',
+        'Hello! I am Gaami, your AI Assistant by GENEMAX. Ask me anything—from general knowledge, coding, business strategy, and file analysis to drafting GSIGN agreements—in English, తెలుగు, हिन्दी, தமிழ், or ಕನ್ನಡ.',
       created_at: new Date().toISOString(),
     },
   ]);
@@ -262,11 +436,16 @@ export const AIAssistantView: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openSubmenu, setOpenSubmenu] = useState<'ui' | 'ai' | 'document' | 'history' | null>(null);
   const [confirmClearId, setConfirmClearId] = useState<string | null>(null);
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
+  const [activeToolName, setActiveToolName] = useState<string | null>(null);
+  const [attachments, setAttachments] = useState<any[]>([]);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [dynamicPrompts, setDynamicPrompts] = useState<string[]>([
-    'Create an employee agreement',
-    'Prepare an NDA',
+    'Explain quantum computing simply',
+    'Help me write a business proposal',
     'Show my pending agreements',
-    'Tell me about Genemax & GSIGN',
+    'Draft an employment offer letter',
   ]);
 
   // 3 Independent Language Settings
@@ -362,6 +541,9 @@ export const AIAssistantView: React.FC = () => {
             content: m.content,
             action_type: m.action_type,
             action_payload: m.action_payload,
+            provider: m.action_payload?._provider,
+            model: m.action_payload?._model,
+            toolsUsed: m.action_payload?._toolsUsed,
             created_at: m.created_at,
           })),
         );
@@ -453,12 +635,35 @@ export const AIAssistantView: React.FC = () => {
     setLoading(false);
   };
 
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (attachments.length >= 3) {
+      addToast('Limit Reached', 'You can attach up to 3 files per message.', 'info');
+      return;
+    }
+    try {
+      setUploadingFile(true);
+      const processed = await api.uploadAiAttachment(file);
+      setAttachments((prev) => [...prev, processed]);
+    } catch (err: any) {
+      addToast('Attachment Error', err?.message || 'Failed to attach file.', 'error');
+    } finally {
+      setUploadingFile(false);
+    }
+  };
+
   const handleSendMessage = async (textToSend?: string, isRetry = false) => {
     if (inFlightRef.current) return;
 
     const rawText = textToSend !== undefined ? textToSend : inputPrompt;
     const query = rawText.trim();
-    if (!query) return;
+    const activeAttachments = textToSend === undefined ? [...attachments] : [];
+    if (!query && activeAttachments.length === 0) return;
+
+    const effectiveQuery =
+      query || `Please analyze the attached file(s): ${activeAttachments.map((a) => a.fileName).join(', ')}`;
 
     inFlightRef.current = true;
     const currentAiLang = normalizeAiLanguage(aiLangRef.current);
@@ -466,35 +671,103 @@ export const AIAssistantView: React.FC = () => {
 
     if (textToSend === undefined) {
       setInputPrompt('');
+      setAttachments([]);
     }
 
     if (!isRetry) {
+      const displayContent =
+        activeAttachments.length > 0
+          ? `${rawText.replace(/\r\n/g, '\n').trimEnd()}${query ? '\n\n' : ''}📎 ${activeAttachments.map((a) => a.fileName).join(', ')}`
+          : rawText.replace(/\r\n/g, '\n').trimEnd();
       const userMsg: Message = {
         id: `user-${Date.now()}`,
         role: 'user',
-        content: rawText.replace(/\r\n/g, '\n').trimEnd(),
+        content: displayContent,
         created_at: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, userMsg]);
     } else {
-      // Remove previous error bubble before retrying
       setMessages((prev) => prev.filter((m) => !m.isError));
     }
 
     setLoading(true);
+    setActiveToolName(null);
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
-    try {
-      const res = await api.sendAiChatMessage(
+    const streamMsgId = `assistant-${Date.now()}`;
+    let streamCreated = false;
+    let streamStarted = false;
+    let streamedContent = '';
+
+    const ensureStreamMsg = () => {
+      if (streamCreated) return;
+      streamCreated = true;
+      setMessages((prev) => [
+        ...prev,
         {
-          conversationId: conversationIdRef.current,
-          message: query,
-          language: currentAiLang,
-          agreementLanguage: currentAgreementLang,
+          id: streamMsgId,
+          role: 'assistant',
+          content: '',
+          streaming: true,
+          retryPrompt: effectiveQuery,
+          created_at: new Date().toISOString(),
         },
-        { signal: controller.signal },
-      );
+      ]);
+    };
+
+    try {
+      let res: any = null;
+      try {
+        res = await api.streamAiChatMessage(
+          {
+            conversationId: conversationIdRef.current,
+            message: effectiveQuery,
+            language: currentAiLang,
+            agreementLanguage: currentAgreementLang,
+            attachments: activeAttachments.length > 0 ? activeAttachments : undefined,
+          },
+          {
+            onMeta: (meta) => {
+              streamStarted = true;
+              if (meta?.conversationId && !conversationIdRef.current) {
+                setConversationId(meta.conversationId);
+                conversationIdRef.current = meta.conversationId;
+                void loadConversations();
+              }
+            },
+            onTool: (toolEvt) => {
+              streamStarted = true;
+              setActiveToolName(toolEvt.status === 'running' ? toolEvt.tool : null);
+            },
+            onDelta: (delta) => {
+              streamStarted = true;
+              ensureStreamMsg();
+              streamedContent += delta;
+              setMessages((prev) =>
+                prev.map((m) => (m.id === streamMsgId ? { ...m, content: streamedContent } : m)),
+              );
+            },
+          },
+          { signal: controller.signal },
+        );
+      } catch (streamErr: any) {
+        if (streamErr?.name === 'AbortError' || streamStarted) throw streamErr;
+        res = await api.sendAiChatMessage(
+          {
+            conversationId: conversationIdRef.current,
+            message: effectiveQuery,
+            language: currentAiLang,
+            agreementLanguage: currentAgreementLang,
+            attachments: activeAttachments.length > 0 ? activeAttachments : undefined,
+          },
+          { signal: controller.signal },
+        );
+      }
+
+      if (!res) {
+        throw new Error('AI Assistant returned an empty response. Please retry.');
+      }
 
       if (res.conversationId && !conversationIdRef.current) {
         setConversationId(res.conversationId);
@@ -510,18 +783,30 @@ export const AIAssistantView: React.FC = () => {
         setDynamicPrompts(res.suggestedPrompts);
       }
 
-      const assistantMsg: Message = {
-        id: `assistant-${Date.now()}`,
+      const finalMsg: Message = {
+        id: streamMsgId,
         role: 'assistant',
         content: res.reply,
         action_type: res.action?.type,
         action_payload: res.action?.payload,
-        provider: res.provider || 'gemini',
+        provider: res.provider || 'openai',
         model: res.model,
+        toolsUsed: res.toolsUsed,
+        streaming: false,
+        retryPrompt: query,
         created_at: new Date().toISOString(),
       };
-      setMessages((prev) => [...prev, assistantMsg]);
+
+      setMessages((prev) => {
+        if (streamCreated) {
+          return prev.map((m) => (m.id === streamMsgId ? finalMsg : m));
+        }
+        return [...prev, finalMsg];
+      });
     } catch (err: any) {
+      if (streamCreated) {
+        setMessages((prev) => prev.filter((m) => m.id !== streamMsgId));
+      }
       if (err?.name === 'AbortError') {
         setMessages((prev) => [
           ...prev,
@@ -535,7 +820,7 @@ export const AIAssistantView: React.FC = () => {
           },
         ]);
       } else {
-        const errorMsg = err?.message || 'Unable to reach GSIGN AI Assistant. Please retry.';
+        const errorMsg = err?.message || 'Unable to reach Gaami AI Assistant. Please retry.';
         addToast('AI Assistant Error', errorMsg, 'error');
         setMessages((prev) => [
           ...prev,
@@ -900,7 +1185,7 @@ export const AIAssistantView: React.FC = () => {
       </div>
 
       {/* Chat Messages Box */}
-      <div className="rounded-2xl glass-panel flex flex-col h-[540px]">
+      <div className="rounded-2xl glass-panel flex flex-col h-[calc(100dvh-260px)] min-h-[420px] max-h-[640px]">
         {/* Messages Scroll Area */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {messages.map((msg) => (
@@ -919,17 +1204,78 @@ export const AIAssistantView: React.FC = () => {
               >
                 <FormattedMessageContent content={msg.content} isUser={msg.role === 'user'} />
 
-                {msg.role === 'assistant' && !msg.isError && msg.provider && (
-                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70 text-[10px] text-slate-400">
-                    {msg.provider === 'fallback' ? (
-                      <span className="text-amber-700 dark:text-amber-300">
-                        Fallback Mode (Gemini temporarily unavailable)
-                      </span>
-                    ) : (
-                      <span>
-                        Gemini{msg.model ? ` · ${msg.model}` : ''}
-                      </span>
-                    )}
+                {msg.role === 'assistant' && !msg.isError && !msg.streaming && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70 text-[10px] text-slate-400">
+                    <div className="flex items-center gap-2">
+                      {msg.provider && (
+                        <span>
+                          OpenAI{msg.model ? ` · ${msg.model}` : ''}
+                        </span>
+                      )}
+                      {Array.isArray(msg.toolsUsed) && msg.toolsUsed.length > 0 && (
+                        <span className="px-1.5 py-0.5 rounded bg-brand-500/10 text-brand-700 dark:text-brand-300">
+                          Tools: {msg.toolsUsed.join(', ')}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(msg.content);
+                          setCopiedMsgId(msg.id);
+                          setTimeout(() => setCopiedMsgId(null), 1500);
+                        }}
+                        className="inline-flex items-center gap-1 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                        title="Copy response"
+                      >
+                        {copiedMsgId === msg.id ? <Check size={11} /> : <Copy size={11} />}
+                        <span>{copiedMsgId === msg.id ? 'Copied' : 'Copy'}</span>
+                      </button>
+                      {msg.retryPrompt && (
+                        <button
+                          type="button"
+                          onClick={() => void handleSendMessage(msg.retryPrompt, true)}
+                          disabled={loading}
+                          className="inline-flex items-center gap-1 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer disabled:opacity-40"
+                          title="Retry response"
+                        >
+                          <RotateCcw size={11} />
+                          <span>Retry</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {msg.streaming && (
+                  <div className="flex items-center gap-1.5 text-[10px] text-brand-600 dark:text-brand-400">
+                    <span className="h-1.5 w-1.5 rounded-full bg-brand-600 animate-pulse" />
+                    <span>{activeToolName ? `Running ${activeToolName}...` : 'Streaming...'}</span>
+                  </div>
+                )}
+
+                {msg.action_type === 'confirmation_required' && msg.action_payload && (
+                  <div className="p-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-2 text-xs">
+                    <div className="font-semibold text-amber-800 dark:text-amber-300">
+                      Confirmation Required: {msg.action_payload.targetLabel}
+                    </div>
+                    <p className="text-[11px] text-amber-900/80 dark:text-amber-200/80">
+                      {msg.action_payload.summary}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleSendMessage(
+                            `I confirm: please proceed with ${msg.action_payload.actionName} for ${msg.action_payload.targetLabel}.`,
+                          )
+                        }
+                        className="px-3 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-semibold cursor-pointer"
+                      >
+                        Confirm Action
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -1049,7 +1395,7 @@ export const AIAssistantView: React.FC = () => {
               <div className="flex items-center gap-2">
                 <RefreshCw size={13} className="animate-spin text-brand-600" />
                 <span>
-                  GSIGN Assistant is thinking in {currentAiLangObj?.nativeName}...
+                  Gaami is thinking in {currentAiLangObj?.nativeName}...
                 </span>
               </div>
               <button
@@ -1080,9 +1426,46 @@ export const AIAssistantView: React.FC = () => {
           ))}
         </div>
 
-        {/* Multiline Composer with Voice Button */}
-        <div className="p-3 border-t border-slate-200/60 dark:border-white/10">
+        {/* Multiline Composer with File Attachment & Voice Button */}
+        <div className="p-3 border-t border-slate-200/60 dark:border-white/10 space-y-2">
+          {attachments.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {attachments.map((att) => (
+                <span
+                  key={att.id}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800 text-[11px] text-brand-800 dark:text-brand-200"
+                >
+                  <FileText size={11} />
+                  <span className="max-w-[160px] truncate">{att.fileName}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAttachments((prev) => prev.filter((a) => a.id !== att.id))}
+                    className="hover:text-rose-600 cursor-pointer"
+                    aria-label={`Remove ${att.fileName}`}
+                  >
+                    <X size={11} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
           <div className="flex items-end gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.docx,.txt,.csv,.png,.jpg,.jpeg,.webp"
+              onChange={handleFileSelect}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={loading || uploadingFile || attachments.length >= 3}
+              title="Attach PDF, DOCX, TXT, CSV, or image (max 10 MB)"
+              className="p-2.5 rounded-xl border glass-btn-secondary shrink-0 cursor-pointer disabled:opacity-50"
+            >
+              {uploadingFile ? <RefreshCw size={16} className="animate-spin" /> : <Paperclip size={16} />}
+            </button>
             <button
               type="button"
               onClick={toggleVoiceListening}
@@ -1114,7 +1497,7 @@ export const AIAssistantView: React.FC = () => {
             <button
               type="button"
               onClick={() => void handleSendMessage()}
-              disabled={loading || !inputPrompt.trim()}
+              disabled={loading || (!inputPrompt.trim() && attachments.length === 0)}
               className="glass-btn-primary px-4 py-2.5 rounded-xl text-xs shrink-0"
             >
               <Send size={14} />

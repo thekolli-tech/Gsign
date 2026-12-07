@@ -1,5 +1,6 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { AiService, normalizeLanguageCode } from './ai.service';
+import { AiProviderOrchestrator } from './ai-provider';
 import { AiTrainerService } from './ai-trainer.service';
 import { ScanAgreementService } from './scan-agreement.service';
 import { WhatsAppService } from './whatsapp.service';
@@ -26,16 +27,40 @@ describe('AI Ecosystem & Smart Agreement Services', () => {
         }),
       };
 
-      const aiService = new AiService(mockDb, {} as any);
+      const createMock = jest
+        .fn()
+        .mockResolvedValueOnce({
+          output: [
+            {
+              type: 'function_call',
+              call_id: 'c1',
+              name: 'create_agreement_draft',
+              arguments: JSON.stringify({
+                title: 'Offer Letter',
+                templateType: 'Offer Letter',
+                recipientName: 'Rohit',
+                recipientEmail: 'rohit@company.com',
+                content: 'Employment terms for Rohit',
+              }),
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          output_text: 'Draft Offer Letter prepared for Rohit.',
+          output: [],
+        });
+
+      const orchestrator = new AiProviderOrchestrator({ responses: { create: createMock } } as any);
+      const aiService = new AiService(mockDb, {} as any, orchestrator);
       const res = await aiService.processChatMessage(tenantA, user, {
-        message: 'Create an employee agreement for Rohit',
+        message: 'Create an employee agreement for Rohit (rohit@company.com)',
         language: 'en',
       });
 
       expect(res.conversationId).toBe('conv-123');
       expect(res.reply).toBeDefined();
       expect(res.action?.type).toBe('create_draft');
-      expect(res.action?.payload.recipientName).toBeDefined();
+      expect(res.action?.payload.recipientName).toBe('Rohit');
       expect(res.suggestedPrompts?.length).toBeGreaterThan(0);
     });
 
@@ -45,13 +70,31 @@ describe('AI Ecosystem & Smart Agreement Services', () => {
           if (sql.includes('INSERT INTO ai_conversations')) return { rows: [{ id: 'conv-kannada' }] };
           if (sql.includes('FROM tenant_knowledge_base')) return { rows: [] };
           if (sql.includes('FROM agreements')) {
-            return { rows: [{ id: 'ag-1', agreement_number: 'AGR-2026-0001', status: 'Awaiting signature' }] };
+            return { rows: [{ id: 'ag-1', agreement_number: 'AGR-2026-0001', template_type: 'NDA', status: 'Awaiting signature' }] };
           }
           return { rows: [] };
         }),
       };
 
-      const aiService = new AiService(mockDb, {} as any);
+      const createMock = jest
+        .fn()
+        .mockResolvedValueOnce({
+          output: [
+            {
+              type: 'function_call',
+              call_id: 'c2',
+              name: 'search_agreements',
+              arguments: JSON.stringify({ status: 'pending' }),
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          output_text: 'ನಿಮ್ಮ ಕಾರ್ಯಕ್ಷೇತ್ರದಲ್ಲಿ 1 ಒಪ್ಪಂದಗಳು ಬಾಕಿಯಿವೆ.',
+          output: [],
+        });
+
+      const orchestrator = new AiProviderOrchestrator({ responses: { create: createMock } } as any);
+      const aiService = new AiService(mockDb, {} as any, orchestrator);
       const res = await aiService.processChatMessage(tenantA, user, {
         message: 'Show my pending agreements',
         language: 'kn',
@@ -197,7 +240,15 @@ describe('AI Ecosystem & Smart Agreement Services', () => {
         }),
       };
 
-      const aiService = new AiService(mockDb, {} as any);
+      const createMock = jest.fn().mockResolvedValue({
+        output_text: 'ఇది తెలుగులో సహజమైన సమాధానం.',
+        output: [],
+      });
+      const aiService = new AiService(
+        mockDb,
+        {} as any,
+        new AiProviderOrchestrator({ responses: { create: createMock } } as any),
+      );
       const res = await aiService.processChatMessage(tenantA, user, {
         conversationId: 'conv-existing-1',
         message: 'Explain NDA',
@@ -206,9 +257,9 @@ describe('AI Ecosystem & Smart Agreement Services', () => {
       });
 
       expect(res.conversationId).toBe('conv-existing-1');
-      expect(res.provider).toBe('gemini');
+      expect(res.provider).toBe('openai');
       expect(res.reply).toContain('తెలుగు');
-      expect(capturedBodies[0].systemInstruction.parts[0].text).toContain('Telugu (తెలుగు)');
+      expect(createMock.mock.calls[0][0].instructions).toContain('Telugu (తెలుగు)');
     });
 
     it('throws ServiceUnavailableException instead of silently fabricating a response when Gemini fails', async () => {
@@ -243,7 +294,11 @@ describe('AI Ecosystem & Smart Agreement Services', () => {
           }),
         }),
       );
-      const aiService = new AiService({ executeWithTenantContext } as any, {} as any);
+      const aiService = new AiService(
+        { executeWithTenantContext } as any,
+        {} as any,
+        new AiProviderOrchestrator({ responses: { create: jest.fn() } } as any),
+      );
 
       await expect(
         aiService.processChatMessage(tenantB, user, {

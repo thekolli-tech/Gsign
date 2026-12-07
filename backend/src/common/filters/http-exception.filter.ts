@@ -8,6 +8,16 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 
+const SENSITIVE_PATTERN =
+  /(password|passwd|pwd|secret|token|authorization|cookie|session|gsign_session|__Host-gsign_session|aadhaar|uidai|api[_-]?key|otp|bearer\s+[A-Za-z0-9._-]+)=?([^&\s,;]+)/gi;
+
+function sanitizeForLog(value: string): string {
+  return value
+    .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1[REDACTED]')
+    .replace(SENSITIVE_PATTERN, (_match, key) => `${key}=[REDACTED]`)
+    .replace(/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g, '[REDACTED_ID]');
+}
+
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name);
@@ -25,36 +35,64 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const exceptionResponse =
       exception instanceof HttpException ? exception.getResponse() : null;
 
-    let message = 'Internal server error';
+    let publicMessage = 'Internal server error';
     let error = 'Internal Server Error';
+    let internalDetail = 'Internal server error';
 
-    if (typeof exceptionResponse === 'string') {
-      message = exceptionResponse;
-    } else if (
-      exceptionResponse &&
-      typeof exceptionResponse === 'object' &&
-      'message' in exceptionResponse
-    ) {
-      const msg = (exceptionResponse as any).message;
-      message = Array.isArray(msg) ? msg.join('; ') : String(msg);
-      error = (exceptionResponse as any).error || error;
-    } else if (exception instanceof Error) {
-      message = exception.message;
+    if (status < 500 && exception instanceof HttpException) {
+      if (typeof exceptionResponse === 'string') {
+        publicMessage = exceptionResponse;
+      } else if (
+        exceptionResponse &&
+        typeof exceptionResponse === 'object' &&
+        'message' in exceptionResponse
+      ) {
+        const msg = (exceptionResponse as any).message;
+        publicMessage = Array.isArray(msg) ? msg.join('; ') : String(msg);
+        error = (exceptionResponse as any).error || error;
+      } else {
+        publicMessage = exception.message;
+      }
+      internalDetail = publicMessage;
+    } else {
+      publicMessage = 'Internal server error';
+      error = 'Internal Server Error';
+      if (typeof exceptionResponse === 'string') {
+        internalDetail = exceptionResponse;
+      } else if (
+        exceptionResponse &&
+        typeof exceptionResponse === 'object' &&
+        'message' in exceptionResponse
+      ) {
+        const msg = (exceptionResponse as any).message;
+        internalDetail = Array.isArray(msg) ? msg.join('; ') : String(msg);
+      } else if (exception instanceof Error) {
+        internalDetail = exception.message;
+      } else {
+        internalDetail = String(exception);
+      }
     }
 
+    const safeUrl = sanitizeForLog(request.url || '');
+    const safeDetail = sanitizeForLog(internalDetail);
+
     if (status >= 500) {
+      const safeStack =
+        exception instanceof Error && exception.stack
+          ? sanitizeForLog(exception.stack)
+          : undefined;
       this.logger.error(
-        `[${request.method}] ${request.url} - Status: ${status} - Error: ${message}`,
-        exception instanceof Error ? exception.stack : undefined
+        `[${request.method}] ${safeUrl} - Status: ${status} - Error: ${safeDetail}`,
+        safeStack,
       );
     } else {
-      this.logger.warn(`[${request.method}] ${request.url} - Status: ${status} - ${message}`);
+      this.logger.warn(`[${request.method}] ${safeUrl} - Status: ${status} - ${safeDetail}`);
     }
 
     response.status(status).json({
       statusCode: status,
       error,
-      message,
+      message: publicMessage,
       timestamp: new Date().toISOString(),
       path: request.url,
     });

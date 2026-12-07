@@ -144,11 +144,11 @@ const getInitialBubbleStep = (activeView: ActiveView, firstName?: string): Bubbl
   switch (activeView) {
     case 'pricing':
       return {
-        question: `${hi} I'm SUJI. Looking for a personal plan or something for your team?`,
+        question: `${hi} I'm Gaami. Looking for a personal plan or something for your team?`,
         options: [
           { label: 'Just for me', value: 'Just for me (1-5 people)', primary: true },
           { label: 'For my team', value: 'For my growing team' },
-          { label: 'Talk to SUJI', value: '__open_chat__' },
+          { label: 'Talk to Gaami', value: '__open_chat__' },
         ],
       };
     case 'agreements':
@@ -158,16 +158,16 @@ const getInitialBubbleStep = (activeView: ActiveView, firstName?: string): Bubbl
         options: [
           { label: 'Draft with AI', value: 'I want to create an agreement', primary: true },
           { label: 'Track signatures', value: 'How do signatures work?' },
-          { label: 'Talk to SUJI', value: '__open_chat__' },
+          { label: 'Talk to Gaami', value: '__open_chat__' },
         ],
       };
     default:
       return {
-        question: `${hi} I'm SUJI 👋 What brings you to GSign today?`,
+        question: `${hi} I'm Gaami 👋 What brings you to GSign today?`,
         options: [
           { label: 'Create agreement', value: 'I want to create an agreement', primary: true },
           { label: 'Sign a document', value: 'I need to sign a document' },
-          { label: 'Talk to SUJI', value: '__open_chat__' },
+          { label: 'Talk to Gaami', value: '__open_chat__' },
         ],
       };
   }
@@ -217,8 +217,8 @@ export const WalkingRobotGuide: React.FC = () => {
       id: 'welcome',
       sender: 'bot',
       text: firstName
-        ? `Hey ${firstName}! I'm SUJI. What are you looking to get done today — creating an agreement, signing something, or setting up your team?`
-        : "Hey there! I'm SUJI, your GSign companion. What brings you here today — creating an agreement, signing a document, or exploring for your team?",
+        ? `Hey ${firstName}! I'm Gaami. What are you looking to get done today — creating an agreement, signing something, or setting up your team?`
+        : "Hey there! I'm Gaami, your GSign companion. What brings you here today — creating an agreement, signing a document, or exploring for your team?",
     },
   ]);
 
@@ -269,7 +269,7 @@ export const WalkingRobotGuide: React.FC = () => {
   isWalkingRef.current = isWalking;
   directionRef.current = direction;
 
-  // Keep SUJI clamped inside viewport on mobile/tablet rotation or resize
+  // Keep Gaami clamped inside viewport on mobile/tablet rotation or resize
   useEffect(() => {
     const onResize = () => {
       const vw = window.innerWidth || 1024;
@@ -538,14 +538,14 @@ export const WalkingRobotGuide: React.FC = () => {
           { label: 'Create an agreement', value: 'I want to create an agreement' },
           { label: 'Sign a document', value: 'I need to sign a document' },
           { label: 'For my team', value: 'Looking for my team' },
-          { label: 'How are you, SUJI?', value: 'How are you doing today?' },
+          { label: 'How are you, Gaami?', value: 'How are you doing today?' },
         ],
         nextBubble: {
           question: `Hey${callName}! What brings you to GSign today?`,
           options: [
             { label: 'Create agreement', value: 'I want to create an agreement', primary: true },
             { label: 'Sign a document', value: 'I need to sign a document' },
-            { label: 'Talk to SUJI', value: '__open_chat__' },
+            { label: 'Talk to Gaami', value: '__open_chat__' },
           ],
         },
       };
@@ -556,7 +556,7 @@ export const WalkingRobotGuide: React.FC = () => {
         nextPose: 'confident',
         nextMemory: updated,
         reply: {
-          text: `I'm doing great${callName}, thanks for asking! I'm SUJI, your personal GSign guide. What kind of work or business are you in?`,
+          text: `I'm doing great${callName}, thanks for asking! I'm Gaami, your personal GSign guide. What kind of work or business are you in?`,
         },
         nextOptions: [
           { label: 'Startup / Founder', value: "I'm a startup founder" },
@@ -587,7 +587,7 @@ export const WalkingRobotGuide: React.FC = () => {
           options: [
             { label: 'Offer Letters', value: 'Employment Offer Letter', primary: true },
             { label: 'NDAs / Contracts', value: 'NDA or Service Contract' },
-            { label: 'Talk to SUJI', value: '__open_chat__' },
+            { label: 'Talk to Gaami', value: '__open_chat__' },
           ],
         },
       };
@@ -675,7 +675,7 @@ export const WalkingRobotGuide: React.FC = () => {
           options: [
             { label: 'Just 2 people', value: 'Just 2 signers (me and one person)', primary: true },
             { label: 'Multiple signers', value: 'Multiple signers in sequence' },
-            { label: 'Talk to SUJI', value: '__open_chat__' },
+            { label: 'Talk to Gaami', value: '__open_chat__' },
           ],
         },
       };
@@ -768,7 +768,7 @@ export const WalkingRobotGuide: React.FC = () => {
             question: `Business Plan (₹1,499/mo) is our most popular for teams${callName}! Ready to take a look?`,
             options: [
               { label: 'See Plans', value: '__go_pricing__', primary: true },
-              { label: 'Talk to SUJI', value: '__open_chat__' },
+              { label: 'Talk to Gaami', value: '__open_chat__' },
             ],
           },
         };
@@ -820,7 +820,7 @@ export const WalkingRobotGuide: React.FC = () => {
           question: `GSign supports OTP & Biometric signing${callName}! Want to see how it compares?`,
           options: [
             { label: 'Compare Signing', value: '__go_compare__', primary: true },
-            { label: 'Talk to SUJI', value: '__open_chat__' },
+            { label: 'Talk to Gaami', value: '__open_chat__' },
           ],
         },
       };
@@ -1067,12 +1067,12 @@ export const WalkingRobotGuide: React.FC = () => {
             <div className="flex items-center gap-2">
               <img
                 src={POSE_SRC[pose]}
-                alt="SUJI expression"
+                alt="Gaami expression"
                 className="h-8 w-8 rounded-full object-cover object-top border border-white/40 bg-[#2B1B1E]/25"
               />
               <div className="flex items-center gap-1.5">
                 <Sparkles size={13} />
-                <span className="text-xs font-bold tracking-tight">SUJI · GSign AI Guide</span>
+                <span className="text-xs font-bold tracking-tight">Gaami · GSign AI Guide</span>
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -1156,7 +1156,7 @@ export const WalkingRobotGuide: React.FC = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Answer SUJI or ask anything..."
+              placeholder="Answer Gaami or ask anything..."
               className="flex-1 rounded-xl bg-white/85 dark:bg-[#3B2429] border border-[#E8A8B8]/70 dark:border-[#C86B82]/35 px-2.5 py-1.5 text-xs text-[#2B1B1E] dark:text-[#F6D5DC] placeholder:text-neutral-500 outline-none focus:border-[#9E3F55]"
             />
             <button
@@ -1180,7 +1180,7 @@ export const WalkingRobotGuide: React.FC = () => {
           <div className="flex items-start gap-2.5">
             <img
               src={POSE_SRC[pose]}
-              alt="SUJI expression"
+              alt="Gaami expression"
               className="h-9 w-9 shrink-0 rounded-full object-cover object-top border border-[#E8A8B8] dark:border-[#C86B82]/40 bg-[#F6D5DC]/40 dark:bg-[#3B2429]"
             />
             <p className="font-semibold leading-snug">{bubbleStep.question}</p>
@@ -1204,14 +1204,14 @@ export const WalkingRobotGuide: React.FC = () => {
         </div>
       )}
 
-      {/* Living SUJI Character with 60fps Continuous Crossfade Walk & Reference Physics */}
+      {/* Living Gaami Character with 60fps Continuous Crossfade Walk & Reference Physics */}
       <button
         type="button"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        aria-label="Talk to SUJI, GSign AI interactive guide"
-        title="Click to talk to SUJI or drag her anywhere!"
+        aria-label="Talk to Gaami, GSign AI interactive guide"
+        title="Click to talk to Gaami or drag her anywhere!"
         className="group relative flex flex-col items-center focus:outline-none touch-none cursor-grab active:cursor-grabbing"
       >
         <div
@@ -1227,7 +1227,7 @@ export const WalkingRobotGuide: React.FC = () => {
                     walkLayerRefs.current[idx] = el;
                   }}
                   src={src}
-                  alt="SUJI walking"
+                  alt="Gaami walking"
                   draggable={false}
                   style={{ opacity: idx === 0 ? 1 : 0 }}
                   className="absolute inset-0 h-full w-full object-contain object-bottom drop-shadow-[0_12px_22px_rgba(43,27,30,0.38)]"
@@ -1237,7 +1237,7 @@ export const WalkingRobotGuide: React.FC = () => {
           ) : (
             <img
               src={FLOOR_POSE_SRC[pose]}
-              alt="SUJI - GSign AI Companion"
+              alt="Gaami - GSign AI Companion"
               draggable={false}
               className="h-32 sm:h-44 md:h-52 w-auto object-contain drop-shadow-[0_12px_22px_rgba(43,27,30,0.38)]"
             />
@@ -1249,7 +1249,7 @@ export const WalkingRobotGuide: React.FC = () => {
         />
         <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#9E3F55] px-3 py-1 text-[11px] font-bold text-white shadow-sm group-hover:bg-[#7A1E33]">
           <MessageCircle size={11} />
-          <span>Talk to SUJI</span>
+          <span>Talk to Gaami</span>
         </span>
       </button>
     </div>

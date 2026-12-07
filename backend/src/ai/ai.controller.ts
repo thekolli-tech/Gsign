@@ -12,7 +12,9 @@ import {
   UseInterceptors,
   UploadedFile,
   Req,
+  Res,
 } from '@nestjs/common';
+import { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthGuard } from '../common/guards/auth.guard';
@@ -20,6 +22,7 @@ import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import { CurrentTenant, CurrentUser, Permissions, Public } from '../common/decorators/auth.decorators';
 import { AiService, ChatMessagePayload } from './ai.service';
+import { validateAndProcessAiAttachment } from './ai-attachments';
 import { AiTrainerService, CreateKnowledgeDto } from './ai-trainer.service';
 import { ScanAgreementService, ScanDocumentDto } from './scan-agreement.service';
 import { WhatsAppService, UpdateWhatsAppConfigDto } from './whatsapp.service';
@@ -36,6 +39,15 @@ export class AiController {
     private readonly agreementReviewService: AgreementReviewService,
   ) {}
 
+  @UseGuards(AuthGuard, SubscriptionGuard)
+  @ApiBearerAuth()
+  @Post('attachments')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } }))
+  @ApiOperation({ summary: 'Validate and prepare a file or image attachment for GSIGN AI Assistant' })
+  async uploadAttachment(@UploadedFile() file: any) {
+    return validateAndProcessAiAttachment(file);
+  }
+
   // 1. AI Assistant Chat
   @UseGuards(AuthGuard, SubscriptionGuard)
   @ApiBearerAuth()
@@ -47,6 +59,46 @@ export class AiController {
     @Body() payload: ChatMessagePayload,
   ) {
     return this.aiService.processChatMessage(tenantId, user, payload);
+  }
+
+  @UseGuards(AuthGuard, SubscriptionGuard)
+  @ApiBearerAuth()
+  @Post('chat/stream')
+  @ApiOperation({ summary: 'Stream response from GSIGN AI Assistant via SSE' })
+  async chatStream(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Body() payload: ChatMessagePayload,
+    @Req() req: any,
+    @Res() res: Response,
+  ) {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+
+    let closed = false;
+    req?.on?.('close', () => {
+      closed = true;
+    });
+
+    const sendEvent = (event: string, data: any) => {
+      if (closed || res.writableEnded) return;
+      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+
+    try {
+      const finalRes = await this.aiService.streamChatMessage(tenantId, user, payload, {
+        onConversation: (conversationId) => sendEvent('meta', { conversationId }),
+        onToolStatus: (tool, status) => sendEvent('tool', { tool, status }),
+        onDelta: (delta) => sendEvent('delta', { delta }),
+      });
+      sendEvent('done', finalRes);
+    } catch (err: any) {
+      sendEvent('error', { message: err?.message || 'AI streaming failed.' });
+    } finally {
+      if (!res.writableEnded) res.end();
+    }
   }
 
   @UseGuards(AuthGuard, SubscriptionGuard)
@@ -66,9 +118,10 @@ export class AiController {
   @ApiOperation({ summary: 'Get messages for an AI conversation' })
   async getConversationMessages(
     @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
     @Param('id') id: string,
   ) {
-    return this.aiService.getConversationMessages(tenantId, id);
+    return this.aiService.getConversationMessages(tenantId, id, user?.id);
   }
 
   @UseGuards(AuthGuard, SubscriptionGuard)
@@ -77,9 +130,10 @@ export class AiController {
   @ApiOperation({ summary: 'Delete an AI conversation' })
   async deleteConversation(
     @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
     @Param('id') id: string,
   ) {
-    return this.aiService.deleteConversation(tenantId, id);
+    return this.aiService.deleteConversation(tenantId, id, user?.id);
   }
 
   // 2. AI Trainer (Private Knowledge Base)

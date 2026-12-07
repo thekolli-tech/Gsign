@@ -1510,12 +1510,26 @@ export const api = {
   },
 
   // 12. AI Ecosystem & Smart Agreements
+  async uploadAiAttachment(file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API_BASE}/ai/attachments`, {
+      method: 'POST',
+      credentials: 'include',
+      body: form,
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to upload file attachment.');
+    return data;
+  },
+
   async sendAiChatMessage(
     payload: {
       conversationId?: string;
       message: string;
       language?: 'en' | 'kn' | 'hi' | 'ta' | 'te';
       agreementLanguage?: 'en' | 'kn' | 'hi' | 'ta' | 'te';
+      attachments?: any[];
     },
     options?: { signal?: AbortSignal },
   ) {
@@ -1529,6 +1543,81 @@ export const api = {
     const data = await parseJsonSafe(res);
     if (!res.ok) throw new Error(data.message || 'AI Assistant request failed.');
     return data;
+  },
+
+  async streamAiChatMessage(
+    payload: {
+      conversationId?: string;
+      message: string;
+      language?: 'en' | 'kn' | 'hi' | 'ta' | 'te';
+      agreementLanguage?: 'en' | 'kn' | 'hi' | 'ta' | 'te';
+      attachments?: any[];
+    },
+    handlers: {
+      onMeta?: (data: { conversationId?: string }) => void;
+      onTool?: (data: { tool: string; status: 'running' | 'done' }) => void;
+      onDelta?: (delta: string) => void;
+      onDone?: (finalRes: any) => void;
+    },
+    options?: { signal?: AbortSignal },
+  ) {
+    const res = await fetch(`${API_BASE}/ai/chat/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+      signal: options?.signal,
+    });
+
+    if (!res.ok) {
+      const errData = await parseJsonSafe(res);
+      throw new Error(errData.message || 'AI Assistant streaming failed.');
+    }
+
+    if (!res.body) {
+      return this.sendAiChatMessage(payload, options);
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    let finalPayload: any = null;
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const frames = buffer.split('\n\n');
+      buffer = frames.pop() || '';
+
+      for (const frame of frames) {
+        const lines = frame.split('\n');
+        let eventName = 'message';
+        const dataLines: string[] = [];
+        for (const line of lines) {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+        }
+        if (dataLines.length === 0) continue;
+        let parsed: any;
+        try {
+          parsed = JSON.parse(dataLines.join('\n'));
+        } catch {
+          continue;
+        }
+        if (eventName === 'meta') handlers.onMeta?.(parsed);
+        else if (eventName === 'tool') handlers.onTool?.(parsed);
+        else if (eventName === 'delta' && typeof parsed?.delta === 'string') handlers.onDelta?.(parsed.delta);
+        else if (eventName === 'error') throw new Error(parsed?.message || 'AI streaming failed.');
+        else if (eventName === 'done') {
+          finalPayload = parsed;
+          handlers.onDone?.(parsed);
+        }
+      }
+    }
+
+    return finalPayload;
   },
 
   async getAiConversations() {

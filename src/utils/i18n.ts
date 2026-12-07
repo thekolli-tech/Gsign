@@ -17,9 +17,9 @@ export const SUPPORTED_LANGUAGES: LanguageOption[] = [
 
 export const UI_TRANSLATIONS: Record<SupportedLanguage, Record<string, string>> = {
   en: {
-    ai_assistant: 'GSIGN AI Assistant',
+    ai_assistant: 'Gaami — GSIGN AI Assistant',
     tagline: 'Your AI Assistant. Your Employee. Sign. Secure. Simplify.',
-    prompt_placeholder: 'Ask GSIGN AI... (e.g., "Create an employee agreement", "Show pending agreements")',
+    prompt_placeholder: 'Ask Gaami anything... (e.g., "Explain quantum computing", "Show pending agreements")',
     send: 'Send',
     listening: 'Listening... Speak now',
     start_voice: 'Voice Command',
