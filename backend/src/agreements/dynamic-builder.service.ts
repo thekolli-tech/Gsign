@@ -10,6 +10,7 @@ import {
   getAgreementTypeSchema,
   VisibilityCondition,
 } from './handbook-catalog';
+import { renderStructuredAgreementDraft } from './templates';
 
 export interface BuilderAttachmentItem {
   id: string;
@@ -144,6 +145,39 @@ export class DynamicBuilderService {
     const stateName = String(data.state_name || '').trim();
     const effectiveDate = String(data.effective_date || new Date().toISOString().slice(0, 10)).trim();
     const refNo = String(data.reference_number || '').trim();
+    const language = String(data.language || 'English').trim();
+    const parties: any[] = Array.isArray(data.parties) ? data.parties : [];
+    const attachments = Array.isArray(payload.supportingAttachments) ? payload.supportingAttachments : [];
+
+    // Use dedicated structured template if available for this high-priority type
+    const structuredContent = renderStructuredAgreementDraft({
+      schema,
+      title,
+      categoryLabel,
+      jurisdiction,
+      stateName,
+      effectiveDate,
+      referenceNumber: refNo,
+      language,
+      data,
+      parties,
+      attachments,
+    });
+    if (structuredContent) {
+      return {
+        title,
+        categorySlug: schema.categorySlug,
+        typeSlug: schema.slug,
+        templateVersion: schema.templateVersion,
+        department: schema.department,
+        requiresLegalReview: schema.requiresLegalReview,
+        eSignEligibility: schema.eSignEligibility,
+        draftingNote: schema.draftingNote,
+        stampDutyNote: schema.stampDutyNote,
+        registrationNote: schema.registrationNote,
+        generatedContent: structuredContent,
+      };
+    }
 
     const lines: string[] = [];
     lines.push(title.toUpperCase());
@@ -169,7 +203,6 @@ export class DynamicBuilderService {
     lines.push('');
 
     // 1. Parties
-    const parties: any[] = Array.isArray(data.parties) ? data.parties : [];
     if (parties.length > 0) {
       lines.push('1. PARTIES AND LEGAL CAPACITIES');
       lines.push(`This ${title} ("Agreement") is entered into on ${effectiveDate} by and between:`);
@@ -312,7 +345,6 @@ export class DynamicBuilderService {
     }
 
     // Supporting Documents
-    const attachments = Array.isArray(payload.supportingAttachments) ? payload.supportingAttachments : [];
     if (attachments.length > 0) {
       lines.push(`${clauseNum++}. SUPPORTING DOCUMENTS & ANNEXURES`);
       attachments.forEach((att, idx) => {

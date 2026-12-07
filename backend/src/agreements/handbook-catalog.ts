@@ -573,6 +573,90 @@ const PROPERTY_CONVEYANCE_SECTION: DynamicSectionSchema = {
   ],
 };
 
+// Conditional structured sections for the 8 high-priority agreement templates
+const NDA_CONDITIONAL_SECTION: DynamicSectionSchema = {
+  id: 'nda_conditional_terms',
+  title: 'NDA Structure & Survival Controls',
+  fields: [
+    { key: 'nda_mutuality', label: 'NDA Structure', type: 'radio', defaultValue: 'Mutual (Bilateral)', options: ['Mutual (Bilateral)', 'Unilateral (One-Way)'] },
+    { key: 'nda_survival_years', label: 'Confidentiality Survival Period (Years)', type: 'number', defaultValue: 3 },
+    { key: 'nda_return_destruction_days', label: 'Return / Destruction Deadline (Days)', type: 'number', defaultValue: 15 },
+  ],
+};
+
+const EMPLOYMENT_CONDITIONAL_SECTION: DynamicSectionSchema = {
+  id: 'employment_conditional_terms',
+  title: 'Probation, IP & Notice Controls',
+  fields: [
+    { key: 'emp_probation_applicable', label: 'Probation Period Applicable', type: 'checkbox', defaultValue: true },
+    { key: 'emp_probation_months', label: 'Probation Duration (Months)', type: 'number', defaultValue: 6, visibleWhen: { fieldKey: 'emp_probation_applicable', operator: 'truthy' } },
+    { key: 'emp_ip_assignment_applicable', label: 'Include Work-Product IP Assignment Clause', type: 'checkbox', defaultValue: true },
+    { key: 'emp_notice_period_days', label: 'Notice Period (Days)', type: 'number', defaultValue: 30 },
+  ],
+};
+
+const OFFER_LETTER_CONDITIONAL_SECTION: DynamicSectionSchema = {
+  id: 'offer_conditional_terms',
+  title: 'Offer Verification & Validity Controls',
+  fields: [
+    { key: 'offer_background_check_required', label: 'Offer Conditional on Background Verification', type: 'checkbox', defaultValue: true },
+    { key: 'offer_acceptance_deadline', label: 'Offer Acceptance Deadline', type: 'date' },
+  ],
+};
+
+const APPOINTMENT_LETTER_CONDITIONAL_SECTION: DynamicSectionSchema = {
+  id: 'appointment_conditional_terms',
+  title: 'Appointment Probation & Notice Controls',
+  fields: [
+    { key: 'appt_employee_code', label: 'Employee ID / Code (if assigned)', type: 'text' },
+    { key: 'appt_probation_applicable', label: 'Probation Period Applicable', type: 'checkbox', defaultValue: true },
+    { key: 'appt_probation_months', label: 'Probation Duration (Months)', type: 'number', defaultValue: 6, visibleWhen: { fieldKey: 'appt_probation_applicable', operator: 'truthy' } },
+    { key: 'appt_notice_period_days', label: 'Notice Period (Days)', type: 'number', defaultValue: 30 },
+  ],
+};
+
+const SAAS_CONDITIONAL_SECTION: DynamicSectionSchema = {
+  id: 'saas_conditional_terms',
+  title: 'SaaS Commercial, SLA & Data Export Controls',
+  fields: [
+    { key: 'saas_billing_cycle', label: 'Billing Cycle', type: 'dropdown', defaultValue: 'Annual', options: ['Monthly', 'Quarterly', 'Annual', 'Custom'] },
+    { key: 'saas_usage_limits', label: 'Usage Limits (Seats / API Calls / Storage)', type: 'text' },
+    { key: 'saas_sla_uptime_percent', label: 'Target Uptime SLA (%)', type: 'percentage', defaultValue: 99.9 },
+    { key: 'saas_support_tier', label: 'Support Tier', type: 'dropdown', defaultValue: 'Business Hours Support', options: ['Standard Email Support', 'Business Hours Support', '24x7 Priority Support'] },
+    { key: 'saas_auto_renewal', label: 'Automatic Renewal Applicable', type: 'checkbox', defaultValue: false },
+    { key: 'saas_data_export_days', label: 'Post-Termination Data Export Window (Days)', type: 'number', defaultValue: 30 },
+  ],
+};
+
+const DPA_CONDITIONAL_SECTION: DynamicSectionSchema = {
+  id: 'dpa_conditional_terms',
+  title: 'DPA Breach, Subprocessor & Cross-Border Controls',
+  fields: [
+    { key: 'dpa_breach_notification_hours', label: 'Breach Notification SLA (Hours)', type: 'number', defaultValue: 48 },
+    { key: 'dpa_subprocessors_allowed', label: 'Authorise Subprocessors (with Flow-Down)', type: 'checkbox', defaultValue: true },
+    { key: 'dpa_cross_border_applicable', label: 'Cross-Border Data Transfers Applicable', type: 'checkbox', defaultValue: false },
+    { key: 'dpa_retention_deletion_days', label: 'Post-Termination Deletion Deadline (Days)', type: 'number', defaultValue: 30 },
+  ],
+};
+
+const PARTNERSHIP_CONDITIONAL_SECTION: DynamicSectionSchema = {
+  id: 'partnership_conditional_terms',
+  title: 'Partnership Exit & Non-Compete Controls',
+  fields: [
+    { key: 'part_withdrawal_notice_days', label: 'Partner Withdrawal Notice (Days)', type: 'number', defaultValue: 60 },
+    { key: 'part_non_compete_applicable', label: 'Include Active-Partnership Non-Compete Clause', type: 'checkbox', defaultValue: true },
+  ],
+};
+
+const SHAREHOLDERS_CONDITIONAL_SECTION: DynamicSectionSchema = {
+  id: 'shareholders_conditional_terms',
+  title: 'Shareholder Pre-Emption & Deadlock Controls',
+  fields: [
+    { key: 'sha_pre_emption_applicable', label: 'Pro-Rata Pre-Emption Rights Applicable', type: 'checkbox', defaultValue: true },
+    { key: 'sha_deadlock_mechanism', label: 'Deadlock Resolution Mechanism', type: 'dropdown', defaultValue: 'Executive Escalation followed by Mediation/Arbitration', options: ['Executive Escalation followed by Mediation/Arbitration', 'Casting Vote / Independent Chairperson', 'Buy-Sell / Russian Roulette Notice', 'Expert Valuation Exit'] },
+  ],
+};
+
 const HANDBOOK_SEEDS: RawHandbookSeed[] = [
   // 01. Basic & Everyday Agreements (8)
   {
@@ -920,6 +1004,7 @@ const HANDBOOK_SEEDS: RawHandbookSeed[] = [
     draftingNote: 'A confidentiality clause should not unlawfully restrict protected disclosures or statutory rights.',
     supportingDocuments: ['Project brief or disclosure schedule if needed'],
     informationToCollect: ['Disclosing and receiving parties', 'Purpose and permitted use', 'Definition and examples of confidential information', 'Exclusions: public, already known, independently developed, lawfully received', 'Permitted recipients and safeguards', 'Compelled disclosure procedure', 'Term and survival period', 'Return/destruction of information', 'No licence/no obligation to proceed', 'Remedies, jurisdiction and signatures'],
+    extraSections: [NDA_CONDITIONAL_SECTION],
   },
   {
     slug: 'memorandum-of-understanding-mou',
@@ -944,6 +1029,7 @@ const HANDBOOK_SEEDS: RawHandbookSeed[] = [
     draftingNote: 'Review under the Indian Partnership Act and applicable state requirements. Consider whether an LLP/company is more suitable.',
     supportingDocuments: ['Identity/address proof', 'Capital contribution schedule', 'Firm registration/tax documents as applicable'],
     informationToCollect: ['Firm name, business, principal place and commencement', 'Partner identities, capital and contributions', 'Profit/loss sharing ratio', 'Roles, authority and decision thresholds', 'Banking, accounting, audit and drawings', 'Admission, retirement, death and expulsion', 'Non-compete/confidentiality subject to law', 'Dispute resolution, dissolution and asset distribution', 'Execution and registration particulars'],
+    extraSections: [PARTNERSHIP_CONDITIONAL_SECTION],
   },
   {
     slug: 'founders-agreement',
@@ -968,6 +1054,7 @@ const HANDBOOK_SEEDS: RawHandbookSeed[] = [
     draftingNote: 'Ensure consistency with the Companies Act, articles and required filings. Contractual terms cannot override mandatory law.',
     supportingDocuments: ['Current cap table', 'Articles of Association', 'Board/shareholder approvals'],
     informationToCollect: ['Company details and share capital', 'Shareholders, holdings and classes', 'Board composition and reserved matters', 'Information and inspection rights', 'Transfer restrictions, ROFR, tag/drag rights', 'Pre-emption and dilution', 'Dividends and exit', 'Deadlock, default and dispute resolution', 'Confidentiality and execution'],
+    extraSections: [SHAREHOLDERS_CONDITIONAL_SECTION],
   },
   {
     slug: 'joint-venture-agreement',
@@ -1044,6 +1131,7 @@ const HANDBOOK_SEEDS: RawHandbookSeed[] = [
     draftingNote: 'Align with applicable central and state labour laws, wage rules, social security and standing orders.',
     supportingDocuments: ['Offer approval', 'Role description', 'Policy acknowledgements', 'Identity/payroll/tax onboarding documents as lawfully required'],
     informationToCollect: ['Employer legal entity and employee identity/address', 'Designation, reporting line, work location and start date', 'Duties, working hours and probation', 'Salary, benefits, deductions and payment cycle', 'Leave, holidays and attendance', 'Confidentiality, IP and data/security duties', 'Policies, conduct and disciplinary process', 'Notice, termination and final settlement', 'Dispute, governing law and signatures'],
+    extraSections: [EMPLOYMENT_CONDITIONAL_SECTION],
   },
   {
     slug: 'offer-letter',
@@ -1056,6 +1144,7 @@ const HANDBOOK_SEEDS: RawHandbookSeed[] = [
     draftingNote: 'Avoid including terms that conflict with the final employment agreement.',
     supportingDocuments: ['Approved compensation and role requisition'],
     informationToCollect: ['Employer and candidate details', 'Role, location, reporting manager and proposed start date', 'Compensation structure and benefits summary', 'Conditions precedent/background checks', 'Offer validity and acceptance deadline', 'Documents required before joining', 'Authorised signature and candidate acceptance'],
+    extraSections: [OFFER_LETTER_CONDITIONAL_SECTION],
   },
   {
     slug: 'appointment-letter',
@@ -1068,6 +1157,7 @@ const HANDBOOK_SEEDS: RawHandbookSeed[] = [
     draftingNote: 'Include mandatory particulars required by applicable employment laws.',
     supportingDocuments: ['Offer letter', 'Job description', 'Policy handbook'],
     informationToCollect: ['Employee/employer identity', 'Appointment date, role and location', 'Probation/confirmation', 'Compensation and benefits', 'Working hours, leave and policies', 'Confidentiality/IP and conduct', 'Notice/termination', 'Acknowledgement and signatures'],
+    extraSections: [APPOINTMENT_LETTER_CONDITIONAL_SECTION],
   },
   {
     slug: 'internship-agreement',
@@ -1320,6 +1410,7 @@ const HANDBOOK_SEEDS: RawHandbookSeed[] = [
     draftingNote: 'Ensure consumer, privacy, tax and data protection obligations are accurately addressed.',
     supportingDocuments: ['Order form', 'DPA', 'SLA', 'Security documentation'],
     informationToCollect: ['Provider/customer details', 'Service description, subscription term and users', 'Plans, fees, taxes, renewal and payment', 'Permitted use and account security', 'Availability/support and SLA reference', 'Customer data, processing and export', 'Privacy, security and subprocessors', 'IP, restrictions and feedback', 'Suspension, termination and data deletion', 'Liability, indemnity and dispute terms'],
+    extraSections: [SAAS_CONDITIONAL_SECTION],
   },
   {
     slug: 'software-licence-agreement',
@@ -1344,6 +1435,7 @@ const HANDBOOK_SEEDS: RawHandbookSeed[] = [
     draftingNote: 'Map obligations to the laws actually applicable, including the DPDP Act, 2023 and rules/commencement status at the relevant time.',
     supportingDocuments: ['Data inventory', 'Security measures schedule', 'Subprocessor list', 'Incident process'],
     informationToCollect: ['Controller/processor roles and parties', 'Processing subject matter, duration and purpose', 'Data categories and data subject groups', 'Documented instructions and confidentiality', 'Security controls and incident notification', 'Subprocessor approval and flow-down', 'Assistance with rights requests and impact assessments', 'Cross-border transfers and retention/deletion', 'Audit, liability and termination'],
+    extraSections: [DPA_CONDITIONAL_SECTION],
   },
   {
     slug: 'api-licence-access-agreement',
