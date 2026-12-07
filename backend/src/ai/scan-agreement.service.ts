@@ -1,4 +1,5 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
+import OpenAI from 'openai';
 import { DatabaseService } from '../database/database.service';
 
 export interface ScanDocumentDto {
@@ -50,14 +51,12 @@ export class ScanAgreementService {
       }
     }
 
-    const geminiApiKey = process.env.GEMINI_API_KEY || process.env.AI_PROVIDER_API_KEY;
+    const openAiApiKey = (process.env.OPENAI_API_KEY || '').trim();
 
-    // 1. If Gemini API is available, perform real-time AI multimodal OCR extraction
-    if (geminiApiKey && (dto.fileBase64 || text)) {
+    // 1. If OpenAI API is available, perform real-time AI multimodal OCR & semantic extraction
+    if (openAiApiKey && (dto.fileBase64 || text)) {
       try {
-        const parts: any[] = [
-          {
-            text: `You are an expert enterprise legal document OCR and semantic extraction engine for GSIGN.
+        const promptText = `You are an expert enterprise legal document OCR and semantic extraction engine for GSIGN.
 Analyze the provided document file or text thoroughly.
 Extract the true, actual legal data directly from the document.
 NEVER invent placeholder or fictional names like 'Anand Kumar' or 'Rohit Sharma' unless they are literally written in the document.
@@ -84,42 +83,34 @@ Output strictly valid JSON with this schema:
   "feeAmount": number,
   "period": string,
   "governingLaw": string
-}`
-          }
-        ];
+}`;
 
+        const contentParts: any[] = [{ type: 'input_text', text: promptText }];
         if (dto.fileBase64) {
           const mime = dto.mimeType || (dto.fileName.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png');
-          parts.push({
-            inlineData: {
-              mimeType: mime,
-              data: dto.fileBase64,
-            }
-          });
+          const dataUrl = `data:${mime};base64,${dto.fileBase64}`;
+          if (mime === 'application/pdf') {
+            contentParts.push({ type: 'input_file', filename: dto.fileName, file_data: dataUrl });
+          } else {
+            contentParts.push({ type: 'input_image', image_url: dataUrl });
+          }
         } else if (text) {
-          parts.push({
-            text: `Document Content:\n${text}`
-          });
+          contentParts.push({ type: 'input_text', text: `Document Content:\n${text}` });
         }
 
-        const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-        const resp = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts }],
-              generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
-            })
-          }
-        );
+        const model = (process.env.OPENAI_MODEL || 'gpt-4.1-mini').trim();
+        const client = new OpenAI({ apiKey: openAiApiKey, timeout: 30000, maxRetries: 1 });
+        const resp: any = await client.responses.create({
+          model,
+          input: [{ role: 'user', content: contentParts }],
+          store: false,
+          temperature: 0.1,
+        });
 
-        if (resp.ok) {
-          const json = await resp.json();
-          const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (raw) {
-            const parsed = JSON.parse(raw);
+        const raw = String(resp?.output_text || '').trim();
+        if (raw) {
+          const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+          const parsed = JSON.parse(cleaned);
             const actualText = parsed.extractedText || text;
             const actualType = parsed.documentType || dto.documentType || this.detectDocumentType(dto.fileName, actualText);
 
@@ -185,7 +176,6 @@ Output strictly valid JSON with this schema:
             );
             return dbRes.rows[0];
           }
-        }
       } catch (err) {
         // Fall back to rule-based parser
       }

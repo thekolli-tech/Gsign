@@ -144,8 +144,8 @@ export class AiService {
       );
     }
 
-    // 1. Get or create conversation, save user message, and fetch tenant KB + history inside RLS context
-    const { convId, knowledgeDocs, historyRows } = await this.runWithTenant(tenantId, async (client) => {
+    // 1. Get or create conversation and fetch tenant KB + history inside RLS context
+    const { convId, storedUserText, knowledgeDocs, historyRows } = await this.runWithTenant(tenantId, async (client) => {
       let activeConvId = payload.conversationId;
       if (!activeConvId) {
         const convRes = await client.query(
@@ -178,12 +178,6 @@ export class AiService {
           ? `${effectiveMessage}\n\n[Attachments: ${attachments.map((a) => a.fileName).join(', ')}]`
           : effectiveMessage;
 
-      await client.query(
-        `INSERT INTO ai_messages (conversation_id, tenant_id, role, content, action_type)
-         VALUES ($1::uuid, $2::uuid, 'user', $3, 'user_prompt')`,
-        [activeConvId, tenantId, storedUserText],
-      );
-
       const knowledgeRes = await client.query(
         `SELECT category, title, content, metadata FROM tenant_knowledge_base
          WHERE tenant_id = $1::uuid AND is_active = true
@@ -206,6 +200,7 @@ export class AiService {
 
       return {
         convId: activeConvId as string,
+        storedUserText,
         knowledgeDocs: knowledgeRes.rows,
         historyRows: history,
       };
@@ -275,7 +270,7 @@ export class AiService {
       suggestedPrompts: this.buildFollowUpPrompts(language, providerRes.action?.type),
     };
 
-    // 3. Persist assistant response inside RLS tenant context
+    // 3. Persist both user & assistant messages only after OpenAI succeeds (prevents duplicate user turns on failed retries)
     const storedPayload = {
       ...(aiResponse.action?.payload || {}),
       _provider: aiResponse.provider,
@@ -286,8 +281,13 @@ export class AiService {
       ...(aiResponse.citations?.length ? { _citations: aiResponse.citations } : {}),
     };
 
-    await this.runWithTenant(tenantId, (client) =>
-      client.query(
+    await this.runWithTenant(tenantId, async (client) => {
+      await client.query(
+        `INSERT INTO ai_messages (conversation_id, tenant_id, role, content, action_type)
+         VALUES ($1::uuid, $2::uuid, 'user', $3, 'user_prompt')`,
+        [convId, tenantId, storedUserText],
+      );
+      await client.query(
         `INSERT INTO ai_messages (conversation_id, tenant_id, role, content, action_type, action_payload)
          VALUES ($1::uuid, $2::uuid, 'assistant', $3, $4, $5::jsonb)`,
         [
@@ -297,8 +297,8 @@ export class AiService {
           aiResponse.action?.type || 'general',
           JSON.stringify(storedPayload),
         ],
-      ),
-    );
+      );
+    });
 
     return aiResponse;
   }
@@ -378,7 +378,7 @@ export class AiService {
             .join('\n')}`
         : '';
 
-    return `You are Gaami, a highly capable, general-purpose AI assistant powered by OpenAI, integrated inside the GSIGN enterprise platform by Genemax IT Solution Private Limited.
+    return `You are INK, a highly capable, general-purpose AI assistant powered by OpenAI, integrated inside the GSIGN enterprise platform by Genemax IT Solution Private Limited.
 
 CAPABILITIES & BEHAVIOR:
 1. GENERAL INTELLIGENCE: You can help with any topic—general knowledge, quantum computing, complex reasoning, business strategy, marketing, programming & debugging, mathematics & financial calculations, creative and professional writing, planning, technical documentation, data interpretation, and analyzing uploaded documents or images (PDF, DOCX, TXT, CSV, PNG/JPEG/WEBP).

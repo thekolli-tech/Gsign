@@ -54,6 +54,17 @@ export const CANONICAL_PLAN_FEATURES: Record<string, PlanFeatureMap> = {
     dedicated_integrations: false,
     priority_support: false,
   },
+  complete_ai: {
+    standard_templates: true,
+    email_otp: true,
+    audit_trail: true,
+    custom_branding: true,
+    advanced_workflows: true,
+    reports: true,
+    custom_domain: false,
+    dedicated_integrations: false,
+    priority_support: false,
+  },
   enterprise: {
     standard_templates: true,
     email_otp: true,
@@ -85,6 +96,55 @@ export function resolvePlanFeatures(planSlug?: string | null): PlanFeatureMap {
   return { ...(CANONICAL_PLAN_FEATURES[slug] || CANONICAL_PLAN_FEATURES.starter) };
 }
 
+export const PLAN_AI_AGREEMENT_LIMITS: Record<string, number> = {
+  starter: 5,
+  business: 20,
+  professional: 50,
+  complete_ai: -1,
+  enterprise: -1,
+};
+
+export function resolvePlanAiAgreementLimit(planSlug?: string | null): number {
+  const slug = String(planSlug || '').trim().toLowerCase();
+  if (slug in PLAN_AI_AGREEMENT_LIMITS) {
+    return PLAN_AI_AGREEMENT_LIMITS[slug];
+  }
+  return PLAN_AI_AGREEMENT_LIMITS.starter;
+}
+
+/**
+ * Computes the active monthly quota window [windowStart, windowEnd) anchored to
+ * the subscription's actual billing cycle start/end (falling back to UTC month).
+ */
+export function computeBillingMonthWindow(
+  currentPeriodStart?: Date | string | null,
+  currentPeriodEnd?: Date | string | null,
+  now: Date = new Date(),
+): { windowStart: Date; windowEnd: Date } {
+  if (currentPeriodStart) {
+    const base = new Date(currentPeriodStart);
+    if (!Number.isNaN(base.getTime()) && base <= now) {
+      let windowStart = new Date(base.getTime());
+      for (let i = 0; i < 24; i++) {
+        const next = new Date(windowStart.getTime());
+        next.setUTCMonth(next.getUTCMonth() + 1);
+        if (next > now) {
+          const endCap = currentPeriodEnd ? new Date(currentPeriodEnd) : null;
+          const windowEnd =
+            endCap && !Number.isNaN(endCap.getTime()) && endCap > windowStart && endCap < next
+              ? endCap
+              : next;
+          return { windowStart, windowEnd };
+        }
+        windowStart = next;
+      }
+    }
+  }
+  const windowStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0));
+  const windowEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 0, 0, 0, 0));
+  return { windowStart, windowEnd };
+}
+
 export interface TenantEntitlements {
   is_platform_owner: boolean;
   exempt_from_quotas: boolean;
@@ -105,6 +165,7 @@ export interface TenantEntitlements {
   remaining_users: number | null;
   users_over_limit: boolean;
   max_agreements_per_month: number;
+  max_ai_agreements_per_month?: number;
   agreements_created: number;
   agreements_completed: number;
   remaining_agreements: number | null;
@@ -335,6 +396,7 @@ export class EntitlementService {
           maxUsers === -1 ? null : Math.max(0, maxUsers - (activeUsers + pendingInvitations)),
         users_over_limit: maxUsers !== -1 && activeUsers > maxUsers,
         max_agreements_per_month: maxAgreements,
+        max_ai_agreements_per_month: isOwner ? -1 : resolvePlanAiAgreementLimit(sub.plan_slug),
         agreements_created: agreementsCreated,
         agreements_completed: agreementsCompleted,
         remaining_agreements:

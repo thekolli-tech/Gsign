@@ -23,6 +23,7 @@ import { Permissions, CurrentTenant, CurrentUser, Public, SkipSubscription } fro
 import { AgreementsService } from './agreements.service';
 import { ModificationRequestsService } from './modification-requests.service';
 import { DraftReviewService } from './draft-review.service';
+import { DynamicBuilderService } from './dynamic-builder.service';
 import {
   CreateAgreementDto,
   TransitionAgreementDto,
@@ -38,6 +39,7 @@ export class AgreementsController {
     private readonly agreementsService: AgreementsService,
     private readonly modificationRequestsService: ModificationRequestsService,
     private readonly draftReviewService: DraftReviewService,
+    private readonly dynamicBuilderService: DynamicBuilderService,
   ) {}
 
   private resolveOrigin(req: Request): string {
@@ -45,6 +47,80 @@ export class AgreementsController {
     const hostHeader = req.headers.host as string | undefined;
     const proto = (req.headers['x-forwarded-proto'] as string) || 'https';
     return originHeader || (hostHeader ? `${proto}://${hostHeader}` : 'https://www.gsign.in');
+  }
+
+  // --- DYNAMIC AGREEMENT BUILDER (15 HANDBOOK CATEGORIES + CUSTOM) ---
+
+  @Get('builder/catalog')
+  @Permissions('agreement:read')
+  @ApiOperation({ summary: 'Get all 15 handbook categories, Custom option, and agreement types' })
+  getBuilderCatalog() {
+    return this.dynamicBuilderService.getCatalog();
+  }
+
+  @Get('builder/types/:slug/schema')
+  @Permissions('agreement:read')
+  @ApiOperation({ summary: 'Get dynamic field schema, conditional rules, and legal safeguards for an agreement type' })
+  getBuilderTypeSchema(@Param('slug') slug: string) {
+    return this.dynamicBuilderService.getTypeSchema(slug);
+  }
+
+  @Post('builder/generate')
+  @Permissions('agreement:create')
+  @ApiOperation({ summary: 'Validate submitted dynamic form data and generate editable agreement draft' })
+  generateBuilderDraft(@Body() body: any) {
+    return this.dynamicBuilderService.generateDraft(body);
+  }
+
+  @Post('builder/attachments')
+  @Permissions('agreement:create')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } }))
+  @ApiOperation({ summary: 'Validate and register a supporting document attachment for builder draft' })
+  uploadBuilderAttachment(
+    @UploadedFile() file: any,
+    @Body('checklistLabel') checklistLabel?: string,
+  ) {
+    return this.dynamicBuilderService.processAttachment(file, checklistLabel);
+  }
+
+  @Get('builder/drafts')
+  @Permissions('agreement:read')
+  @ApiOperation({ summary: 'List saved Dynamic Agreement Builder drafts for current tenant' })
+  listBuilderDrafts(@CurrentTenant() tenantId: string) {
+    return this.dynamicBuilderService.listDrafts(tenantId);
+  }
+
+  @Get('builder/drafts/:draftId')
+  @Permissions('agreement:read')
+  @ApiOperation({ summary: 'Restore a saved Dynamic Agreement Builder draft' })
+  getBuilderDraft(
+    @CurrentTenant() tenantId: string,
+    @Param('draftId') draftId: string,
+  ) {
+    return this.dynamicBuilderService.getDraft(tenantId, draftId);
+  }
+
+  @Post('builder/drafts')
+  @Permissions('agreement:create')
+  @ApiOperation({ summary: 'Save or update a Dynamic Agreement Builder draft' })
+  saveBuilderDraft(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Body() body: any,
+  ) {
+    return this.dynamicBuilderService.saveDraft(tenantId, user?.id, body);
+  }
+
+  @Post('builder/finalize')
+  @Permissions('agreement:create')
+  @ApiOperation({ summary: 'Finalize a Dynamic Agreement Builder draft into a GSIGN agreement' })
+  finalizeBuilderAgreement(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Body() body: any,
+    @Req() req: Request,
+  ) {
+    return this.dynamicBuilderService.finalizeToAgreement(tenantId, user, body, req.ip);
   }
 
   // --- DRAFT PDF & SCANNED AGREEMENT REVIEW ---

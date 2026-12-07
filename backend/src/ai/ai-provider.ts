@@ -323,21 +323,38 @@ export class AiProviderOrchestrator {
     } catch (err: any) {
       if (err instanceof AiProviderUnavailableError) throw err;
       const status = err?.status;
+      const code = String(err?.code || err?.error?.code || '').toLowerCase();
+      const rawMsg = String(err?.message || 'error');
       this.logger.warn(
-        `OpenAI Responses API error (${model}, ${status ? `HTTP ${status}` : 'network/timeout'}): ${err?.message || 'error'}`,
+        `OpenAI Responses API error (${model}, ${status ? `HTTP ${status}` : 'network/timeout'}): ${rawMsg}`,
       );
-      if (status === 401 || status === 403) {
+      if (status === 401) {
         throw new AiProviderUnavailableError(
-          `OpenAI authentication failed (HTTP ${status}): verify OPENAI_API_KEY and access to model "${model}".`,
+          `OpenAI authentication failed (HTTP 401): the configured OPENAI_API_KEY was rejected as invalid.`,
+        );
+      }
+      if (status === 403) {
+        throw new AiProviderUnavailableError(
+          `OpenAI access denied (HTTP 403): verify account permissions and access to model "${model}".`,
+        );
+      }
+      if (status === 404 || code === 'model_not_found') {
+        throw new AiProviderUnavailableError(
+          `OpenAI model "${model}" is unavailable or does not support the Responses API (HTTP ${status || 404}).`,
+        );
+      }
+      if (status === 402 || code === 'insufficient_quota' || /quota|billing/i.test(rawMsg)) {
+        throw new AiProviderUnavailableError(
+          `OpenAI billing or quota limit exceeded (HTTP ${status || 429}) for model "${model}". Check OpenAI account billing.`,
         );
       }
       if (status === 429) {
         throw new AiProviderUnavailableError(
-          `OpenAI rate limit or quota exceeded (HTTP 429) for model "${model}". Please try again shortly.`,
+          `OpenAI rate limit reached (HTTP 429) for model "${model}". Please try again shortly.`,
         );
       }
       throw new AiProviderUnavailableError(
-        `OpenAI service is temporarily unavailable (${err?.message || 'network/timeout'}). Please retry.`,
+        `OpenAI service is temporarily unavailable (${rawMsg || 'network/timeout'}). Please retry.`,
       );
     }
   }

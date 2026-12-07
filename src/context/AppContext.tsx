@@ -17,6 +17,7 @@ import { extractSigningTokenFromLocation, resolvePopStateNavigation } from '../u
 export type ActiveView = 
   | 'dashboard' 
   | 'agreements' 
+  | 'agreement_builder'
   | 'agreement_detail' 
   | 'draft_reviews'
   | 'modification_requests'

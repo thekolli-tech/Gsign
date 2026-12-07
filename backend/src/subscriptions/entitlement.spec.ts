@@ -86,9 +86,9 @@ describe('ALL_FEATURES_FALSE', () => {
 });
 
 describe('CANONICAL_PLAN_FEATURES', () => {
-  const plans = ['starter', 'business', 'professional', 'enterprise'];
-  it('has exactly 4 plan entries', () => {
-    expect(Object.keys(CANONICAL_PLAN_FEATURES)).toHaveLength(4);
+  const plans = ['starter', 'business', 'professional', 'complete_ai', 'enterprise'];
+  it('has exactly 5 plan entries', () => {
+    expect(Object.keys(CANONICAL_PLAN_FEATURES)).toHaveLength(5);
   });
   for (const plan of plans) {
     it(`${plan} plan has all 9 feature keys`, () => {

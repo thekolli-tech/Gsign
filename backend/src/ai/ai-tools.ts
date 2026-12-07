@@ -1,6 +1,10 @@
 import * as crypto from 'crypto';
 import { AgreementsService } from '../agreements/agreements.service';
-import { resolvePlanFeatures } from '../subscriptions/entitlement.service';
+import {
+  resolvePlanFeatures,
+  resolvePlanAiAgreementLimit,
+  computeBillingMonthWindow,
+} from '../subscriptions/entitlement.service';
 import { executeWebSearch } from './ai-web-search';
 import { runIsolatedPythonSandbox } from './ai-sandbox';
 import { AiMemoryService } from './ai-memory.service';
@@ -492,17 +496,99 @@ export async function executeGsignTool(
       }
 
       if (ctx.agreementsService && typeof ctx.agreementsService.createAgreement === 'function') {
-        const created = await ctx.agreementsService.createAgreement(ctx.tenantId, ctx.user, {
-          recipient_name: recipientName,
-          recipient_email: recipientEmail,
-          template_type: templateType,
-          department,
-          initial_status: 'Draft',
-          content,
-          fee_amount: args.feeAmount !== undefined ? Number(args.feeAmount) : undefined,
-          period: typeof args.period === 'string' ? args.period : undefined,
-          sign_method: 'otp_verified',
-        } as any);
+        if (!ctx.user?.isPlatformOwner && !ctx.user?.isSuperAdmin) {
+          const aiQuota = await ctx.runWithTenant(ctx.tenantId, async (client) => {
+            const subRes = await client.query(
+              `SELECT p.slug AS plan_slug, p.name AS plan_name, ts.status,
+                      ts.current_period_start, ts.current_period_end
+               FROM tenant_subscriptions ts
+               JOIN subscription_plans p ON ts.plan_id = p.id
+               WHERE ts.tenant_id = $1::uuid
+               ORDER BY ts.updated_at DESC NULLS LAST, ts.created_at DESC
+               LIMIT 1`,
+              [ctx.tenantId],
+            );
+            const planSlug = subRes.rows[0]?.plan_slug || 'starter';
+            const planName = subRes.rows[0]?.plan_name || 'Starter Plan';
+            const subStatus = String(subRes.rows[0]?.status || 'NONE').toUpperCase();
+            const periodEnd = subRes.rows[0]?.current_period_end ? new Date(subRes.rows[0].current_period_end) : null;
+            if (subRes.rows[0] && (subStatus !== 'ACTIVE' || (periodEnd && periodEnd <= new Date()))) {
+              return { planSlug, planName, usedAi: 0, expiredOrInactive: true };
+            }
+
+            const { windowStart, windowEnd } = computeBillingMonthWindow(
+              subRes.rows[0]?.current_period_start,
+              subRes.rows[0]?.current_period_end,
+            );
+            let usedAi = 0;
+            try {
+              const cntRes = await client.query(
+                `SELECT COUNT(*)::int AS cnt
+                 FROM agreements
+                 WHERE tenant_id = $1::uuid
+                   AND created_via_ai = true
+                   AND created_at >= $2
+                   AND created_at < $3`,
+                [ctx.tenantId, windowStart.toISOString(), windowEnd.toISOString()],
+              );
+              usedAi = Number(cntRes.rows[0]?.cnt || 0);
+            } catch {
+              const fallbackRes = await client.query(
+                `SELECT COUNT(*)::int AS cnt
+                 FROM ai_messages
+                 WHERE tenant_id = $1::uuid
+                   AND role = 'assistant'
+                   AND action_type = 'create_draft'
+                   AND created_at >= $2
+                   AND created_at < $3`,
+                [ctx.tenantId, windowStart.toISOString(), windowEnd.toISOString()],
+              );
+              usedAi = Number(fallbackRes.rows[0]?.cnt || 0);
+            }
+            return { planSlug, planName, usedAi, expiredOrInactive: false };
+          });
+
+          if (aiQuota.expiredOrInactive) {
+            return {
+              ok: false,
+              error: 'Your company subscription is inactive or expired. Please renew your subscription to create agreements with INK AI.',
+            };
+          }
+
+          const aiLimit = resolvePlanAiAgreementLimit(aiQuota.planSlug);
+          if (aiLimit !== -1 && aiQuota.usedAi >= aiLimit) {
+            return {
+              ok: false,
+              error: `Monthly INK AI Assistant agreement limit (${aiLimit}) reached for the ${aiQuota.planName} plan. Please upgrade your subscription to create more agreements using INK AI.`,
+            };
+          }
+        }
+
+        let created: any;
+        try {
+          created = await (ctx.agreementsService.createAgreement as any)(
+            ctx.tenantId,
+            ctx.user,
+            {
+              recipient_name: recipientName,
+              recipient_email: recipientEmail,
+              template_type: templateType,
+              department,
+              initial_status: 'Draft',
+              content,
+              fee_amount: args.feeAmount !== undefined ? Number(args.feeAmount) : undefined,
+              period: typeof args.period === 'string' ? args.period : undefined,
+              sign_method: 'otp_verified',
+            },
+            undefined,
+            { createdViaAi: true },
+          );
+        } catch (err: any) {
+          return {
+            ok: false,
+            error: err?.message || 'Unable to create agreement draft.',
+          };
+        }
 
         return {
           ok: true,
@@ -596,6 +682,7 @@ export async function executeGsignTool(
           status: sub.status,
           currentPeriodEnd: sub.current_period_end,
           maxAgreementsPerMonth: sub.max_agreements_per_month,
+          maxAiAgreementsPerMonth: resolvePlanAiAgreementLimit(sub.plan_slug),
           usedAgreementsThisMonth: subData.usedThisMonth,
           maxUsers: sub.max_users,
           features,

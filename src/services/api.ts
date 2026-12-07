@@ -1695,6 +1695,104 @@ export const api = {
     return data;
   },
 
+  // --- DYNAMIC AGREEMENT BUILDER (15 HANDBOOK CATEGORIES + CUSTOM) ---
+  async getAgreementBuilderCatalog() {
+    const res = await fetch(`${API_BASE}/agreements/builder/catalog`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load agreement builder catalog.');
+    return data;
+  },
+
+  async getAgreementBuilderSchema(typeSlug: string) {
+    const res = await fetch(`${API_BASE}/agreements/builder/types/${encodeURIComponent(typeSlug)}/schema`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load agreement type schema.');
+    return data;
+  },
+
+  async generateAgreementBuilderDraft(payload: {
+    typeSlug: string;
+    formData: Record<string, any>;
+    supportingAttachments?: any[];
+  }) {
+    const res = await fetch(`${API_BASE}/agreements/builder/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to generate agreement draft.');
+    return data;
+  },
+
+  async uploadAgreementBuilderAttachment(file: File, checklistLabel?: string) {
+    const form = new FormData();
+    form.append('file', file);
+    if (checklistLabel) form.append('checklistLabel', checklistLabel);
+    const res = await fetch(`${API_BASE}/agreements/builder/attachments`, {
+      method: 'POST',
+      credentials: 'include',
+      body: form,
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to upload supporting document.');
+    return data;
+  },
+
+  async listAgreementBuilderDrafts() {
+    const res = await fetch(`${API_BASE}/agreements/builder/drafts`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load saved builder drafts.');
+    return data;
+  },
+
+  async getAgreementBuilderDraft(draftId: string) {
+    const res = await fetch(`${API_BASE}/agreements/builder/drafts/${encodeURIComponent(draftId)}`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load builder draft.');
+    return data;
+  },
+
+  async saveAgreementBuilderDraft(payload: any) {
+    const res = await fetch(`${API_BASE}/agreements/builder/drafts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to save builder draft.');
+    return data;
+  },
+
+  async finalizeAgreementBuilderDraft(payload: {
+    draftId?: string;
+    typeSlug: string;
+    formData: Record<string, any>;
+    supportingAttachments?: any[];
+    editedContent?: string;
+    initialStatus?: 'Draft' | 'Awaiting signature' | 'Awaiting OTP';
+  }) {
+    const res = await fetch(`${API_BASE}/agreements/builder/finalize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to create agreement from builder.');
+    return data;
+  },
+
   async getAiKnowledge(category?: string) {
     const qs = category ? `?category=${encodeURIComponent(category)}` : '';
     const res = await fetch(`${API_BASE}/ai/knowledge${qs}`, {

@@ -15,6 +15,7 @@ import { LandingPageView } from './components/views/LandingPageView';
 
 // Lazy-loaded views for ultra-fast bundle size and instant navigation
 const AgreementsView = React.lazy(() => import('./components/views/AgreementsView').then(m => ({ default: m.AgreementsView })));
+const DynamicAgreementBuilderView = React.lazy(() => import('./components/views/DynamicAgreementBuilderView').then(m => ({ default: m.DynamicAgreementBuilderView })));
 const AgreementDetailView = React.lazy(() => import('./components/views/AgreementDetailView').then(m => ({ default: m.AgreementDetailView })));
 const DraftReviewsView = React.lazy(() => import('./components/views/DraftReviewsView').then(m => ({ default: m.DraftReviewsView })));
 const ModificationRequestsView = React.lazy(() => import('./components/views/ModificationRequestsView').then(m => ({ default: m.ModificationRequestsView })));
@@ -91,6 +92,8 @@ const AppContent: React.FC = () => {
         return isRootAdmin ? <SuperAdminTenantsView /> : <DashboardView />;
       case 'agreements':
         return <AgreementsView />;
+      case 'agreement_builder':
+        return <DynamicAgreementBuilderView />;
       case 'agreement_detail':
         return <AgreementDetailView />;
       case 'templates':

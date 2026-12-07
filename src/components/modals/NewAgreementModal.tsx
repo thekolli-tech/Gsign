@@ -709,7 +709,7 @@ export const NewAgreementModal: React.FC = () => {
               </div>
 
               {/* Multi-Recipient Workflow & Additional Recipients */}
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 space-y-3">
+              <div className="p-3.5 rounded-xl glass-surface-subtle space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="font-semibold text-slate-800 dark:text-slate-200">
@@ -745,7 +745,7 @@ export const NewAgreementModal: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] px-2.5 py-2 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+                <div className="flex items-center justify-between text-[11px] px-2.5 py-2 rounded-lg glass-surface-subtle">
                   <span className="font-medium text-slate-700 dark:text-slate-300">
                     #1 Primary Recipient ({recipientName || 'Recipient 1'})
                   </span>
@@ -762,7 +762,7 @@ export const NewAgreementModal: React.FC = () => {
                 {extraRecipients.map((rec, idx) => (
                   <div
                     key={rec.id}
-                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800"
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 rounded-lg glass-surface-subtle"
                   >
                     <input
                       type="number"
@@ -1135,7 +1135,7 @@ export const NewAgreementModal: React.FC = () => {
                 <span className="font-mono">{previewModel.requiredFieldsCount} required fields</span>
               </div>
 
-              <div className="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 space-y-3">
+              <div className="p-4 rounded-xl glass-surface-subtle space-y-3">
                 <div className="grid grid-cols-2 gap-2 text-[11px] border-b border-slate-200 dark:border-slate-800 pb-2">
                   <div>
                     <span className="text-slate-400 block">Recipient</span>
@@ -1163,7 +1163,7 @@ export const NewAgreementModal: React.FC = () => {
                     {previewModel.normalizedFields.map((f) => (
                       <span
                         key={f.id}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] text-slate-700 dark:text-slate-300"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded glass-surface-subtle text-[10px] text-slate-700 dark:text-slate-300"
                       >
                         <CheckCircle2 size={10} className="text-brand-600" />
                         {f.label} ({f.assignedRole} · {f.x}%, {f.y}%)

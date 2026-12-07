@@ -336,7 +336,7 @@ const InteractiveAiFormCard: React.FC<{
   return (
     <form
       onSubmit={handleSubmit}
-      className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white space-y-3 shadow-xs"
+      className="p-4 rounded-xl glass-panel text-slate-900 dark:text-white space-y-3"
     >
       <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
         <span className="flex items-center gap-1.5 font-semibold text-xs text-brand-700 dark:text-brand-400">
@@ -429,7 +429,7 @@ export const AIAssistantView: React.FC = () => {
       id: 'welcome',
       role: 'assistant',
       content:
-        'Hello! I am Gaami, your AI Assistant by GENEMAX. Ask me anything—from general knowledge, coding, business strategy, and file analysis to drafting GSIGN agreements—in English, తెలుగు, हिन्दी, தமிழ், or ಕನ್ನಡ.',
+        'Hello! I am INK, your AI Assistant by GENEMAX. Ask me anything—from general knowledge, coding, business strategy, and file analysis to drafting GSIGN agreements—in English, తెలుగు, हिन्दी, தமிழ், or ಕನ್ನಡ.',
       created_at: new Date().toISOString(),
     },
   ]);
@@ -552,7 +552,7 @@ export const AIAssistantView: React.FC = () => {
       const saved = await api.saveAiMemory({ category: 'preference', content: trimmed });
       setMemories((prev) => [saved, ...prev.filter((m) => m.id !== saved.id)]);
       setNewMemoryText('');
-      addToast('Memory Saved', 'Gaami will remember this preference.', 'success');
+      addToast('Memory Saved', 'INK will remember this preference.', 'success');
     } catch (err: any) {
       addToast('Memory Error', err.message || 'Could not save memory.', 'error');
     }
@@ -877,7 +877,7 @@ export const AIAssistantView: React.FC = () => {
           },
         ]);
       } else {
-        const errorMsg = err?.message || 'Unable to reach Gaami AI Assistant. Please retry.';
+        const errorMsg = err?.message || 'Unable to reach INK AI Assistant. Please retry.';
         addToast('AI Assistant Error', errorMsg, 'error');
         setMessages((prev) => [
           ...prev,
@@ -987,13 +987,13 @@ export const AIAssistantView: React.FC = () => {
 
         {/* Mode Toggle + Unified Options Dropdown */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs">
+          <div className="inline-flex rounded-xl glass-surface-subtle p-1 text-xs">
             <button
               type="button"
               onClick={() => setAiMode('chat')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
                 aiMode === 'chat'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  ? 'glass-panel text-slate-900 dark:text-white'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -1004,7 +1004,7 @@ export const AIAssistantView: React.FC = () => {
               onClick={() => setAiMode('risk_review')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
                 aiMode === 'risk_review'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  ? 'glass-panel text-slate-900 dark:text-white'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -1607,7 +1607,7 @@ export const AIAssistantView: React.FC = () => {
               <div className="flex items-center gap-2">
                 <RefreshCw size={13} className="animate-spin text-brand-600" />
                 <span>
-                  Gaami is thinking in {currentAiLangObj?.nativeName}...
+                  INK is thinking in {currentAiLangObj?.nativeName}...
                 </span>
               </div>
               <button

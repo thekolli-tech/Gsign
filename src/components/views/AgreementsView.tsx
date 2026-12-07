@@ -89,6 +89,13 @@ export const AgreementsView: React.FC = () => {
               <span>Export CSV</span>
             </button>
             <button
+              onClick={() => setActiveView('agreement_builder')}
+              className="glass-btn-secondary px-3.5 py-2 rounded-xl text-xs"
+            >
+              <Plus size={13} />
+              <span>Dynamic Builder</span>
+            </button>
+            <button
               onClick={() => setNewAgreementModalOpen(true)}
               className="glass-btn-primary px-4 py-2 rounded-xl text-xs"
             >

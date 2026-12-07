@@ -21,13 +21,14 @@ export class SubscriptionsService {
       {
         name: 'Starter Plan',
         slug: 'starter',
-        description: '25 documents/month; 2 users; standard templates',
+        description: '25 documents/month; 5 AI Assistant documents/month; 2 users; standard templates',
         monthly_price: 499.0,
         annual_price: 4990.0,
         max_agreements: 25,
         max_users: 2,
         features: JSON.stringify([
           '25 documents/month',
+          '5 AI Assistant documents/month',
           '2 users',
           'Standard templates',
           'Email OTP verification & audit trail',
@@ -36,13 +37,14 @@ export class SubscriptionsService {
       {
         name: 'Business Plan',
         slug: 'business',
-        description: '100 documents/month; 5 users; custom branding and templates',
+        description: '100 documents/month; 20 AI Assistant agreements/month; 5 users; custom branding and templates',
         monthly_price: 1499.0,
         annual_price: 14990.0,
         max_agreements: 100,
         max_users: 5,
         features: JSON.stringify([
           '100 documents/month',
+          '20 AI Assistant agreements/month',
           '5 users',
           'Custom branding and templates',
           'Email OTP verification & audit trail',
@@ -51,15 +53,32 @@ export class SubscriptionsService {
       {
         name: 'Professional Plan',
         slug: 'professional',
-        description: '300 documents/month; 15 users; advanced workflows and reports',
+        description: '300 documents/month; 50 AI Assistant agreements/month; 15 users; advanced workflows and reports',
         monthly_price: 2999.0,
         annual_price: 29990.0,
         max_agreements: 300,
         max_users: 15,
         features: JSON.stringify([
           '300 documents/month',
+          '50 AI Assistant agreements/month',
           '15 users',
           'Advanced workflows and reports',
+          'Email OTP verification & audit trail',
+        ]),
+      },
+      {
+        name: 'Complete AI Plan',
+        slug: 'complete_ai',
+        description: '300 documents/month; Complete INK AI services with no AI agreement cap (add-on credits eligible for AI); 15 users',
+        monthly_price: 5999.0,
+        annual_price: 59990.0,
+        max_agreements: 300,
+        max_users: 15,
+        features: JSON.stringify([
+          '300 documents/month (add-on credits eligible for AI)',
+          'Unlimited AI Assistant agreements (Complete AI services)',
+          '15 users',
+          'Advanced workflows, reports & custom branding',
           'Email OTP verification & audit trail',
         ]),
       },
@@ -73,6 +92,7 @@ export class SubscriptionsService {
         max_users: -1,
         features: JSON.stringify([
           'Custom document volume',
+          'Unlimited AI Assistant agreements',
           'Unlimited team members',
           'Custom domain & advanced branding',
           'Dedicated integrations and priority support',
@@ -81,7 +101,7 @@ export class SubscriptionsService {
     ];
 
     const check = await this.db.query(
-      `SELECT slug FROM subscription_plans WHERE slug = 'business' AND is_active = true`
+      `SELECT slug FROM subscription_plans WHERE slug = 'complete_ai' AND is_active = true`
     );
     if (check.rows.length === 0) {
       await this.db.query(`UPDATE subscription_plans SET is_active = false WHERE slug = 'growth'`);

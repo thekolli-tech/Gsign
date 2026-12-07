@@ -15,6 +15,7 @@ import { EmailService } from '../notifications/email.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { CreditsService } from '../credits/credits.service';
 import { CustomDomainsService } from '../tenants/custom-domains.service';
+import { computeBillingMonthWindow, resolvePlanAiAgreementLimit } from '../subscriptions/entitlement.service';
 import {
   AgreementStatusValue,
   CreateAgreementDto,
@@ -190,7 +191,13 @@ export class AgreementsService {
     });
   }
 
-  async createAgreement(tenantId: string, user: any, dto: CreateAgreementDto, ip?: string) {
+  async createAgreement(
+    tenantId: string,
+    user: any,
+    dto: CreateAgreementDto,
+    ip?: string,
+    options?: { createdViaAi?: boolean },
+  ) {
     if (!tenantId) {
       throw new ForbiddenException('Tenant context is required to create an agreement.');
     }
@@ -210,7 +217,8 @@ export class AgreementsService {
 
       if (!user?.isPlatformOwner) {
         const subRes = await client.query(
-          `SELECT ts.id, sp.name AS plan_name, sp.max_agreements_per_month, ts.status, ts.current_period_end
+          `SELECT ts.id, sp.name AS plan_name, sp.slug AS plan_slug, sp.max_agreements_per_month,
+                  ts.status, ts.current_period_start, ts.current_period_end
            FROM tenant_subscriptions ts
            JOIN subscription_plans sp ON sp.id = ts.plan_id
            WHERE ts.tenant_id = $1::uuid
@@ -295,6 +303,34 @@ export class AgreementsService {
             });
           }
         }
+
+        if (options?.createdViaAi) {
+          const aiLimit = resolvePlanAiAgreementLimit(activeSub.plan_slug);
+          if (aiLimit !== -1) {
+            const { windowStart, windowEnd } = computeBillingMonthWindow(
+              activeSub.current_period_start,
+              activeSub.current_period_end,
+            );
+            const aiUsageRes = await client.query(
+              `SELECT COUNT(*)::int AS cnt
+               FROM agreements
+               WHERE tenant_id = $1::uuid
+                 AND created_via_ai = true
+                 AND created_at >= $2
+                 AND created_at < $3`,
+              [tenantId, windowStart.toISOString(), windowEnd.toISOString()],
+            );
+            const usedAi = Number(aiUsageRes.rows[0]?.cnt ?? 0);
+            if (usedAi >= aiLimit) {
+              throw new ConflictException({
+                message: `Monthly INK AI Assistant agreement limit (${aiLimit}) reached for the ${activeSub.plan_name} plan. Please upgrade your subscription to create more agreements using INK AI.`,
+                error_code: 'AI_DOCUMENT_QUOTA_EXCEEDED',
+                limit: aiLimit,
+                used: usedAi,
+              });
+            }
+          }
+        }
       }
 
       const year = new Date().getFullYear();
@@ -329,9 +365,9 @@ export class AgreementsService {
         `INSERT INTO agreements (
            agreement_number, tenant_id, created_by, recipient_name, recipient_email, recipient_phone,
            template_type, department, status, fee_amount, period, content, sign_method,
-           document_hash, witness_required, witness_name, sent_at, expires_at, offer_details
+           document_hash, witness_required, witness_name, sent_at, expires_at, offer_details, created_via_ai
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19::jsonb)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19::jsonb, $20)
          RETURNING *;`,
         [
           agreementNumber,
@@ -353,6 +389,7 @@ export class AgreementsService {
           isSent ? new Date() : null,
           expiresAt,
           dto.offer_details ? JSON.stringify(dto.offer_details) : null,
+          Boolean(options?.createdViaAi),
         ]
       );
 

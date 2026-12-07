@@ -103,6 +103,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
       activeMatches: ['agreement_detail'],
       items: [
         { id: 'agreements', label: 'All Agreements', icon: <FileText size={15} />, badge: pendingCount, onClick: () => setActiveView('agreements') },
+        { id: 'agreement_builder', label: 'Agreement Builder', icon: <Plus size={15} />, onClick: () => setActiveView('agreement_builder') },
         { id: 'templates', label: 'Templates', icon: <Layers size={15} />, onClick: () => setActiveView('templates') },
         { id: 'draft_reviews', label: 'Draft Reviews', icon: <FileCheck2 size={15} />, onClick: () => setActiveView('draft_reviews') },
         { id: 'modification_requests', label: 'Client Modification Requests', icon: <FileEdit size={15} />, onClick: () => setActiveView('modification_requests') },

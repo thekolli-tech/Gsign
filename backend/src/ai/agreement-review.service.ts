@@ -4,6 +4,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import OpenAI from 'openai';
 import { DatabaseService } from '../database/database.service';
 
 export type ReviewSeverity = 'Informational' | 'Low' | 'Medium' | 'High' | 'Critical';
@@ -212,7 +213,7 @@ export class AgreementReviewService {
     };
   }
 
-  private async runGeminiReview(
+  private async runOpenAiReview(
     title: string,
     text: string,
     jurisdiction?: string,
@@ -225,10 +226,10 @@ export class AgreementReviewService {
     key_dates: Array<{ label: string; date_or_rule: string; reference: string }>;
     model: string;
   } | null> {
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    const apiKey = process.env.OPENAI_API_KEY?.trim();
     if (!apiKey) return null;
 
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const model = (process.env.OPENAI_MODEL || 'gpt-4.1-mini').trim();
     const prompt = `Analyze the following agreement titled "${title}".
 Jurisdiction: ${jurisdiction || 'Not specified'}
 Context: ${documentContext || 'General commercial/HR agreement'}
@@ -256,26 +257,17 @@ Agreement Text:
 ${text.slice(0, 28000)}`;
 
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(18000),
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              temperature: 0.2,
-            },
-          }),
-        },
-      );
-      if (!res.ok) return null;
-      const data = await res.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const client = new OpenAI({ apiKey, timeout: 25000, maxRetries: 1 });
+      const response: any = await client.responses.create({
+        model,
+        input: prompt,
+        store: false,
+        temperature: 0.2,
+      });
+      const rawText = String(response?.output_text || '').trim();
       if (!rawText) return null;
-      const parsed = JSON.parse(rawText);
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
       const findings: AgreementReviewFinding[] = Array.isArray(parsed.findings)
         ? parsed.findings.map((f: any) => ({
             category: String(f.category || 'Clauses Requiring Attention'),
@@ -295,7 +287,7 @@ ${text.slice(0, 28000)}`;
         model,
       };
     } catch (err: any) {
-      this.logger.warn(`Gemini agreement review fallback triggered: ${err?.message || 'error'}`);
+      this.logger.warn(`OpenAI agreement review heuristic fallback triggered: ${err?.message || 'error'}`);
       return null;
     }
   }
@@ -342,16 +334,16 @@ ${text.slice(0, 28000)}`;
       throw new BadRequestException('Please select an agreement, upload a file, or provide agreement text to review.');
     }
 
-    const geminiResult = await this.runGeminiReview(
+    const openAiResult = await this.runOpenAiReview(
       sourceTitle,
       textToAnalyze,
       input.jurisdiction,
       input.documentContext,
     );
 
-    const analysis = geminiResult || this.runHeuristicAnalysis(sourceTitle, textToAnalyze, input.jurisdiction);
-    const provider = geminiResult ? 'gemini' : 'heuristic';
-    const model = geminiResult ? geminiResult.model : 'gsign-rule-analyzer-v1';
+    const analysis = openAiResult || this.runHeuristicAnalysis(sourceTitle, textToAnalyze, input.jurisdiction);
+    const provider = openAiResult ? 'openai' : 'heuristic';
+    const model = openAiResult ? openAiResult.model : 'gsign-rule-analyzer-v1';
 
     return this.db.executeWithTenantContext(tenantId, async (client) => {
       const res = await client.query(
