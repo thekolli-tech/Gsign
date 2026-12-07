@@ -809,60 +809,6 @@ export const NewAgreementModal: React.FC = () => {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
-                    Agreement Type
-                  </label>
-                  <input
-                    type="text"
-                    value={templateType}
-                    onChange={(e) => setTemplateType(e.target.value)}
-                    placeholder="e.g. Offer Letter, NDA, Service Agreement"
-                    className="glass-input !py-2 !text-xs"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
-                    Department
-                  </label>
-                  <input
-                    type="text"
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                    placeholder="e.g. HR, Engineering, Operations, Legal"
-                    className="glass-input !py-2 !text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
-                    Fee / Compensation Amount (₹)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={feeAmount}
-                    onChange={(e) => setFeeAmount(e.target.value)}
-                    className="glass-input !py-2 !text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
-                    Term / Period
-                  </label>
-                  <input
-                    type="text"
-                    value={period}
-                    onChange={(e) => setPeriod(e.target.value)}
-                    className="glass-input !py-2 !text-xs"
-                  />
-                </div>
-              </div>
-
               {templateType.toLowerCase().includes('offer') && (
                 <div className="p-3.5 rounded-xl glass-surface-subtle space-y-2.5">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">
