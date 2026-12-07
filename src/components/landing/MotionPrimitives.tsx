@@ -127,3 +127,65 @@ export const AgreementMarquee: React.FC = () => {
     </div>
   );
 };
+
+const SAKURA_PETALS = [
+  { left: '4%', size: 13, fallDur: 13.5, swayDur: 4.2, delay: -2.5, opacity: 0.62, fill: '#F4B8C8' },
+  { left: '11%', size: 10, fallDur: 16.0, swayDur: 3.8, delay: -9.0, opacity: 0.50, fill: '#FAD8E2' },
+  { left: '18%', size: 15, fallDur: 12.0, swayDur: 4.8, delay: -5.2, opacity: 0.65, fill: '#E8A8B8' },
+  { left: '26%', size: 11, fallDur: 17.5, swayDur: 4.0, delay: -12.4, opacity: 0.48, fill: '#F7C6D4' },
+  { left: '34%', size: 14, fallDur: 14.2, swayDur: 5.1, delay: -3.8, opacity: 0.58, fill: '#F2B2C3' },
+  { left: '42%', size: 10, fallDur: 18.0, swayDur: 3.6, delay: -14.0, opacity: 0.44, fill: '#FCE2E9' },
+  { left: '50%', size: 16, fallDur: 12.8, swayDur: 4.5, delay: -7.1, opacity: 0.60, fill: '#E8A8B8' },
+  { left: '58%', size: 12, fallDur: 15.5, swayDur: 4.9, delay: -1.6, opacity: 0.54, fill: '#F6C2D0' },
+  { left: '66%', size: 14, fallDur: 13.2, swayDur: 3.9, delay: -10.5, opacity: 0.62, fill: '#F4B8C8' },
+  { left: '74%', size: 11, fallDur: 16.8, swayDur: 4.6, delay: -6.3, opacity: 0.48, fill: '#FAD8E2' },
+  { left: '82%', size: 15, fallDur: 14.8, swayDur: 5.2, delay: -13.1, opacity: 0.58, fill: '#E8A8B8' },
+  { left: '90%', size: 12, fallDur: 12.4, swayDur: 4.1, delay: -4.4, opacity: 0.64, fill: '#F7C6D4' },
+  { left: '95%', size: 10, fallDur: 17.0, swayDur: 3.7, delay: -8.7, opacity: 0.46, fill: '#FCE2E9' },
+  { left: '22%', size: 12, fallDur: 19.0, swayDur: 4.4, delay: -15.2, opacity: 0.45, fill: '#F2B2C3' },
+  { left: '62%', size: 11, fallDur: 18.5, swayDur: 4.3, delay: -11.8, opacity: 0.46, fill: '#F6C2D0' },
+  { left: '86%', size: 13, fallDur: 15.0, swayDur: 4.7, delay: -2.0, opacity: 0.56, fill: '#F4B8C8' },
+];
+
+export const SakuraOverlay: React.FC = () => {
+  return (
+    <div
+      aria-hidden="true"
+      className="sakura-layer pointer-events-none fixed inset-0 z-30 overflow-hidden"
+    >
+      {SAKURA_PETALS.map((p, idx) => (
+        <div
+          key={idx}
+          className="sakura-petal-fall absolute -top-6"
+          style={{
+            left: p.left,
+            animationDuration: `${p.fallDur}s`,
+            animationDelay: `${p.delay}s`,
+          }}
+        >
+          <svg
+            width={p.size}
+            height={p.size}
+            viewBox="0 0 24 24"
+            className="sakura-petal-sway drop-shadow-[0_2px_4px_rgba(158,63,85,0.18)]"
+            style={{
+              opacity: p.opacity,
+              animationDuration: `${p.swayDur}s`,
+              animationDelay: `${p.delay / 2}s`,
+            }}
+          >
+            <path
+              d="M12 2 C15.5 5.5, 19 9.5, 17 15.5 C15.5 19.5, 13.5 21, 12 22 C10.5 21, 8.5 19.5, 7 15.5 C5 9.5, 8.5 5.5, 12 2 Z"
+              fill={p.fill}
+            />
+            <path
+              d="M12 2 L12.6 5.4 L12 4.2 L11.4 5.4 Z"
+              fill="#FFFFFF"
+              fillOpacity="0.45"
+            />
+          </svg>
+        </div>
+      ))}
+    </div>
+  );
+};
