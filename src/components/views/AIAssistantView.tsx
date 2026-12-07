@@ -1421,8 +1421,7 @@ export const AIAssistantView: React.FC = () => {
                     <div className="flex items-center gap-2">
                       {msg.provider && (
                         <span>
-                          {msg.provider === 'gemini' ? 'Gemini' : 'OpenAI'}
-                          {msg.model ? ` · ${msg.model}` : ''}
+                          OpenAI{msg.model ? ` · ${msg.model}` : ''}
                         </span>
                       )}
                       {Array.isArray(msg.toolsUsed) && msg.toolsUsed.length > 0 && (

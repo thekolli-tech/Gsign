@@ -286,8 +286,8 @@ describe('GSIGN AI Advanced Capabilities (Web Research, Sandbox, Data Analysis, 
     });
   });
 
-  describe('Dual-Provider (OpenAI + Gemini Fallback)', () => {
-    it('falls back to Gemini when OpenAI fails and GEMINI_API_KEY is configured', async () => {
+  describe('OpenAI-Only Provider Enforcement', () => {
+    it('throws AiProviderUnavailableError on OpenAI errors without falling back to Gemini', async () => {
       process.env.OPENAI_API_KEY = 'sk-test-123';
       process.env.GEMINI_API_KEY = 'gem-test-123';
 
@@ -297,40 +297,20 @@ describe('GSIGN AI Advanced Capabilities (Web Research, Sandbox, Data Analysis, 
         },
       };
 
-      global.fetch = jest.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          candidates: [
-            {
-              content: {
-                parts: [{ text: 'Hello from Gemini fallback!' }],
-              },
-            },
-          ],
-          usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 6, totalTokenCount: 16 },
-        }),
-      } as any);
-
-      const deltas: string[] = [];
       const orchestrator = new AiProviderOrchestrator(failingOpenAi);
-      const result = await orchestrator.generateResponse({
-        systemPrompt: 'You are Gaami.',
-        history: [],
-        userMessage: 'Hello Gaami',
-        tools: [],
-        toolContext: {
-          tenantId: 'tenant-1',
-          user: { id: 'user-1', role: 'Admin' },
-          runWithTenant: async (_tid, fn) => fn({ query: async () => ({ rows: [] }) }),
-        },
-        streamCallbacks: {
-          onDelta: (d) => deltas.push(d),
-        },
-      });
-
-      expect(result.provider).toBe('gemini');
-      expect(result.reply).toBe('Hello from Gemini fallback!');
-      expect(deltas).toEqual(['Hello from Gemini fallback!']);
+      await expect(
+        orchestrator.generateResponse({
+          systemPrompt: 'You are Gaami.',
+          history: [],
+          userMessage: 'Hello Gaami',
+          tools: [],
+          toolContext: {
+            tenantId: 'tenant-1',
+            user: { id: 'user-1', role: 'Admin' },
+            runWithTenant: async (_tid, fn) => fn({ query: async () => ({ rows: [] }) }),
+          },
+        }),
+      ).rejects.toThrow(/429|rate limit/i);
     });
   });
 });

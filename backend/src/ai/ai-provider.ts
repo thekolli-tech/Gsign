@@ -1,11 +1,11 @@
-import { Logger } from '@nestjs/common';
+﻿import { Logger } from '@nestjs/common';
 import OpenAI from 'openai';
 import { AiToolContext, AiToolDefinition, executeGsignTool } from './ai-tools';
 import { ProcessedAiAttachment } from './ai-attachments';
 import { SandboxChartOutput } from './ai-sandbox';
 import { WebSearchResultItem } from './ai-web-search';
 
-export type AiProviderName = 'openai' | 'gemini';
+export type AiProviderName = 'openai';
 
 export interface ProviderMessage {
   role: 'user' | 'assistant';
@@ -74,20 +74,8 @@ export class AiProviderOrchestrator {
     return (process.env.OPENAI_MODEL || 'gpt-4.1-mini').trim();
   }
 
-  getConfiguredGeminiModel(): string {
-    return (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
-  }
-
   hasOpenAiCredentials(): boolean {
     return Boolean((process.env.OPENAI_API_KEY || '').trim() || this.customOpenAiClient);
-  }
-
-  hasGeminiCredentials(): boolean {
-    return Boolean((process.env.GEMINI_API_KEY || '').trim());
-  }
-
-  hasAnyCredentials(): boolean {
-    return this.hasOpenAiCredentials() || this.hasGeminiCredentials();
   }
 
   async generateResponse(params: {
@@ -99,39 +87,15 @@ export class AiProviderOrchestrator {
     toolContext: AiToolContext;
     streamCallbacks?: StreamCallbacks;
   }): Promise<ProviderRunResult> {
-    const openAiKey = (process.env.OPENAI_API_KEY || '').trim();
-    const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
-
-    if (!openAiKey && !this.customOpenAiClient && !geminiKey) {
+    const apiKey = (process.env.OPENAI_API_KEY || '').trim();
+    if (!apiKey && !this.customOpenAiClient) {
       throw new AiProviderUnavailableError(
-        'No AI provider key is configured on the backend (set OPENAI_API_KEY and/or GEMINI_API_KEY).',
+        'OpenAI API key (OPENAI_API_KEY) is not configured on the backend.',
       );
     }
 
-    if (openAiKey || this.customOpenAiClient) {
-      try {
-        return await this.runOpenAiResponses(
-          openAiKey || 'mock-key',
-          params.systemPrompt,
-          params.history,
-          params.userMessage,
-          params.attachments || [],
-          params.tools,
-          params.toolContext,
-          params.streamCallbacks,
-        );
-      } catch (openAiErr: any) {
-        if (!geminiKey) {
-          throw openAiErr;
-        }
-        this.logger.warn(
-          `OpenAI unavailable (${openAiErr?.message || 'error'}); falling back to Gemini.`,
-        );
-      }
-    }
-
-    return this.runGeminiGenerateContent(
-      geminiKey,
+    return this.runOpenAiResponses(
+      apiKey || 'mock-key',
       params.systemPrompt,
       params.history,
       params.userMessage,
@@ -479,178 +443,6 @@ export class AiProviderOrchestrator {
       return JSON.parse(raw);
     } catch {
       return {};
-    }
-  }
-
-  private async runGeminiGenerateContent(
-    apiKey: string,
-    systemPrompt: string,
-    history: ProviderMessage[],
-    userMessage: string,
-    attachments: ProcessedAiAttachment[],
-    tools: AiToolDefinition[],
-    toolContext: AiToolContext,
-    streamCallbacks?: StreamCallbacks,
-  ): Promise<ProviderRunResult> {
-    const model = this.getConfiguredGeminiModel();
-    const maxOutputTokens = Number(process.env.GEMINI_MAX_OUTPUT_TOKENS || 4096);
-
-    const contents: any[] = history.map((h) => ({
-      role: h.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: h.content }],
-    }));
-
-    const userParts: any[] = [{ text: userMessage }];
-    for (const att of attachments.slice(0, 3)) {
-      if ((att.kind === 'image' || att.kind === 'pdf') && att.dataUrl) {
-        const commaIdx = att.dataUrl.indexOf(',');
-        const b64 = commaIdx !== -1 ? att.dataUrl.slice(commaIdx + 1) : '';
-        if (b64) {
-          userParts.push({
-            inlineData: {
-              mimeType: att.mimeType || (att.kind === 'pdf' ? 'application/pdf' : 'image/png'),
-              data: b64,
-            },
-          });
-        }
-      } else if (att.kind === 'text' && att.extractedText) {
-        userParts.push({
-          text: `\n[Attached Document: ${att.fileName}]\n${att.extractedText}`,
-        });
-      }
-    }
-    contents.push({ role: 'user', parts: userParts });
-
-    const functionDeclarations = tools.map((t) => ({
-      name: t.name,
-      description: t.description,
-      parameters: {
-        type: 'object',
-        properties: t.parameters?.properties || {},
-        ...(Array.isArray(t.parameters?.required) && t.parameters.required.length > 0
-          ? { required: t.parameters.required }
-          : {}),
-      },
-    }));
-
-    const toolsUsed: string[] = [];
-    const collectedCharts: SandboxChartOutput[] = [];
-    const collectedCitations: WebSearchResultItem[] = [];
-    const seenCitationUrls = new Set<string>();
-    let lastActionHint: ProviderRunResult['action'] | undefined;
-    const totalUsage: ProviderUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
-
-    const pushCitations = (items: WebSearchResultItem[] | undefined) => {
-      if (!Array.isArray(items)) return;
-      for (const item of items) {
-        if (!item?.url || seenCitationUrls.has(item.url)) continue;
-        seenCitationUrls.add(item.url);
-        collectedCitations.push({
-          title: item.title || item.url,
-          url: item.url,
-          snippet: item.snippet || '',
-        });
-      }
-    };
-
-    try {
-      for (let round = 0; round < 5; round++) {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS || 45000)),
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents,
-              ...(functionDeclarations.length > 0 ? { tools: [{ functionDeclarations }] } : {}),
-              generationConfig: {
-                temperature: 0.5,
-                maxOutputTokens,
-              },
-            }),
-          },
-        );
-
-        const data: any = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const errMsg = data?.error?.message || `HTTP ${res.status}`;
-          throw new AiProviderUnavailableError(`Gemini (${model}) error: ${errMsg}`);
-        }
-
-        if (data?.usageMetadata) {
-          totalUsage.inputTokens = (totalUsage.inputTokens || 0) + (data.usageMetadata.promptTokenCount || 0);
-          totalUsage.outputTokens = (totalUsage.outputTokens || 0) + (data.usageMetadata.candidatesTokenCount || 0);
-          totalUsage.totalTokens = (totalUsage.totalTokens || 0) + (data.usageMetadata.totalTokenCount || 0);
-        }
-
-        const candidate = data?.candidates?.[0];
-        const parts: any[] = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
-        const fnCalls = parts.filter((p) => p?.functionCall);
-
-        if (fnCalls.length > 0) {
-          contents.push({ role: 'model', parts });
-          const responseParts: any[] = [];
-          for (const part of fnCalls) {
-            const fc = part.functionCall;
-            streamCallbacks?.onToolStatus?.(fc.name, 'running');
-            const execRes = await executeGsignTool(fc.name, fc.args || {}, toolContext);
-            toolsUsed.push(fc.name);
-            if (fc.name === 'run_python_analysis' && Array.isArray(execRes?.data?.charts)) {
-              for (const ch of execRes.data.charts) {
-                if (ch?.dataUrl) collectedCharts.push(ch);
-              }
-            }
-            if (fc.name === 'web_search' && Array.isArray(execRes?.data?.results)) {
-              pushCitations(execRes.data.results);
-            }
-            if (execRes.actionHint) lastActionHint = execRes.actionHint;
-            streamCallbacks?.onToolStatus?.(fc.name, 'done');
-            responseParts.push({
-              functionResponse: {
-                name: fc.name,
-                response: execRes,
-              },
-            });
-          }
-          contents.push({ role: 'user', parts: responseParts });
-          continue;
-        }
-
-        const text = parts
-          .map((p) => (typeof p?.text === 'string' ? p.text : ''))
-          .join('')
-          .trim();
-        if (!text) {
-          throw new AiProviderUnavailableError(`Gemini (${model}) returned an empty response.`);
-        }
-
-        if (streamCallbacks) {
-          streamCallbacks.onDelta(text);
-        }
-
-        this.logger.log(`Gemini completed (${model}, tokens=${totalUsage.totalTokens || 0})`);
-        return {
-          reply: text,
-          provider: 'gemini',
-          model,
-          usage: totalUsage,
-          action: lastActionHint || { type: 'general' },
-          toolsUsed,
-          charts: collectedCharts.length > 0 ? collectedCharts : undefined,
-          citations: collectedCitations.length > 0 ? collectedCitations : undefined,
-        };
-      }
-
-      throw new AiProviderUnavailableError(
-        `Gemini (${model}) exceeded maximum tool-calling rounds without a final response.`,
-      );
-    } catch (err: any) {
-      if (err instanceof AiProviderUnavailableError) throw err;
-      throw new AiProviderUnavailableError(
-        `Gemini service is temporarily unavailable (${err?.message || 'network/timeout'}).`,
-      );
     }
   }
 }
