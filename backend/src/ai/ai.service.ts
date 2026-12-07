@@ -138,9 +138,9 @@ export class AiService {
     const language = normalizeLanguageCode(payload.language);
     const agreementLanguage = normalizeLanguageCode(payload.agreementLanguage);
 
-    if (!this.orchestrator.hasOpenAiCredentials()) {
+    if (!this.orchestrator.hasAnyCredentials()) {
       throw new ServiceUnavailableException(
-        'OpenAI API key (OPENAI_API_KEY) is not configured. Configure OPENAI_API_KEY in the backend environment to use the AI Assistant.',
+        'No AI provider key is configured (set OPENAI_API_KEY and/or GEMINI_API_KEY) in the backend environment to use the AI Assistant.',
       );
     }
 
@@ -258,7 +258,7 @@ export class AiService {
         throw new ServiceUnavailableException(err.message);
       }
       throw new ServiceUnavailableException(
-        `OpenAI AI Assistant error: ${err?.message || 'Unable to process request.'}`,
+        `AI Assistant error: ${err?.message || 'Unable to process request.'}`,
       );
     }
 
