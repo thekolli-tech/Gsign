@@ -203,6 +203,10 @@ export const NewAgreementModal: React.FC = () => {
 
   const handleSelectBuilderType = (slug: string) => {
     setSelectedTypeSlug(slug);
+    if (slug === 'custom-agreement') {
+      setSelectedCategorySlug('custom');
+      setShowBuilderFields(true);
+    }
     const meta = builderTypes.find((t) => t.slug === slug);
     if (meta) {
       setTemplateType(meta.name as TemplateType);
@@ -287,6 +291,19 @@ export const NewAgreementModal: React.FC = () => {
         if (sec.id === 'loan_terms') {
           mergedData.principal_amount = mergedData.principal_amount ?? (feeAmount || 0);
           mergedData.disbursement_date = mergedData.disbursement_date || today;
+        }
+      }
+
+      if (selectedTypeSlug === 'custom-agreement') {
+        mergedData.custom_category_label = mergedData.custom_category_label || 'Custom Agreement';
+        mergedData.custom_purpose = mergedData.custom_purpose || '[TO BE COMPLETED: Purpose and Scope of Custom Agreement]';
+        if (!Array.isArray(mergedData.custom_clauses) || mergedData.custom_clauses.length === 0) {
+          mergedData.custom_clauses = [
+            {
+              clause_title: 'Primary Obligations',
+              clause_body: '[TO BE COMPLETED: Describe party rights, deliverables, and obligations]',
+            },
+          ];
         }
       }
 
@@ -703,20 +720,69 @@ export const NewAgreementModal: React.FC = () => {
                         Dynamic Agreement Builder Templates (94 Types)
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Choose a category & document type to generate structured legal clauses into Agreement Content.
+                        Choose a category & document type or create a Custom Agreement to generate structured clauses.
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewAgreementModalOpen(false);
-                        setActiveView('agreement_builder');
-                      }}
-                      className="text-[11px] font-medium text-brand-600 dark:text-brand-400 hover:underline cursor-pointer"
-                    >
-                      Open Full 5-Step Builder →
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectBuilderType('custom-agreement')}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1 ${
+                          selectedTypeSlug === 'custom-agreement'
+                            ? 'glass-nav-active'
+                            : 'glass-btn-secondary'
+                        }`}
+                      >
+                        <Plus size={12} />
+                        <span>Custom Agreement</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewAgreementModalOpen(false);
+                          setActiveView('agreement_builder');
+                        }}
+                        className="text-[11px] font-medium text-brand-600 dark:text-brand-400 hover:underline cursor-pointer"
+                      >
+                        Full 5-Step Builder →
+                      </button>
+                    </div>
                   </div>
+
+                  {selectedTypeSlug === 'custom-agreement' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                      <div>
+                        <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
+                          Custom Agreement Title *
+                        </label>
+                        <input
+                          type="text"
+                          value={builderFormData.document_title || ''}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setBuilderFormData((prev) => ({ ...prev, document_title: val }));
+                            if (val.trim()) setTemplateType(val.trim() as TemplateType);
+                          }}
+                          placeholder="e.g. Strategic Referral & Co-Marketing Agreement"
+                          className="glass-input !py-2 !text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
+                          Custom Category Label
+                        </label>
+                        <input
+                          type="text"
+                          value={builderFormData.custom_category_label || ''}
+                          onChange={(e) =>
+                            setBuilderFormData((prev) => ({ ...prev, custom_category_label: e.target.value }))
+                          }
+                          placeholder="e.g. Commercial Alliance / Custom"
+                          className="glass-input !py-2 !text-xs"
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
