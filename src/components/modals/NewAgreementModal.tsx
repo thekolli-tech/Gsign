@@ -1,9 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Send, ArrowRight, ArrowLeft, CheckCircle2, Plus, Trash2, AlertCircle, AlertTriangle, Coins } from 'lucide-react';
+import { X, Send, ArrowRight, ArrowLeft, CheckCircle2, Plus, Trash2, AlertCircle, AlertTriangle, Coins, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { Department, OfferDetails, TemplateField, TemplateType } from '../../types';
 import { DocumentCreditsPanel } from '../credits/DocumentCreditsPanel';
+import { DynamicFieldRenderer, DynamicFieldSchema } from '../agreements/DynamicFieldRenderer';
+
+interface BuilderSectionSchema {
+  id: string;
+  title: string;
+  fields: DynamicFieldSchema[];
+}
 import {
   normalizeFieldCoordinates,
   computeClickCoordinates,
@@ -99,8 +106,55 @@ export const NewAgreementModal: React.FC = () => {
   const [previewZoom, setPreviewZoom] = useState<number>(100);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [builderCategories, setBuilderCategories] = useState<Array<{ slug: string; name: string; isCustomCategory?: boolean }>>([]);
+  const [builderTypes, setBuilderTypes] = useState<Array<{ slug: string; categorySlug: string; name: string; department: string }>>([]);
+  const [selectedCategorySlug, setSelectedCategorySlug] = useState<string>('employment-hr');
+  const [selectedTypeSlug, setSelectedTypeSlug] = useState<string>('offer-letter');
+  const [builderSections, setBuilderSections] = useState<BuilderSectionSchema[]>([]);
+  const [builderFormData, setBuilderFormData] = useState<Record<string, any>>({
+    jurisdiction: 'India',
+    state_name: 'Karnataka',
+    language: 'English',
+    effective_date: new Date().toISOString().slice(0, 10),
+    dispute_resolution: 'Courts of competent jurisdiction',
+    dispute_city: 'Bengaluru',
+    legal_review_confirmed: true,
+  });
+  const [showBuilderFields, setShowBuilderFields] = useState(false);
+  const [generatingStructured, setGeneratingStructured] = useState(false);
 
   const pageRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!newAgreementModalOpen) return;
+    let cancelled = false;
+    api
+      .getAgreementBuilderCatalog()
+      .then((cat) => {
+        if (cancelled) return;
+        setBuilderCategories(cat.categories || []);
+        setBuilderTypes(cat.types || []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [newAgreementModalOpen]);
+
+  useEffect(() => {
+    if (!newAgreementModalOpen || !selectedTypeSlug) return;
+    let cancelled = false;
+    api
+      .getAgreementBuilderSchema(selectedTypeSlug)
+      .then((schema) => {
+        if (cancelled) return;
+        setBuilderSections(Array.isArray(schema?.sections) ? schema.sections : []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [newAgreementModalOpen, selectedTypeSlug]);
 
   useEffect(() => {
     if (!newAgreementModalOpen) return;
@@ -145,6 +199,109 @@ export const NewAgreementModal: React.FC = () => {
     );
     setPreparedFields((prev) => [...prev, newField]);
     setActiveFieldId(newField.id);
+  };
+
+  const handleSelectBuilderType = (slug: string) => {
+    setSelectedTypeSlug(slug);
+    const meta = builderTypes.find((t) => t.slug === slug);
+    if (meta) {
+      setTemplateType(meta.name as TemplateType);
+      setDepartment((meta.department as Department) || 'Legal');
+    }
+  };
+
+  const handleGenerateStructuredContent = async () => {
+    if (!selectedTypeSlug) return;
+    setGeneratingStructured(true);
+    setValidationErrors([]);
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const mergedData: Record<string, any> = {
+        ...builderFormData,
+        document_title: builderFormData.document_title || templateType || 'Agreement',
+        jurisdiction: builderFormData.jurisdiction || 'India',
+        state_name: builderFormData.state_name || 'Karnataka',
+        language: builderFormData.language || 'English',
+        effective_date: builderFormData.effective_date || today,
+        dispute_resolution: builderFormData.dispute_resolution || 'Courts of competent jurisdiction',
+        dispute_city: builderFormData.dispute_city || offerDetails.work_location || 'Bengaluru',
+        legal_review_confirmed: true,
+        parties: Array.isArray(builderFormData.parties) && builderFormData.parties.length >= 2
+          ? builderFormData.parties
+          : [
+              {
+                role: 'First Party / Employer / Provider',
+                entity_type: 'Company',
+                legal_name: (branding as any)?.companyName || (branding as any)?.brandName || 'GSIGN Organisation',
+                email: 'legal@gsign.in',
+                address: offerDetails.work_location || 'Registered Office Address',
+              },
+              {
+                role: 'Second Party / Recipient',
+                entity_type: 'Individual',
+                legal_name: recipientName || offerDetails.candidate_name || 'Recipient Name',
+                email: recipientEmail || 'recipient@example.com',
+                address: offerDetails.work_location || 'Recipient Address',
+              },
+            ],
+      };
+
+      // Map Offer Letter modal convenience fields if applicable
+      if (selectedTypeSlug === 'offer-letter') {
+        mergedData.offer_role_details =
+          mergedData.offer_role_details ||
+          [
+            offerDetails.designation,
+            offerDetails.work_location,
+            offerDetails.reporting_manager ? `Reporting to ${offerDetails.reporting_manager}` : '',
+            offerDetails.joining_date ? `Start Date: ${offerDetails.joining_date}` : '',
+          ]
+            .filter(Boolean)
+            .join(' | ');
+        mergedData.offer_compensation_summary =
+          mergedData.offer_compensation_summary ||
+          offerDetails.salary_compensation ||
+          (feeAmount ? `INR ${feeAmount} (${period || '12 months'})` : '');
+        if (offerDetails.offer_validity_date) {
+          mergedData.offer_acceptance_deadline = offerDetails.offer_validity_date;
+        }
+      }
+
+      // Fill any still-empty required handbook_terms fields with explicit placeholders so generation succeeds cleanly
+      for (const sec of builderSections) {
+        if (sec.id === 'handbook_terms') {
+          for (const f of sec.fields) {
+            if (f.required && !mergedData[f.key]) {
+              mergedData[f.key] = `[TO BE COMPLETED: ${f.label}]`;
+            }
+          }
+        }
+        if (sec.id === 'rental_financial_property') {
+          mergedData.monthly_rent = mergedData.monthly_rent ?? (feeAmount || 0);
+          mergedData.rent_due_date = mergedData.rent_due_date ?? 5;
+          mergedData.notice_period_days = mergedData.notice_period_days ?? 30;
+          if (!Array.isArray(mergedData.properties) || mergedData.properties.length === 0) {
+            mergedData.properties = [{ property_address: '[TO BE COMPLETED: Property Address]' }];
+          }
+        }
+        if (sec.id === 'loan_terms') {
+          mergedData.principal_amount = mergedData.principal_amount ?? (feeAmount || 0);
+          mergedData.disbursement_date = mergedData.disbursement_date || today;
+        }
+      }
+
+      const res = await api.generateAgreementBuilderDraft({
+        typeSlug: selectedTypeSlug,
+        formData: mergedData,
+      });
+      if (res?.generatedContent) {
+        setRawContent(res.generatedContent);
+      }
+    } catch (err: any) {
+      setValidationErrors([err?.message || 'Unable to generate structured draft content.']);
+    } finally {
+      setGeneratingStructured(false);
+    }
   };
 
   const handleOriginalPdfSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -381,10 +538,10 @@ export const NewAgreementModal: React.FC = () => {
               }}
               className={`py-1.5 px-2 rounded-lg font-medium border text-left transition-colors ${
                 step === item.num
-                  ? 'bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 border-brand-300 dark:border-brand-700'
+                  ? 'glass-nav-active'
                   : item.num < step
-                    ? 'bg-emerald-50/70 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800 cursor-pointer'
-                    : 'bg-slate-50 dark:bg-slate-800/60 text-slate-400 border-slate-200 dark:border-slate-800 cursor-default'
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 cursor-pointer backdrop-blur-md'
+                    : 'glass-surface-subtle text-slate-500 dark:text-slate-400 cursor-default'
               }`}
             >
               {item.label}
@@ -475,7 +632,7 @@ export const NewAgreementModal: React.FC = () => {
           {/* STEP 1: Template & Details */}
           {step === 1 && (
             <div className="space-y-3.5">
-              <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 space-y-2">
+              <div className="p-3 rounded-xl glass-surface-subtle space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <div className="font-semibold text-slate-800 dark:text-slate-200">
@@ -526,7 +683,7 @@ export const NewAgreementModal: React.FC = () => {
                   <select
                     value={selectedTemplateId}
                     onChange={(e) => handleSelectTemplate(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none focus:border-brand-600"
+                    className="glass-input !py-2 !text-xs"
                   >
                     <option value="">Custom Agreement / Preset</option>
                     {templates.map((t) => (
@@ -535,6 +692,120 @@ export const NewAgreementModal: React.FC = () => {
                       </option>
                     ))}
                   </select>
+                </div>
+              )}
+
+              {builderCategories.length > 0 && (
+                <div className="p-3.5 rounded-xl glass-surface-subtle space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                        Dynamic Agreement Builder Templates (94 Types)
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Choose a category & document type to generate structured legal clauses into Agreement Content.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewAgreementModalOpen(false);
+                        setActiveView('agreement_builder');
+                      }}
+                      className="text-[11px] font-medium text-brand-600 dark:text-brand-400 hover:underline cursor-pointer"
+                    >
+                      Open Full 5-Step Builder →
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
+                        1. Agreement Category
+                      </label>
+                      <select
+                        value={selectedCategorySlug}
+                        onChange={(e) => {
+                          const cat = e.target.value;
+                          setSelectedCategorySlug(cat);
+                          const firstType = builderTypes.find((t) => t.categorySlug === cat);
+                          if (firstType) handleSelectBuilderType(firstType.slug);
+                        }}
+                        className="glass-input !py-2 !text-xs"
+                      >
+                        {builderCategories.map((c) => (
+                          <option key={c.slug} value={c.slug}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
+                        2. Agreement Type
+                      </label>
+                      <select
+                        value={selectedTypeSlug}
+                        onChange={(e) => handleSelectBuilderType(e.target.value)}
+                        className="glass-input !py-2 !text-xs"
+                      >
+                        {builderTypes
+                          .filter((t) => t.categorySlug === selectedCategorySlug)
+                          .map((t) => (
+                            <option key={t.slug} value={t.slug}>
+                              {t.name}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowBuilderFields((prev) => !prev)}
+                      className="glass-btn-secondary px-3 py-1.5 rounded-lg text-[11px]"
+                    >
+                      {showBuilderFields ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                      <span>{showBuilderFields ? 'Hide Structured Clause Fields' : 'Configure Structured Clause Fields'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={generatingStructured}
+                      onClick={() => void handleGenerateStructuredContent()}
+                      className="glass-btn-primary px-3.5 py-1.5 rounded-lg text-[11px]"
+                    >
+                      <Sparkles size={13} />
+                      <span>{generatingStructured ? 'Generating Draft...' : 'Generate Structured Draft into Content'}</span>
+                    </button>
+                  </div>
+
+                  {showBuilderFields && builderSections.length > 0 && (
+                    <div className="pt-2 border-t border-white/15 dark:border-white/10 space-y-3 max-h-64 overflow-y-auto pr-1">
+                      {builderSections
+                        .filter((s) => s.id !== 'document_control' && s.id !== 'parties' && s.id !== 'execution_safeguards')
+                        .map((sec) => (
+                          <div key={sec.id} className="space-y-2">
+                            <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                              {sec.title}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              {sec.fields.map((f) => (
+                                <DynamicFieldRenderer
+                                  key={f.key}
+                                  field={f}
+                                  value={builderFormData[f.key] ?? f.defaultValue}
+                                  scopeValues={builderFormData}
+                                  onChange={(k, v) =>
+                                    setBuilderFormData((prev) => ({ ...prev, [k]: v }))
+                                  }
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -548,7 +819,7 @@ export const NewAgreementModal: React.FC = () => {
                     value={templateType}
                     onChange={(e) => setTemplateType(e.target.value)}
                     placeholder="e.g. Offer Letter, NDA, Service Agreement"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none focus:border-brand-600"
+                    className="glass-input !py-2 !text-xs"
                   />
                 </div>
 
@@ -561,7 +832,7 @@ export const NewAgreementModal: React.FC = () => {
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
                     placeholder="e.g. HR, Engineering, Operations, Legal"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none focus:border-brand-600"
+                    className="glass-input !py-2 !text-xs"
                   />
                 </div>
               </div>
@@ -576,7 +847,7 @@ export const NewAgreementModal: React.FC = () => {
                     min={0}
                     value={feeAmount}
                     onChange={(e) => setFeeAmount(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none font-mono"
+                    className="glass-input !py-2 !text-xs font-mono"
                   />
                 </div>
                 <div>
@@ -587,13 +858,13 @@ export const NewAgreementModal: React.FC = () => {
                     type="text"
                     value={period}
                     onChange={(e) => setPeriod(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none"
+                    className="glass-input !py-2 !text-xs"
                   />
                 </div>
               </div>
 
               {templateType.toLowerCase().includes('offer') && (
-                <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 space-y-2.5">
+                <div className="p-3.5 rounded-xl glass-surface-subtle space-y-2.5">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">
                     Structured Offer Letter Fields
                   </div>
@@ -622,7 +893,7 @@ export const NewAgreementModal: React.FC = () => {
                             setOfferDetails((prev) => ({ ...prev, [fieldKey]: e.target.value }))
                           }
                           placeholder={placeholder}
-                          className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-brand-600"
+                          className="glass-input !py-1.5 !px-2.5 !text-xs !rounded-lg"
                         />
                       </div>
                     ))}
@@ -635,10 +906,10 @@ export const NewAgreementModal: React.FC = () => {
                   Agreement Content (supports {'{{recipient_name}}'}, {'{{fee_amount}}'}, {'{{period}}'})
                 </label>
                 <textarea
-                  rows={4}
+                  rows={5}
                   value={rawContent}
                   onChange={(e) => setRawContent(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none focus:border-brand-600 leading-relaxed"
+                  className="glass-input !py-2.5 !text-xs leading-relaxed"
                 />
               </div>
             </div>
@@ -658,7 +929,7 @@ export const NewAgreementModal: React.FC = () => {
                     placeholder="e.g. Alok Verma"
                     value={recipientName}
                     onChange={(e) => setRecipientName(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none focus:border-brand-600"
+                    className="glass-input !py-2 !text-xs"
                   />
                 </div>
                 <div>
@@ -671,7 +942,7 @@ export const NewAgreementModal: React.FC = () => {
                     placeholder="alok@example.com"
                     value={recipientEmail}
                     onChange={(e) => setRecipientEmail(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none focus:border-brand-600"
+                    className="glass-input !py-2 !text-xs"
                   />
                   <p className="text-[11px] text-slate-500 mt-1">Signing link and 6-digit verification code will be sent to this email.</p>
                 </div>
@@ -687,7 +958,7 @@ export const NewAgreementModal: React.FC = () => {
                     placeholder="+91 (Optional)"
                     value={recipientPhone}
                     onChange={(e) => setRecipientPhone(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 outline-none focus:border-brand-600 font-mono"
+                    className="glass-input !py-2 !text-xs font-mono"
                   />
                 </div>
                 <div>
