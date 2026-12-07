@@ -27,6 +27,7 @@ import { AiTrainerService, CreateKnowledgeDto } from './ai-trainer.service';
 import { ScanAgreementService, ScanDocumentDto } from './scan-agreement.service';
 import { WhatsAppService, UpdateWhatsAppConfigDto } from './whatsapp.service';
 import { AgreementReviewService, AgreementReviewInput } from './agreement-review.service';
+import { AiMemoryService } from './ai-memory.service';
 
 @ApiTags('AI Ecosystem')
 @Controller('ai')
@@ -37,6 +38,7 @@ export class AiController {
     private readonly scanAgreementService: ScanAgreementService,
     private readonly whatsappService: WhatsAppService,
     private readonly agreementReviewService: AgreementReviewService,
+    private readonly aiMemoryService: AiMemoryService,
   ) {}
 
   @UseGuards(AuthGuard, SubscriptionGuard)
@@ -134,6 +136,58 @@ export class AiController {
     @Param('id') id: string,
   ) {
     return this.aiService.deleteConversation(tenantId, id, user?.id);
+  }
+
+  // 1b. Persistent User Memory (tenant + user isolated)
+  @UseGuards(AuthGuard, SubscriptionGuard)
+  @ApiBearerAuth()
+  @Get('memory')
+  @ApiOperation({ summary: 'List current user persistent AI memories' })
+  async listMemories(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+  ) {
+    return this.aiMemoryService.listMemories(tenantId, user.id);
+  }
+
+  @UseGuards(AuthGuard, SubscriptionGuard)
+  @ApiBearerAuth()
+  @Post('memory')
+  @ApiOperation({ summary: 'Save a persistent AI memory for current user' })
+  async saveMemory(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Body() body: { category?: string; memoryKey?: string; content: string },
+  ) {
+    return this.aiMemoryService.saveMemory(tenantId, user.id, {
+      ...body,
+      source: 'user',
+    });
+  }
+
+  @UseGuards(AuthGuard, SubscriptionGuard)
+  @ApiBearerAuth()
+  @Patch('memory/:id')
+  @ApiOperation({ summary: 'Update a persistent AI memory for current user' })
+  async updateMemory(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Body() body: { category?: string; content?: string },
+  ) {
+    return this.aiMemoryService.updateMemory(tenantId, user.id, id, body);
+  }
+
+  @UseGuards(AuthGuard, SubscriptionGuard)
+  @ApiBearerAuth()
+  @Delete('memory/:id')
+  @ApiOperation({ summary: 'Delete a persistent AI memory for current user' })
+  async deleteMemory(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+  ) {
+    return this.aiMemoryService.deleteMemory(tenantId, user.id, id);
   }
 
   // 2. AI Trainer (Private Knowledge Base)

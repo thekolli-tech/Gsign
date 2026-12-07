@@ -9,6 +9,7 @@ import { AiTrainerService } from './ai-trainer.service';
 import { ScanAgreementService } from './scan-agreement.service';
 import { WhatsAppService } from './whatsapp.service';
 import { AgreementReviewService } from './agreement-review.service';
+import { AiMemoryService } from './ai-memory.service';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { AgreementReviewService } from './agreement-review.service';
     ScanAgreementService,
     WhatsAppService,
     AgreementReviewService,
+    AiMemoryService,
   ],
   exports: [
     AiService,
@@ -31,6 +33,7 @@ import { AgreementReviewService } from './agreement-review.service';
     ScanAgreementService,
     WhatsAppService,
     AgreementReviewService,
+    AiMemoryService,
   ],
 })
 export class AiModule {}

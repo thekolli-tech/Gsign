@@ -21,6 +21,8 @@ import {
   Paperclip,
   X,
   SlidersHorizontal,
+  Bookmark,
+  ExternalLink,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
@@ -37,6 +39,8 @@ interface Message {
   provider?: 'openai' | 'gemini' | 'fallback';
   model?: string;
   toolsUsed?: string[];
+  charts?: Array<{ title: string; mimeType: string; dataUrl: string }>;
+  citations?: Array<{ title: string; url: string; snippet?: string }>;
   streaming?: boolean;
   isError?: boolean;
   retryPrompt?: string;
@@ -434,7 +438,11 @@ export const AIAssistantView: React.FC = () => {
   const [conversationId, setConversationId] = useState<string | undefined>();
   const [conversations, setConversations] = useState<any[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [openSubmenu, setOpenSubmenu] = useState<'ui' | 'ai' | 'document' | 'history' | null>(null);
+  const [openSubmenu, setOpenSubmenu] = useState<'ui' | 'ai' | 'document' | 'history' | 'memory' | null>(null);
+  const [memories, setMemories] = useState<Array<{ id: string; category: string; memoryKey: string; content: string }>>([]);
+  const [newMemoryText, setNewMemoryText] = useState('');
+  const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
+  const [editingMemoryText, setEditingMemoryText] = useState('');
   const [confirmClearId, setConfirmClearId] = useState<string | null>(null);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const [activeToolName, setActiveToolName] = useState<string | null>(null);
@@ -485,6 +493,7 @@ export const AIAssistantView: React.FC = () => {
 
   useEffect(() => {
     void loadConversations();
+    void loadMemories();
   }, []);
 
   useEffect(() => {
@@ -527,6 +536,50 @@ export const AIAssistantView: React.FC = () => {
     }
   };
 
+  const loadMemories = async () => {
+    try {
+      const list = await api.getAiMemories();
+      setMemories(Array.isArray(list) ? list : []);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleAddMemory = async () => {
+    const trimmed = newMemoryText.trim();
+    if (!trimmed) return;
+    try {
+      const saved = await api.saveAiMemory({ category: 'preference', content: trimmed });
+      setMemories((prev) => [saved, ...prev.filter((m) => m.id !== saved.id)]);
+      setNewMemoryText('');
+      addToast('Memory Saved', 'Gaami will remember this preference.', 'success');
+    } catch (err: any) {
+      addToast('Memory Error', err.message || 'Could not save memory.', 'error');
+    }
+  };
+
+  const handleUpdateMemory = async (id: string) => {
+    const trimmed = editingMemoryText.trim();
+    if (!trimmed) return;
+    try {
+      const updated = await api.updateAiMemory(id, { content: trimmed });
+      setMemories((prev) => prev.map((m) => (m.id === id ? updated : m)));
+      setEditingMemoryId(null);
+      setEditingMemoryText('');
+    } catch (err: any) {
+      addToast('Memory Error', err.message || 'Could not update memory.', 'error');
+    }
+  };
+
+  const handleDeleteMemory = async (id: string) => {
+    try {
+      await api.deleteAiMemory(id);
+      setMemories((prev) => prev.filter((m) => m.id !== id));
+    } catch (err: any) {
+      addToast('Memory Error', err.message || 'Could not delete memory.', 'error');
+    }
+  };
+
   const handleSelectConversation = async (id: string) => {
     try {
       setLoading(true);
@@ -544,6 +597,8 @@ export const AIAssistantView: React.FC = () => {
             provider: m.action_payload?._provider,
             model: m.action_payload?._model,
             toolsUsed: m.action_payload?._toolsUsed,
+            charts: m.action_payload?._charts,
+            citations: m.action_payload?._citations,
             created_at: m.created_at,
           })),
         );
@@ -752,7 +807,7 @@ export const AIAssistantView: React.FC = () => {
           { signal: controller.signal },
         );
       } catch (streamErr: any) {
-        if (streamErr?.name === 'AbortError' || streamStarted) throw streamErr;
+        if (streamErr?.name === 'AbortError' || streamStarted || streamErr?.isSseServerError) throw streamErr;
         res = await api.sendAiChatMessage(
           {
             conversationId: conversationIdRef.current,
@@ -792,6 +847,8 @@ export const AIAssistantView: React.FC = () => {
         provider: res.provider || 'openai',
         model: res.model,
         toolsUsed: res.toolsUsed,
+        charts: res.charts,
+        citations: res.citations,
         streaming: false,
         retryPrompt: query,
         created_at: new Date().toISOString(),
@@ -1163,6 +1220,118 @@ export const AIAssistantView: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+              {/* Sub-dropdown for Persistent User Memory */}
+              <div>
+                <button
+                  type="button"
+                  aria-expanded={openSubmenu === 'memory'}
+                  onClick={() => {
+                    const next = openSubmenu === 'memory' ? null : 'memory';
+                    setOpenSubmenu(next);
+                    if (next === 'memory') void loadMemories();
+                  }}
+                  className="w-full flex items-center justify-between px-3 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 font-medium">
+                    <Bookmark size={13} className="text-brand-600 dark:text-brand-400" />
+                    <span>Memory</span>
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-semibold">
+                      {memories.length}
+                    </span>
+                    <ChevronRight
+                      size={13}
+                      className={`transition-transform ${openSubmenu === 'memory' ? 'rotate-90' : ''}`}
+                    />
+                  </span>
+                </button>
+
+                {openSubmenu === 'memory' && (
+                  <div className="bg-slate-50/80 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 py-2 px-2.5 space-y-2 max-h-64 overflow-y-auto">
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={newMemoryText}
+                        onChange={(e) => setNewMemoryText(e.target.value)}
+                        placeholder="Add preference (e.g. Concise bullet answers)"
+                        className="flex-1 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-100"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleAddMemory()}
+                        className="px-2 py-1 rounded-lg bg-brand-600 text-white text-[10px] font-semibold cursor-pointer"
+                      >
+                        Save
+                      </button>
+                    </div>
+                    {memories.length === 0 ? (
+                      <p className="text-[11px] text-slate-400 px-1">No saved memories yet.</p>
+                    ) : (
+                      memories.map((m) => (
+                        <div
+                          key={m.id}
+                          className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1 text-[11px]"
+                        >
+                          {editingMemoryId === m.id ? (
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="text"
+                                value={editingMemoryText}
+                                onChange={(e) => setEditingMemoryText(e.target.value)}
+                                className="flex-1 px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-600 bg-transparent text-[11px]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => void handleUpdateMemory(m.id)}
+                                className="px-1.5 py-0.5 rounded bg-brand-600 text-white text-[10px] cursor-pointer"
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingMemoryId(null)}
+                                className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px] cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="text-slate-700 dark:text-slate-200 break-words flex-1">
+                                {m.content}
+                              </p>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingMemoryId(m.id);
+                                    setEditingMemoryText(m.content);
+                                  }}
+                                  className="text-[10px] text-brand-600 hover:underline cursor-pointer"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteMemory(m.id)}
+                                  className="p-0.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                                  title="Delete memory"
+                                >
+                                  <Trash2 size={11} />
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -1203,6 +1372,49 @@ export const AIAssistantView: React.FC = () => {
                 }`}
               >
                 <FormattedMessageContent content={msg.content} isUser={msg.role === 'user'} />
+
+                {Array.isArray(msg.charts) && msg.charts.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    {msg.charts.map((chart, cIdx) => (
+                      <div
+                        key={cIdx}
+                        className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2"
+                      >
+                        <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                          {chart.title}
+                        </div>
+                        <img
+                          src={chart.dataUrl}
+                          alt={chart.title}
+                          className="w-full max-w-md h-auto rounded-lg"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {Array.isArray(msg.citations) && msg.citations.length > 0 && (
+                  <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-1">
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      Sources
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {msg.citations.map((src, sIdx) => (
+                        <a
+                          key={sIdx}
+                          href={src.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-[10px] text-brand-700 dark:text-brand-300 hover:underline max-w-[240px] truncate"
+                          title={src.title || src.url}
+                        >
+                          <ExternalLink size={10} className="shrink-0" />
+                          <span className="truncate">{src.title || src.url}</span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {msg.role === 'assistant' && !msg.isError && !msg.streaming && (
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70 text-[10px] text-slate-400">

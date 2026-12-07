@@ -39,7 +39,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let error = 'Internal Server Error';
     let internalDetail = 'Internal server error';
 
-    if (status < 500 && exception instanceof HttpException) {
+    if ((status < 500 || status === HttpStatus.SERVICE_UNAVAILABLE) && exception instanceof HttpException) {
       if (typeof exceptionResponse === 'string') {
         publicMessage = exceptionResponse;
       } else if (
@@ -49,9 +49,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
       ) {
         const msg = (exceptionResponse as any).message;
         publicMessage = Array.isArray(msg) ? msg.join('; ') : String(msg);
-        error = (exceptionResponse as any).error || error;
+        error = (exceptionResponse as any).error || (status === HttpStatus.SERVICE_UNAVAILABLE ? 'Service Unavailable' : error);
       } else {
         publicMessage = exception.message;
+      }
+      if (status === HttpStatus.SERVICE_UNAVAILABLE && error === 'Internal Server Error') {
+        error = 'Service Unavailable';
       }
       internalDetail = publicMessage;
     } else {

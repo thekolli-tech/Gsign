@@ -327,6 +327,6 @@ describe('GSIGN General-Purpose OpenAI Assistant — Scenarios A–J, Attachment
 
     const aiService = new AiService(mockDb, {} as any, new AiProviderOrchestrator({ responses: { create: jest.fn() } } as any));
     await expect(aiService.getConversationMessages(tenantA, 'conv-1', viewerUser.id)).rejects.toThrow(NotFoundException);
-    expect(GSIGN_AI_TOOLS.length).toBe(7);
+    expect(GSIGN_AI_TOOLS.length).toBe(10);
   });
 });

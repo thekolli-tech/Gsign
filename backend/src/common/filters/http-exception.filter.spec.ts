@@ -1,4 +1,4 @@
-import { ArgumentsHost, BadRequestException, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import { ArgumentsHost, BadRequestException, HttpException, HttpStatus, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { HttpExceptionFilter } from './http-exception.filter';
 
 describe('HttpExceptionFilter (HTTP 500 Information Disclosure Prevention)', () => {
@@ -97,5 +97,22 @@ describe('HttpExceptionFilter (HTTP 500 Information Disclosure Prevention)', () 
     expect(loggedMsg).not.toContain('secret_tok_999');
     expect(loggedMsg).not.toContain('123456789012');
     expect(loggedMsg).toContain('[REDACTED]');
+  });
+
+  it('preserves intentional 503 ServiceUnavailableException messages instead of masking as Internal server error', () => {
+    const unavailable = new ServiceUnavailableException(
+      'OpenAI API key (OPENAI_API_KEY) is not configured on the backend.',
+    );
+    filter.catch(unavailable, createHost('/api/v1/ai/chat'));
+
+    expect(statusMock).toHaveBeenCalledWith(HttpStatus.SERVICE_UNAVAILABLE);
+    const body = jsonMock.mock.calls[0][0];
+    expect(body).toEqual(
+      expect.objectContaining({
+        statusCode: 503,
+        error: 'Service Unavailable',
+        message: 'OpenAI API key (OPENAI_API_KEY) is not configured on the backend.',
+      }),
+    );
   });
 });

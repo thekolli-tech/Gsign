@@ -1609,7 +1609,11 @@ export const api = {
         if (eventName === 'meta') handlers.onMeta?.(parsed);
         else if (eventName === 'tool') handlers.onTool?.(parsed);
         else if (eventName === 'delta' && typeof parsed?.delta === 'string') handlers.onDelta?.(parsed.delta);
-        else if (eventName === 'error') throw new Error(parsed?.message || 'AI streaming failed.');
+        else if (eventName === 'error') {
+          const sseErr: any = new Error(parsed?.message || 'AI streaming failed.');
+          sseErr.isSseServerError = true;
+          throw sseErr;
+        }
         else if (eventName === 'done') {
           finalPayload = parsed;
           handlers.onDone?.(parsed);
@@ -1645,6 +1649,49 @@ export const api = {
     });
     const data = await parseJsonSafe(res);
     if (!res.ok) throw new Error(data.message || 'Failed to delete conversation.');
+    return data;
+  },
+
+  async getAiMemories() {
+    const res = await fetch(`${API_BASE}/ai/memory`, {
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load memories.');
+    return data;
+  },
+
+  async saveAiMemory(payload: { category?: string; memoryKey?: string; content: string }) {
+    const res = await fetch(`${API_BASE}/ai/memory`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to save memory.');
+    return data;
+  },
+
+  async updateAiMemory(id: string, payload: { category?: string; content: string }) {
+    const res = await fetch(`${API_BASE}/ai/memory/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update memory.');
+    return data;
+  },
+
+  async deleteAiMemory(id: string) {
+    const res = await fetch(`${API_BASE}/ai/memory/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to delete memory.');
     return data;
   },
 

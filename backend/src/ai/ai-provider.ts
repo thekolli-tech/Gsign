@@ -2,6 +2,8 @@ import { Logger } from '@nestjs/common';
 import OpenAI from 'openai';
 import { AiToolContext, AiToolDefinition, executeGsignTool } from './ai-tools';
 import { ProcessedAiAttachment } from './ai-attachments';
+import { SandboxChartOutput } from './ai-sandbox';
+import { WebSearchResultItem } from './ai-web-search';
 
 export type AiProviderName = 'openai';
 
@@ -32,6 +34,8 @@ export interface ProviderRunResult {
     payload?: any;
   };
   toolsUsed?: string[];
+  charts?: SandboxChartOutput[];
+  citations?: WebSearchResultItem[];
 }
 
 export class AiProviderUnavailableError extends Error {
@@ -149,13 +153,16 @@ export class AiProviderOrchestrator {
     const maxOutputTokens = Number(process.env.OPENAI_MAX_OUTPUT_TOKENS || 4096);
     const client = this.getOpenAiClient(apiKey);
 
-    const openAiTools = tools.map((t) => ({
+    const openAiTools: any[] = tools.map((t) => ({
       type: 'function' as const,
       name: t.name,
       description: t.description,
       parameters: t.parameters,
       strict: false,
     }));
+    if (process.env.ENABLE_OPENAI_WEB_SEARCH === 'true') {
+      openAiTools.push({ type: 'web_search' });
+    }
 
     const inputItems: any[] = history.map((h) => ({
       role: h.role,
@@ -166,8 +173,35 @@ export class AiProviderOrchestrator {
     inputItems.push({ role: 'user', content: userContent });
 
     const toolsUsed: string[] = [];
+    const collectedCharts: SandboxChartOutput[] = [];
+    const collectedCitations: WebSearchResultItem[] = [];
+    const seenCitationUrls = new Set<string>();
     let lastActionHint: ProviderRunResult['action'] | undefined;
     const totalUsage: ProviderUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+
+    const pushCitations = (items: WebSearchResultItem[] | undefined) => {
+      if (!Array.isArray(items)) return;
+      for (const item of items) {
+        if (!item?.url || seenCitationUrls.has(item.url)) continue;
+        seenCitationUrls.add(item.url);
+        collectedCitations.push({
+          title: item.title || item.url,
+          url: item.url,
+          snippet: item.snippet || '',
+        });
+      }
+    };
+
+    const collectToolArtifacts = (toolName: string, execRes: any) => {
+      if (toolName === 'run_python_analysis' && Array.isArray(execRes?.data?.charts)) {
+        for (const ch of execRes.data.charts) {
+          if (ch?.dataUrl) collectedCharts.push(ch);
+        }
+      }
+      if (toolName === 'web_search' && Array.isArray(execRes?.data?.results)) {
+        pushCitations(execRes.data.results);
+      }
+    };
 
     try {
       for (let round = 0; round < 5; round++) {
@@ -196,6 +230,8 @@ export class AiProviderOrchestrator {
               usage: totalUsage,
               action: lastActionHint || { type: 'general' },
               toolsUsed,
+              charts: collectedCharts.length > 0 ? collectedCharts : undefined,
+              citations: collectedCitations.length > 0 ? collectedCitations : undefined,
             };
           }
 
@@ -206,6 +242,7 @@ export class AiProviderOrchestrator {
               const parsedArgs = this.safeJsonParse(fc.arguments);
               const execRes = await executeGsignTool(fc.name, parsedArgs, toolContext);
               toolsUsed.push(fc.name);
+              collectToolArtifacts(fc.name, execRes);
               if (execRes.actionHint) lastActionHint = execRes.actionHint;
               streamCallbacks.onToolStatus?.(fc.name, 'done');
               inputItems.push({
@@ -244,6 +281,7 @@ export class AiProviderOrchestrator {
             const parsedArgs = this.safeJsonParse(fc.arguments);
             const execRes = await executeGsignTool(fc.name, parsedArgs, toolContext);
             toolsUsed.push(fc.name);
+            collectToolArtifacts(fc.name, execRes);
             if (execRes.actionHint) lastActionHint = execRes.actionHint;
             streamCallbacks?.onToolStatus?.(fc.name, 'done');
             inputItems.push({
@@ -254,6 +292,8 @@ export class AiProviderOrchestrator {
           }
           continue;
         }
+
+        pushCitations(this.extractOpenAiCitations(response));
 
         const text = this.extractOpenAiOutputText(response);
         if (!text) {
@@ -272,6 +312,8 @@ export class AiProviderOrchestrator {
           usage: totalUsage,
           action: lastActionHint || { type: 'general' },
           toolsUsed,
+          charts: collectedCharts.length > 0 ? collectedCharts : undefined,
+          citations: collectedCitations.length > 0 ? collectedCitations : undefined,
         };
       }
 
@@ -370,6 +412,29 @@ export class AiProviderOrchestrator {
       }
     }
     return chunks.join('\n').trim();
+  }
+
+  private extractOpenAiCitations(response: any): WebSearchResultItem[] {
+    const out: WebSearchResultItem[] = [];
+    const outputItems: any[] = Array.isArray(response?.output) ? response.output : [];
+    for (const item of outputItems) {
+      if (item?.type === 'message' && Array.isArray(item.content)) {
+        for (const c of item.content) {
+          if (Array.isArray(c?.annotations)) {
+            for (const ann of c.annotations) {
+              if (ann?.type === 'url_citation' && typeof ann.url === 'string') {
+                out.push({
+                  title: ann.title || ann.url,
+                  url: ann.url,
+                  snippet: '',
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+    return out;
   }
 
   private safeJsonParse(raw: any): any {
