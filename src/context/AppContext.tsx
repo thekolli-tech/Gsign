@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { 
   Agreement, 
   Receipt, 
@@ -82,7 +83,7 @@ export interface SessionUser {
 
 interface AppContextType {
   theme: ThemeMode;
-  toggleTheme: () => void;
+  toggleTheme: (e?: React.MouseEvent | { clientX?: number; clientY?: number }) => void;
   activeView: ActiveView;
   setActiveView: (view: ActiveView) => void;
   currentRole: UserRole;
@@ -581,12 +582,66 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => window.removeEventListener('gsign:session-expired', onSessionExpired);
   }, [clearWorkspaceState, replaceActiveView]);
 
-  const toggleTheme = () => {
-    setTheme(prev => {
-      const next = prev === 'dark' ? 'light' : 'dark';
+  const toggleTheme = (e?: React.MouseEvent | { clientX?: number; clientY?: number }) => {
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    const applyNextTheme = () => {
+      localStorage.setItem('gsign_theme', next);
+      document.documentElement.classList.toggle('dark', next === 'dark');
+      setTheme(next);
       addToast('Theme Switched', `Switched to ${next} mode`, 'info');
-      return next;
+    };
+
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (typeof doc.startViewTransition !== 'function' || reducedMotion) {
+      applyNextTheme();
+      return;
+    }
+
+    const x =
+      typeof e?.clientX === 'number' && e.clientX > 0
+        ? e.clientX
+        : typeof window !== 'undefined'
+          ? window.innerWidth * 0.92
+          : 0;
+    const y =
+      typeof e?.clientY === 'number' && e.clientY > 0
+        ? e.clientY
+        : 32;
+
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+
+    const transition = doc.startViewTransition(() => {
+      flushSync(() => {
+        applyNextTheme();
+      });
     });
+
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 680,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          },
+        );
+      })
+      .catch(() => {});
   };
 
   const addToast = (title: string, message: string, type: ToastMessage['type'] = 'success') => {
