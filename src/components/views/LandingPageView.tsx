@@ -11,6 +11,7 @@ import { FilmProblemReel } from '../landing/film/FilmProblemReel';
 import { FilmSolutionReel } from '../landing/film/FilmSolutionReel';
 import { FilmOfferingReel } from '../landing/film/FilmOfferingReel';
 import { PresentationVideoHUD } from '../landing/film/PresentationVideoHUD';
+import { ChapterBridge } from '../landing/film/FilmStageTransition';
 
 export const LandingPageView: React.FC = () => {
   const { setActiveView, setPreselectedPlan } = useApp();
@@ -54,11 +55,17 @@ export const LandingPageView: React.FC = () => {
           onWatchStory={() => scrollToSection('problem')}
         />
 
+        <ChapterBridge label="Act I · The Problem" />
+
         {/* Reel 01: Chapter 01 · What Is the Problem? */}
         <FilmProblemReel />
 
+        <ChapterBridge label="Act II · The Solution" />
+
         {/* Reel 02: Chapter 02 · What Is the Solution? */}
         <FilmSolutionReel />
+
+        <ChapterBridge label="Act III · What We Offer" />
 
         {/* Reel 03: Chapter 03 · What We Are Offering (About GSign) */}
         <FilmOfferingReel onRegister={goToRegister} />
@@ -66,12 +73,16 @@ export const LandingPageView: React.FC = () => {
         {/* Dual Counter-Scrolling Agreement & Industry Ribbon */}
         <AgreementMarquee />
 
+        <ChapterBridge label="Act IV · Transparent Plans" />
+
         {/* Chapter 04: Price */}
         <LandingPricing
           onSelectPlan={handleSelectPlan}
           onContactSales={() => setActiveView('contact_sales')}
           onViewFullPricing={() => setActiveView('pricing')}
         />
+
+        <ChapterBridge label="Act V · Connect With Us" />
 
         {/* Chapter 05: How to Connect With Us */}
         <GsConnectChapter

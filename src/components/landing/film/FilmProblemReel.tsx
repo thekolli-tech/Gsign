@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Clock, FileWarning, FolderSearch } from 'lucide-react';
 import { easeOutCubic, lerp, scrollToSectionProgress, seg, useScrollScrub } from './useScrollScrub';
+import { getReelTransitionStyle } from './FilmStageTransition';
 
 const PROBLEM_SCENES = [
   {
@@ -56,10 +57,13 @@ export const FilmProblemReel: React.FC = () => {
     <section
       id="problem"
       ref={containerRef}
-      className="relative lg:h-[300vh] border-b border-[#E8A8B8]/40 dark:border-[#C86B82]/20"
+      className="relative lg:h-[300vh]"
     >
       <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] flex items-center py-12 lg:py-0 overflow-hidden">
-        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <div
+          className="mx-auto w-full max-w-6xl px-4 sm:px-6"
+          style={getReelTransitionStyle(p, { fadeInStart: true, fadeOutEnd: true })}
+        >
           <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
             {/* Left Narrative Frame (Scrubbed by Scroll) */}
             <div className="lg:col-span-6 space-y-5">

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, CheckCircle2, ChevronDown, Lock, ShieldCheck, Sparkles, Stamp } from 'lucide-react';
 import { easeOutCubic, lerp, seg, useScrollScrub } from './useScrollScrub';
+import { getReelTransitionStyle } from './FilmStageTransition';
 
 interface FilmOpeningReelProps {
   onRegister: () => void;
@@ -32,7 +33,7 @@ export const FilmOpeningReel: React.FC<FilmOpeningReelProps> = ({
     <section
       id="top"
       ref={containerRef}
-      className="relative lg:h-[240vh] bg-gradient-to-br from-[#FDF5F7] via-[#F6D5DC] to-[#E8A8B8] dark:from-[#2B1B1E] dark:via-[#3B2429] dark:to-[#4A2C33] text-[#2B1B1E] dark:text-[#F6D5DC] border-b border-[#E8A8B8]/50 dark:border-[#C86B82]/25"
+      className="relative lg:h-[240vh] bg-gradient-to-br from-[#FDF5F7] via-[#F6D5DC] to-[#E8A8B8] dark:from-[#2B1B1E] dark:via-[#3B2429] dark:to-[#4A2C33] text-[#2B1B1E] dark:text-[#F6D5DC]"
     >
       <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] flex items-center overflow-hidden">
         {/* Scroll-scrubbed parallax ambient orbs */}
@@ -49,7 +50,10 @@ export const FilmOpeningReel: React.FC<FilmOpeningReelProps> = ({
           }}
         />
 
-        <div className="relative mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div
+          className="relative mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8"
+          style={getReelTransitionStyle(p, { fadeInStart: false, fadeOutEnd: true })}
+        >
           <div className="grid items-center gap-10 lg:grid-cols-12">
             {/* Left Copy */}
             <div className="text-center lg:col-span-6 lg:text-left">

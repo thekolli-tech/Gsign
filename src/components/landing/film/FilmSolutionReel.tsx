@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, FolderLock, Layers, PenTool, ShieldCheck, Sparkles, Stamp } from 'lucide-react';
 import { easeOutCubic, lerp, scrollToSectionProgress, seg, useScrollScrub } from './useScrollScrub';
+import { getReelTransitionStyle } from './FilmStageTransition';
 
 const SOLUTION_STEPS = [
   {
@@ -39,10 +40,13 @@ export const FilmSolutionReel: React.FC = () => {
     <section
       id="solution"
       ref={containerRef}
-      className="relative lg:h-[300vh] bg-violet-100/35 dark:bg-rose-950/25 border-b border-[#E8A8B8]/40 dark:border-[#C86B82]/20"
+      className="relative lg:h-[300vh] bg-violet-100/35 dark:bg-rose-950/25"
     >
       <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] flex items-center py-12 lg:py-0 overflow-hidden">
-        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <div
+          className="mx-auto w-full max-w-6xl px-4 sm:px-6"
+          style={getReelTransitionStyle(p, { fadeInStart: true, fadeOutEnd: true })}
+        >
           <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
             {/* Left: Scroll-Driven Vertical Filling Ink Thread */}
             <div className="lg:col-span-6 space-y-5">
