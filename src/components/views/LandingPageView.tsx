@@ -1,15 +1,15 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { LandingHeader } from '../landing/LandingHeader';
-import { LandingHowItWorks } from '../landing/LandingHowItWorks';
 import { LandingPricing } from '../landing/LandingPricing';
 import { LandingFooter } from '../landing/LandingFooter';
 import { AgreementMarquee, SakuraOverlay, ScrollProgressBar } from '../landing/MotionPrimitives';
 import { ChapterScrollRail, StoryAmbientCanvas } from '../landing/story/StoryAmbientCanvas';
-import { GsInteractiveHero } from '../landing/story/GsInteractiveHero';
-import { GsAboutSection } from '../landing/story/GsAboutSection';
-import { GsPlaygroundSection } from '../landing/story/GsPlaygroundSection';
-import { GsConnectChapter, GsProblemChapter } from '../landing/story/GsStoryChapters';
+import { GsConnectChapter } from '../landing/story/GsStoryChapters';
+import { FilmOpeningReel } from '../landing/film/FilmOpeningReel';
+import { FilmProblemReel } from '../landing/film/FilmProblemReel';
+import { FilmSolutionReel } from '../landing/film/FilmSolutionReel';
+import { FilmOfferingReel } from '../landing/film/FilmOfferingReel';
 
 export const LandingPageView: React.FC = () => {
   const { setActiveView, setPreselectedPlan } = useApp();
@@ -32,7 +32,7 @@ export const LandingPageView: React.FC = () => {
   };
 
   return (
-    <div id="top" className="relative min-h-screen flex flex-col glass-canvas text-slate-950 antialiased">
+    <div className="relative min-h-screen flex flex-col glass-canvas text-slate-950 antialiased">
       <ScrollProgressBar />
       <StoryAmbientCanvas />
       <SakuraOverlay />
@@ -46,26 +46,25 @@ export const LandingPageView: React.FC = () => {
       />
 
       <main className="relative z-10 flex-1">
-        {/* Hero Opening */}
-        <GsInteractiveHero
+        {/* Reel 00: Opening Living Contract Film */}
+        <FilmOpeningReel
           onRegister={goToRegister}
-          onAbout={() => scrollToSection('problem')}
+          onWatchStory={() => scrollToSection('problem')}
         />
 
-        {/* Chapter 01: What Is the Problem? */}
-        <GsProblemChapter onSeeSolution={() => scrollToSection('solution')} />
+        {/* Reel 01: Chapter 01 · What Is the Problem? */}
+        <FilmProblemReel />
 
-        {/* Chapter 02: What Is the Solution? (Scroll Ink Thread + Live Template & Signature Sandbox) */}
-        <div id="solution">
-          <LandingHowItWorks />
-          <GsPlaygroundSection onRegister={goToRegister} />
-        </div>
+        {/* Reel 02: Chapter 02 · What Is the Solution? */}
+        <FilmSolutionReel />
 
-        {/* Chapter 03: What We Are Offering (Complete About GSign Product Deep-Dive + Marquee) */}
+        {/* Reel 03: Chapter 03 · What We Are Offering (About GSign) */}
+        <FilmOfferingReel onRegister={goToRegister} />
+
+        {/* Dual Counter-Scrolling Agreement & Industry Ribbon */}
         <AgreementMarquee />
-        <GsAboutSection onRegister={goToRegister} />
 
-        {/* Chapter 04: Price (Security Shield & Live Subscription Plans) */}
+        {/* Chapter 04: Price */}
         <LandingPricing
           onSelectPlan={handleSelectPlan}
           onContactSales={() => setActiveView('contact_sales')}
