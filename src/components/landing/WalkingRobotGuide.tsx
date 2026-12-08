@@ -359,26 +359,26 @@ export const WalkingRobotGuide: React.FC = () => {
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
-    const targetX = vw < 640 ? 14 : Math.min(64, Math.max(24, vw * 0.05));
-    const defaultBottom = vw < 640 ? 16 : 40;
+    const targetX = Math.max(12, vw - (vw < 640 ? 96 : 118));
+    const defaultBottom = 16;
     setBubbleStep(getInitialBubbleStep(activeView, memory.name || firstName));
 
     if (prefersReduced) {
       posRef.current = { x: targetX, bottom: defaultBottom };
       setPos(posRef.current);
-      setPhase('asking');
+      setPhase('resting');
       setPose('present');
       return;
     }
 
-    posRef.current = { x: -110, bottom: defaultBottom };
+    posRef.current = { x: vw + 40, bottom: defaultBottom };
     setPos(posRef.current);
-    setDirection(1);
+    setDirection(-1);
     setPose('confident');
-    physRef.current.prevX = -110;
-    physRef.current.walkFromX = -110;
+    physRef.current.prevX = vw + 40;
+    physRef.current.walkFromX = vw + 40;
     physRef.current.walkToX = targetX;
-    physRef.current.walkDurMs = 2800;
+    physRef.current.walkDurMs = 2000;
     physRef.current.walkStartMs = performance.now();
     physRef.current.walkActive = true;
     setPhase('walking-in');
@@ -416,8 +416,8 @@ export const WalkingRobotGuide: React.FC = () => {
           p.walkActive = false;
           setPos({ ...posRef.current });
           setPose('present');
-          setPhase((cur) => (cur === 'walking-out' ? 'resting' : 'asking'));
-          p.yv = 190; // soft settle on arrival
+          setPhase('resting');
+          p.yv = 140; // soft settle on arrival
         }
       }
 
@@ -1061,7 +1061,7 @@ export const WalkingRobotGuide: React.FC = () => {
         <div
           className={`fixed inset-x-3 bottom-3 z-50 max-h-[76dvh] flex flex-col sm:absolute sm:inset-x-auto sm:w-[340px] md:w-[360px] sm:max-h-[calc(100dvh-32px)] rounded-2xl glass-panel-elevated overflow-hidden shadow-2xl ${
             anchorRight ? 'sm:right-0' : 'sm:left-0'
-          } ${openBelow ? 'sm:top-48 md:top-56 sm:bottom-auto' : 'sm:bottom-48 md:bottom-56'}`}
+          } ${openBelow ? 'sm:top-32 sm:bottom-auto' : 'sm:bottom-32'}`}
         >
           <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#C86B82] to-[#9E3F55] px-3.5 py-2 text-white shrink-0">
             <div className="flex items-center gap-2">
@@ -1219,7 +1219,7 @@ export const WalkingRobotGuide: React.FC = () => {
           style={{ transformOrigin: 'bottom center', willChange: 'transform' }}
         >
           {isWalking ? (
-            <div className="relative h-32 sm:h-44 md:h-52 w-20 sm:w-28 md:w-32">
+            <div className="relative h-20 sm:h-24 w-14 sm:w-16">
               {WALK_FRAMES.map((src, idx) => (
                 <img
                   key={idx}
@@ -1230,7 +1230,7 @@ export const WalkingRobotGuide: React.FC = () => {
                   alt="INK walking"
                   draggable={false}
                   style={{ opacity: idx === 0 ? 1 : 0 }}
-                  className="absolute inset-0 h-full w-full object-contain object-bottom drop-shadow-[0_12px_22px_rgba(43,27,30,0.38)]"
+                  className="absolute inset-0 h-full w-full object-contain object-bottom drop-shadow-[0_10px_18px_rgba(43,27,30,0.34)]"
                 />
               ))}
             </div>
@@ -1239,16 +1239,16 @@ export const WalkingRobotGuide: React.FC = () => {
               src={FLOOR_POSE_SRC[pose]}
               alt="INK - GSign AI Companion"
               draggable={false}
-              className="h-32 sm:h-44 md:h-52 w-auto object-contain drop-shadow-[0_12px_22px_rgba(43,27,30,0.38)]"
+              className="h-20 sm:h-24 w-auto object-contain drop-shadow-[0_10px_18px_rgba(43,27,30,0.34)]"
             />
           )}
         </div>
         <div
           ref={shadowRef}
-          className="h-2.5 w-20 rounded-full bg-[#2B1B1E]/25 dark:bg-black/45 blur-[3px] -mt-1"
+          className="h-2 w-14 rounded-full bg-[#2B1B1E]/25 dark:bg-black/45 blur-[3px] -mt-1"
         />
-        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#9E3F55] px-3 py-1 text-[11px] font-bold text-white shadow-sm group-hover:bg-[#7A1E33]">
-          <MessageCircle size={11} />
+        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#9E3F55] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm group-hover:bg-[#7A1E33]">
+          <MessageCircle size={10} />
           <span>Talk to INK</span>
         </span>
       </button>
