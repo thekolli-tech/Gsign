@@ -54,10 +54,10 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => handleSectionClick('features')}
-            className="inline-flex items-center gap-1 transition-colors hover:text-[#2B1B1E] dark:hover:text-white cursor-pointer"
+            onClick={() => handleSectionClick('about')}
+            className="transition-colors hover:text-[#2B1B1E] dark:hover:text-white cursor-pointer"
           >
-            <span>AI Assistant</span>
+            About
           </button>
           <button
             type="button"
