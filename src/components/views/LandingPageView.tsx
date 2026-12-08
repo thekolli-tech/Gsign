@@ -33,7 +33,7 @@ export const LandingPageView: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col glass-canvas text-slate-950 antialiased">
+    <div className="relative min-h-screen flex flex-col glass-canvas text-[#2B1B1E] dark:text-[#F6D5DC] antialiased">
       <ScrollProgressBar />
       <StoryAmbientCanvas />
       <SakuraOverlay />

@@ -277,7 +277,7 @@ export const GsConnectChapter: React.FC<GsConnectChapterProps> = ({
             <button
               type="button"
               onClick={onContactSales}
-              className="relative z-10 mt-6 inline-flex items-center justify-center gap-2 rounded-xl border border-[#9E3F55]/50 bg-white/85 dark:bg-[#2B1B1E]/85 py-2.5 text-xs font-semibold text-[#7A1E33] dark:text-[#F6D5DC] hover:bg-white cursor-pointer"
+              className="relative z-10 mt-6 inline-flex items-center justify-center gap-2 rounded-xl border border-[#9E3F55]/50 bg-white/85 dark:bg-[#2B1B1E]/85 py-2.5 text-xs font-semibold text-[#7A1E33] dark:text-[#F6D5DC] hover:bg-white dark:hover:bg-[#4A2C33] cursor-pointer"
             >
               <PhoneCall size={13} />
               <span>Contact Sales Team</span>

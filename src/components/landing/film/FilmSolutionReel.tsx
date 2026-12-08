@@ -132,12 +132,12 @@ export const FilmSolutionReel: React.FC = () => {
                 >
                   {activeIdx === 0 && (
                     <div className="space-y-2.5">
-                      <div className="rounded-xl bg-[#FDF5F7] dark:bg-[#2B1B1E]/80 border border-[#C86B82]/35 p-3.5 text-xs font-medium">
+                      <div className="rounded-xl bg-[#FDF5F7] dark:bg-[#2B1B1E]/80 border border-[#C86B82]/35 p-3.5 text-xs font-medium text-[#2B1B1E] dark:text-[#F6D5DC]">
                         Prompt: “Create a Mutual NDA for 3 years in Karnataka”
                       </div>
                       <div className="grid grid-cols-2 gap-2 text-[11px]">
                         {['Mutuality: Bilateral', 'Survival: 3 Years', 'Jurisdiction: Karnataka', 'Store: false (Private)'].map((tok) => (
-                          <div key={tok} className="rounded-lg bg-white/90 dark:bg-[#3B2429]/90 px-3 py-2 font-mono font-semibold border border-[#E8A8B8]/40 flex items-center gap-1.5">
+                          <div key={tok} className="rounded-lg bg-white/90 dark:bg-[#3B2429]/90 px-3 py-2 font-mono font-semibold text-[#2B1B1E] dark:text-[#F6D5DC] border border-[#E8A8B8]/40 flex items-center gap-1.5">
                             <CheckCircle2 size={12} className="text-emerald-600 shrink-0" />
                             <span>{tok}</span>
                           </div>
@@ -152,7 +152,7 @@ export const FilmSolutionReel: React.FC = () => {
                         <ShieldCheck size={16} />
                         <span>IT Act, 2000 First Schedule Check: Eligible for eSign</span>
                       </div>
-                      <div className="rounded-xl bg-white/90 dark:bg-[#2B1B1E]/85 p-4 border border-[#E8A8B8]/45 text-xs space-y-1.5">
+                      <div className="rounded-xl bg-white/90 dark:bg-[#2B1B1E]/85 p-4 border border-[#E8A8B8]/45 text-xs text-[#2B1B1E] dark:text-[#F6D5DC] space-y-1.5">
                         <div className="font-bold">Structured Clauses Mapped:</div>
                         <div>1. Recitals &amp; Party Legal Capacities</div>
                         <div>2. Bilateral Confidentiality &amp; Exclusions</div>
@@ -163,7 +163,7 @@ export const FilmSolutionReel: React.FC = () => {
 
                   {activeIdx === 2 && (
                     <div className="space-y-3">
-                      <div className="rounded-xl bg-white/90 dark:bg-[#2B1B1E]/85 p-4 border border-[#E8A8B8]/45 space-y-2 text-xs">
+                      <div className="rounded-xl bg-white/90 dark:bg-[#2B1B1E]/85 p-4 border border-[#E8A8B8]/45 space-y-2 text-xs text-[#2B1B1E] dark:text-[#F6D5DC]">
                         <div className="flex items-center justify-between font-bold">
                           <span>Signer #1 · Email OTP Verified</span>
                           <CheckCircle2 size={14} className="text-emerald-600" />

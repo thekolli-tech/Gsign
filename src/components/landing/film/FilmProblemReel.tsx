@@ -112,7 +112,7 @@ export const FilmProblemReel: React.FC = () => {
                       className={`rounded-full px-3 py-1 font-mono text-[10px] font-bold transition-all cursor-pointer ${
                         idx === activeIdx
                           ? 'bg-[#9E3F55] text-white shadow-xs'
-                          : 'bg-white/60 dark:bg-[#3B2429]/60 text-[#2B1B1E]/70 dark:text-[#F6D5DC]/70 hover:bg-white'
+                          : 'bg-white/60 dark:bg-[#3B2429]/60 text-[#2B1B1E]/75 dark:text-[#F6D5DC]/80 hover:bg-white dark:hover:bg-[#4A2C33]'
                       }`}
                     >
                       {s.num} · {s.title.split(' ')[0]}
@@ -161,7 +161,7 @@ export const FilmProblemReel: React.FC = () => {
                               transform: `translateX(${lerp(24 * (sIdx + 1), 0, localT)}px)`,
                               opacity: lerp(0.4, 1, localT),
                             }}
-                            className="rounded-xl border border-amber-400/45 bg-white/90 dark:bg-[#2B1B1E]/90 px-4 py-3 text-xs font-semibold flex items-center justify-between"
+                            className="rounded-xl border border-amber-400/45 bg-white/90 dark:bg-[#2B1B1E]/90 px-4 py-3 text-xs font-semibold text-[#2B1B1E] dark:text-[#F6D5DC] flex items-center justify-between"
                           >
                             <span>{stepLabel}</span>
                             <Clock size={14} className="text-amber-600" />
@@ -181,7 +181,7 @@ export const FilmProblemReel: React.FC = () => {
                         <div className="text-sm font-bold text-rose-700 dark:text-rose-300">
                           IT Act First Schedule &amp; Stamp Duty Unchecked
                         </div>
-                        <p className="text-[11px] opacity-80">
+                        <p className="text-[11px] text-[#2B1B1E]/85 dark:text-[#F6D5DC]/85">
                           Generic PDFs fail to flag excluded instruments or state stamp-duty rules before execution.
                         </p>
                       </div>
@@ -192,7 +192,7 @@ export const FilmProblemReel: React.FC = () => {
                     <div className="w-full max-w-sm space-y-3">
                       <div
                         style={{ transform: `translateY(${lerp(18, 0, localT)}px)` }}
-                        className="rounded-2xl border border-rose-400/45 bg-white/90 dark:bg-[#2B1B1E]/90 p-5 font-mono text-xs space-y-2"
+                        className="rounded-2xl border border-rose-400/45 bg-white/90 dark:bg-[#2B1B1E]/90 p-5 font-mono text-xs text-[#2B1B1E] dark:text-[#F6D5DC] space-y-2"
                       >
                         <div className="text-rose-600 dark:text-rose-400 font-bold">VERIFICATION FAILED</div>
                         <div>Signer IP: UNKNOWN</div>
