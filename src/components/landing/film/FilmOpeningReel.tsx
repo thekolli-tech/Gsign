@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, CheckCircle2, ChevronDown, Lock, ShieldCheck, Sparkles, Stamp } from 'lucide-react';
 import { easeOutCubic, lerp, seg, useScrollScrub } from './useScrollScrub';
 import { getReelTransitionStyle } from './FilmStageTransition';
+import { AgreementPageSheet } from './AgreementPageSheet';
 
 interface FilmOpeningReelProps {
   onRegister: () => void;
@@ -51,26 +52,31 @@ export const FilmOpeningReel: React.FC<FilmOpeningReelProps> = ({
         />
 
         <div
-          className="relative mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8"
+          className="relative mx-auto w-full max-w-7xl py-6 sm:py-8"
           style={getReelTransitionStyle(p, { fadeInStart: false, fadeOutEnd: true })}
         >
+          <AgreementPageSheet
+            pageNumber="01"
+            totalPages="06"
+            articleLabel="PREAMBLE & RECITALS · MASTER AGREEMENT"
+          >
           <div className="grid items-center gap-10 lg:grid-cols-12">
             {/* Left Copy */}
             <div className="text-center lg:col-span-6 lg:text-left">
               <div className="inline-flex items-center gap-2 rounded-full liquid-glass-dark px-3.5 py-1 text-xs font-semibold">
                 <Sparkles size={13} className="text-[#9E3F55] dark:text-[#E8A8B8]" />
-                <span>THE GSIGN STORY · SCROLL TO PLAY</span>
+                <span>BETWEEN: YOUR ORGANISATION &amp; GSIGN</span>
               </div>
 
-              <h1 className="mt-5 text-4xl font-extrabold leading-[1.06] tracking-tight sm:text-5xl lg:text-[56px]">
+              <h1 className="mt-4 text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">
                 Where Words Become{' '}
                 <span className="bg-gradient-to-r from-[#7A1E33] to-[#C86B82] dark:from-[#F6D5DC] dark:to-[#C86B82] bg-clip-text text-transparent">
                   Binding.
                 </span>
               </h1>
 
-              <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-[#2B1B1E]/85 dark:text-[#F6D5DC]/85 sm:text-base lg:mx-0">
-                Scroll down to watch how GSign transforms broken agreement workflows—from a raw prompt to a signed, SHA-256 sealed contract.
+              <p className="mx-auto mt-3.5 max-w-lg text-xs sm:text-sm leading-relaxed text-[#2B1B1E]/85 dark:text-[#F6D5DC]/85 lg:mx-0">
+                <strong className="font-mono text-[#7A1E33] dark:text-[#E8A8B8]">WHEREAS</strong>, teams lose days drafting, chasing, and verifying contracts; scroll through Pages 01–06 of this Agreement to see how GSign solves every clause.
               </p>
 
               <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
@@ -209,6 +215,7 @@ export const FilmOpeningReel: React.FC<FilmOpeningReelProps> = ({
               </div>
             </div>
           </div>
+          </AgreementPageSheet>
         </div>
       </div>
     </section>

@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, Clock, FileWarning, FolderSearch } from 'lucide-react';
 import { easeOutCubic, lerp, scrollToSectionProgress, seg, useScrollScrub } from './useScrollScrub';
 import { getReelTransitionStyle } from './FilmStageTransition';
+import { AgreementPageSheet } from './AgreementPageSheet';
 
 const PROBLEM_SCENES = [
   {
@@ -59,12 +60,17 @@ export const FilmProblemReel: React.FC = () => {
       ref={containerRef}
       className="relative lg:h-[300vh]"
     >
-      <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] flex items-center py-12 lg:py-0 overflow-hidden">
+      <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] flex items-center py-8 lg:py-0 overflow-hidden">
         <div
-          className="mx-auto w-full max-w-6xl px-4 sm:px-6"
+          className="mx-auto w-full max-w-6xl"
           style={getReelTransitionStyle(p, { fadeInStart: true, fadeOutEnd: true })}
         >
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
+          <AgreementPageSheet
+            pageNumber="02"
+            totalPages="06"
+            articleLabel="ARTICLE I · STATEMENT OF THE PROBLEM"
+          >
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             {/* Left Narrative Frame (Scrubbed by Scroll) */}
             <div className="lg:col-span-6 space-y-5">
               <div className="flex items-center gap-3">
@@ -208,11 +214,12 @@ export const FilmProblemReel: React.FC = () => {
                 </div>
 
                 <div className="relative z-10 text-[11px] font-medium text-[#2B1B1E]/70 dark:text-[#F6D5DC]/70">
-                  Keep scrolling to see how GSign solves every single bottleneck →
+                  Proceed to Article II (Page 03) for the GSign Solution →
                 </div>
               </div>
             </div>
           </div>
+          </AgreementPageSheet>
         </div>
       </div>
     </section>

@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 export const STORY_CHAPTERS = [
-  { id: 'problem', num: '01', label: 'Problem' },
-  { id: 'solution', num: '02', label: 'Solution' },
-  { id: 'about', num: '03', label: 'Offering' },
-  { id: 'pricing', num: '04', label: 'Pricing' },
-  { id: 'connect', num: '05', label: 'Connect' },
+  { id: 'top', num: 'P1', label: 'Preamble' },
+  { id: 'problem', num: 'P2', label: 'Problem' },
+  { id: 'solution', num: 'P3', label: 'Solution' },
+  { id: 'about', num: 'P4', label: 'Offerings' },
+  { id: 'pricing', num: 'P5', label: 'Pricing' },
+  { id: 'connect', num: 'P6', label: 'Execution' },
 ];
 
 export const StoryAmbientCanvas: React.FC = () => {

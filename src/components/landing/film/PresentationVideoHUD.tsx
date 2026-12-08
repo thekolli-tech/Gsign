@@ -6,12 +6,12 @@ interface PresentationVideoHUDProps {
 }
 
 const CUT_MARKS = [
-  { id: 'top', label: '00 Intro' },
-  { id: 'problem', label: '01 Problem' },
-  { id: 'solution', label: '02 Solution' },
-  { id: 'about', label: '03 Offer' },
-  { id: 'pricing', label: '04 Price' },
-  { id: 'connect', label: '05 Connect' },
+  { id: 'top', label: 'P1 Intro' },
+  { id: 'problem', label: 'P2 Problem' },
+  { id: 'solution', label: 'P3 Solution' },
+  { id: 'about', label: 'P4 Offer' },
+  { id: 'pricing', label: 'P5 Price' },
+  { id: 'connect', label: 'P6 Sign' },
 ];
 
 export const PresentationVideoHUD: React.FC<PresentationVideoHUDProps> = ({

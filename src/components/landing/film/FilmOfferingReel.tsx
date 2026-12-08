@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { easeOutCubic, lerp, scrollToSectionProgress, seg, useScrollScrub } from './useScrollScrub';
 import { getReelTransitionStyle } from './FilmStageTransition';
+import { AgreementPageSheet } from './AgreementPageSheet';
 
 const OFFERINGS = [
   {
@@ -72,12 +73,17 @@ export const FilmOfferingReel: React.FC<{ onRegister: () => void }> = ({ onRegis
       ref={containerRef}
       className="relative lg:h-[320vh]"
     >
-      <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] flex items-center py-12 lg:py-0 overflow-hidden">
+      <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] flex items-center py-8 lg:py-0 overflow-hidden">
         <div
-          className="mx-auto w-full max-w-6xl px-4 sm:px-6"
+          className="mx-auto w-full max-w-6xl"
           style={getReelTransitionStyle(p, { fadeInStart: true, fadeOutEnd: true })}
         >
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
+          <AgreementPageSheet
+            pageNumber="04"
+            totalPages="06"
+            articleLabel="ARTICLE III · SCHEDULE A — WHAT WE OFFER (ABOUT GSIGN)"
+          >
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             {/* Left: Complete Product Explanation Index */}
             <div className="lg:col-span-5 space-y-5">
               <div>
@@ -182,6 +188,7 @@ export const FilmOfferingReel: React.FC<{ onRegister: () => void }> = ({ onRegis
               </div>
             </div>
           </div>
+          </AgreementPageSheet>
         </div>
       </div>
     </section>

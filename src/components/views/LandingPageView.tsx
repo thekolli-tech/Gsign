@@ -13,6 +13,7 @@ import { FilmOfferingReel } from '../landing/film/FilmOfferingReel';
 import { PresentationVideoHUD } from '../landing/film/PresentationVideoHUD';
 import { ChapterBridge } from '../landing/film/FilmStageTransition';
 import { LogoIntroSplash } from '../landing/film/LogoIntroSplash';
+import { AgreementPageSheet } from '../landing/film/AgreementPageSheet';
 
 export const LandingPageView: React.FC = () => {
   const { setActiveView, setPreselectedPlan } = useApp();
@@ -82,23 +83,39 @@ export const LandingPageView: React.FC = () => {
         {/* Dual Counter-Scrolling Agreement & Industry Ribbon */}
         <AgreementMarquee />
 
-        <ChapterBridge label="Act IV · Transparent Plans" />
+        <ChapterBridge label="Page 05 · Schedule B — Commercial Terms & Pricing" />
 
-        {/* Chapter 04: Price */}
-        <LandingPricing
-          onSelectPlan={handleSelectPlan}
-          onContactSales={() => setActiveView('contact_sales')}
-          onViewFullPricing={() => setActiveView('pricing')}
-        />
+        {/* Page 05: Article IV · Price */}
+        <section className="py-10 sm:py-14">
+          <AgreementPageSheet
+            pageNumber="05"
+            totalPages="06"
+            articleLabel="ARTICLE IV · SCHEDULE B — COMMERCIAL FEES & PLANS"
+          >
+            <LandingPricing
+              onSelectPlan={handleSelectPlan}
+              onContactSales={() => setActiveView('contact_sales')}
+              onViewFullPricing={() => setActiveView('pricing')}
+            />
+          </AgreementPageSheet>
+        </section>
 
-        <ChapterBridge label="Act V · Connect With Us" />
+        <ChapterBridge label="Page 06 · Execution & Notices — Connect With Us" />
 
-        {/* Chapter 05: How to Connect With Us */}
-        <GsConnectChapter
-          onRegister={goToRegister}
-          onContactSales={() => setActiveView('contact_sales')}
-          onSignIn={() => setActiveView('signin')}
-        />
+        {/* Page 06: Article V · Execution & How to Connect With Us */}
+        <section className="py-10 sm:py-14">
+          <AgreementPageSheet
+            pageNumber="06"
+            totalPages="06"
+            articleLabel="ARTICLE V · EXECUTION, WITNESSES & NOTICES (CONNECT)"
+          >
+            <GsConnectChapter
+              onRegister={goToRegister}
+              onContactSales={() => setActiveView('contact_sales')}
+              onSignIn={() => setActiveView('signin')}
+            />
+          </AgreementPageSheet>
+        </section>
       </main>
 
       <LandingFooter
