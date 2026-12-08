@@ -125,10 +125,6 @@ export const FilmProblemReel: React.FC = () => {
             {/* Right Visual Cinema Stage (Physically animated by scroll `p`) */}
             <div className="lg:col-span-6">
               <div className="relative h-[360px] sm:h-[400px] overflow-hidden rounded-3xl liquid-glass-dark p-6 shadow-2xl flex flex-col justify-between">
-                <span className="pointer-events-none absolute right-6 top-2 font-mono text-8xl font-black text-[#C86B82]/12 dark:text-[#E8A8B8]/10 select-none">
-                  {scene.num}
-                </span>
-
                 <div className="relative z-10 flex items-center justify-between">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#9E3F55] dark:text-[#E8A8B8]">
                     {scene.visualTag}

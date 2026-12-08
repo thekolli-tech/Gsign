@@ -126,10 +126,6 @@ export const FilmOfferingReel: React.FC<{ onRegister: () => void }> = ({ onRegis
                 key={`offer-cut-${current.num}`}
                 className="relative overflow-hidden rounded-3xl liquid-glass p-7 sm:p-9 shadow-2xl min-h-[380px] flex flex-col justify-between cut-whip-in"
               >
-                <span className="pointer-events-none absolute right-6 top-2 font-mono text-8xl font-black text-[#C86B82]/12 dark:text-[#E8A8B8]/10 select-none">
-                  {current.num}
-                </span>
-
                 <div className="relative z-10">
                   <div className="flex items-center gap-3">
                     <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#C86B82] to-[#9E3F55] text-white shadow-md">
