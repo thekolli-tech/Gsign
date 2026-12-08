@@ -573,7 +573,12 @@
   animation: landingMarqueeScroll 34s linear infinite;
 }
 
-.landing-marquee-track:hover {
+.landing-marquee-track-reverse {
+  animation: landingMarqueeScroll 38s linear infinite reverse;
+}
+
+.landing-marquee-track:hover,
+.landing-marquee-track-reverse:hover {
   animation-play-state: paused;
 }
 

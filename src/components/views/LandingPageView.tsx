@@ -1,13 +1,14 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { LandingHeader } from '../landing/LandingHeader';
-import { LandingHero } from '../landing/LandingHero';
-import { LandingFeatures } from '../landing/LandingFeatures';
 import { LandingHowItWorks } from '../landing/LandingHowItWorks';
 import { LandingPricing } from '../landing/LandingPricing';
-import { LandingComparison } from '../landing/LandingComparison';
 import { LandingFooter } from '../landing/LandingFooter';
 import { AgreementMarquee, SakuraOverlay, ScrollProgressBar } from '../landing/MotionPrimitives';
+import { ChapterScrollRail, StoryAmbientCanvas } from '../landing/story/StoryAmbientCanvas';
+import { StoryPrologueHero } from '../landing/story/StoryPrologueHero';
+import { StoryIntelligenceCore } from '../landing/story/StoryIntelligenceCore';
+import { StoryFinaleCTA, StoryFoundryAndOrbit } from '../landing/story/StoryFoundryAndOrbit';
 
 export const LandingPageView: React.FC = () => {
   const { setActiveView, setPreselectedPlan } = useApp();
@@ -30,9 +31,12 @@ export const LandingPageView: React.FC = () => {
   };
 
   return (
-    <div id="top" className="min-h-screen flex flex-col glass-canvas text-slate-950 antialiased">
+    <div id="top" className="relative min-h-screen flex flex-col glass-canvas text-slate-950 antialiased">
       <ScrollProgressBar />
+      <StoryAmbientCanvas />
       <SakuraOverlay />
+      <ChapterScrollRail onSelectChapter={scrollToSection} />
+
       <LandingHeader
         onScrollToSection={scrollToSection}
         onSignIn={() => setActiveView('signin')}
@@ -40,21 +44,30 @@ export const LandingPageView: React.FC = () => {
         onContactSales={() => setActiveView('contact_sales')}
       />
 
-      <main className="flex-1">
-        <LandingHero
+      <main className="relative z-10 flex-1">
+        {/* Prologue & Act 00 · The Thesis */}
+        <StoryPrologueHero
           onRegister={goToRegister}
-          onSignIn={() => setActiveView('signin')}
           onExploreFeatures={() => scrollToSection('features')}
         />
-        <AgreementMarquee />
-        <LandingFeatures />
+
+        {/* Act 01 · The INK AI Core (Scenes 01-04) */}
+        <StoryIntelligenceCore />
+
+        {/* Act 02 · The Signing Foundry (Frames 05-08) & Act 03 · Template Orbital Dial (01-08) */}
+        <StoryFoundryAndOrbit onRegister={goToRegister} />
+
+        {/* Act 04 · How We Deliver (Scroll Thread) & Dual Counter-Scrolling Marquee */}
         <LandingHowItWorks />
-        <LandingComparison />
+        <AgreementMarquee />
+
+        {/* Act 05 · Security Shield, Live Plans & Finale */}
         <LandingPricing
           onSelectPlan={handleSelectPlan}
           onContactSales={() => setActiveView('contact_sales')}
           onViewFullPricing={() => setActiveView('pricing')}
         />
+        <StoryFinaleCTA onRegister={goToRegister} />
       </main>
 
       <LandingFooter

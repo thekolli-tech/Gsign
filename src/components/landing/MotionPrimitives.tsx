@@ -108,18 +108,42 @@ const MARQUEE_ITEMS = [
   'Custom Agreements',
 ];
 
+const INDUSTRY_ITEMS = [
+  'HR & Recruitment',
+  'Legal Counsel & Law Firms',
+  'SaaS & Technology',
+  'Startups & Founders',
+  'Finance & Lending',
+  'Real Estate & Leasing',
+  'Healthcare & Clinics',
+  'Logistics & Supply Chain',
+  'Education & Training',
+  'Enterprise Operations',
+];
+
 export const AgreementMarquee: React.FC = () => {
   return (
-    <div className="relative overflow-hidden border-b border-[#E8A8B8]/40 dark:border-[#C86B82]/20 bg-white/45 dark:bg-[#2B1B1E]/60 backdrop-blur-xl py-3">
+    <div className="relative overflow-hidden border-y border-[#E8A8B8]/40 dark:border-[#C86B82]/20 bg-white/45 dark:bg-[#2B1B1E]/60 backdrop-blur-xl py-4 space-y-2.5">
       <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-[#FDF5F7] dark:from-[#2B1B1E] to-transparent" />
       <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-[#FDF5F7] dark:from-[#2B1B1E] to-transparent" />
       <div className="landing-marquee-track flex w-max items-center gap-3">
         {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
           <span
             key={`${item}-${idx}`}
-            className="inline-flex items-center gap-2 rounded-full border border-[#E8A8B8]/60 dark:border-[#C86B82]/30 bg-white/75 dark:bg-[#3B2429]/75 px-3.5 py-1 text-[11px] font-semibold text-[#7A1E33] dark:text-[#F6D5DC] shadow-xs whitespace-nowrap"
+            className="inline-flex items-center gap-2 rounded-full border border-[#E8A8B8]/60 dark:border-[#C86B82]/30 bg-white/80 dark:bg-[#3B2429]/80 px-3.5 py-1 text-[11px] font-semibold text-[#7A1E33] dark:text-[#F6D5DC] shadow-xs whitespace-nowrap"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-[#C86B82]" />
+            {item}
+          </span>
+        ))}
+      </div>
+      <div className="landing-marquee-track-reverse flex w-max items-center gap-3">
+        {[...INDUSTRY_ITEMS, ...INDUSTRY_ITEMS].map((item, idx) => (
+          <span
+            key={`${item}-${idx}`}
+            className="inline-flex items-center gap-2 rounded-full border border-[#C86B82]/40 dark:border-[#E8A8B8]/25 bg-[#F6D5DC]/65 dark:bg-[#4A2C33]/75 px-3.5 py-1 font-mono text-[10px] font-semibold text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xs whitespace-nowrap"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-[#9E3F55]" />
             {item}
           </span>
         ))}
