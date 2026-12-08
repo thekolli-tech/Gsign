@@ -625,3 +625,89 @@
 ::view-transition-new(root) {
   z-index: 9999;
 }
+
+/* Presentation Video Cut & Motion-Graphics Keyframes */
+@keyframes cutWhipIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(70px, 0, 0) skewX(-6deg) scale(0.96);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(-6px, 0, 0) skewX(1deg) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewX(0deg) scale(1);
+  }
+}
+
+@keyframes cutZoomPunch {
+  0% {
+    opacity: 0;
+    transform: scale(1.14);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes cutShutterWipe {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.4;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes cutStampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(2.3) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-3deg);
+  }
+}
+
+@keyframes cutTextMaskUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.cut-whip-in {
+  animation: cutWhipIn 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cut-zoom-punch {
+  animation: cutZoomPunch 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cut-shutter-wipe {
+  animation: cutShutterWipe 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cut-stamp-slam {
+  animation: cutStampSlam 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cut-text-mask {
+  animation: cutTextMaskUp 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}

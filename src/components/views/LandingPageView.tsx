@@ -10,6 +10,7 @@ import { FilmOpeningReel } from '../landing/film/FilmOpeningReel';
 import { FilmProblemReel } from '../landing/film/FilmProblemReel';
 import { FilmSolutionReel } from '../landing/film/FilmSolutionReel';
 import { FilmOfferingReel } from '../landing/film/FilmOfferingReel';
+import { PresentationVideoHUD } from '../landing/film/PresentationVideoHUD';
 
 export const LandingPageView: React.FC = () => {
   const { setActiveView, setPreselectedPlan } = useApp();
@@ -37,6 +38,7 @@ export const LandingPageView: React.FC = () => {
       <StoryAmbientCanvas />
       <SakuraOverlay />
       <ChapterScrollRail onSelectChapter={scrollToSection} />
+      <PresentationVideoHUD onSelectSection={scrollToSection} />
 
       <LandingHeader
         onScrollToSection={scrollToSection}

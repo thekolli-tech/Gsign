@@ -127,12 +127,8 @@ export const FilmSolutionReel: React.FC = () => {
                 </div>
 
                 <div
-                  key={activeIdx}
-                  style={{
-                    opacity: lerp(0.3, 1, localT),
-                    transform: `translate3d(0, ${lerp(24, 0, localT)}px, 0) scale(${lerp(0.96, 1, localT)})`,
-                  }}
-                  className="my-auto space-y-3"
+                  key={`sol-cut-${activeIdx}`}
+                  className="my-auto space-y-3 cut-shutter-wipe"
                 >
                   {activeIdx === 0 && (
                     <div className="space-y-2.5">
@@ -182,7 +178,7 @@ export const FilmSolutionReel: React.FC = () => {
                   )}
 
                   {activeIdx === 3 && (
-                    <div className="rounded-2xl border-2 border-emerald-500/50 bg-emerald-500/10 p-5 text-center space-y-2">
+                    <div className="rounded-2xl border-2 border-emerald-500/50 bg-emerald-500/10 p-5 text-center space-y-2 cut-stamp-slam">
                       <Stamp size={28} className="mx-auto text-emerald-600 dark:text-emerald-300" />
                       <div className="text-sm font-extrabold text-emerald-800 dark:text-emerald-200">
                         Sealed in Private S3 Vault

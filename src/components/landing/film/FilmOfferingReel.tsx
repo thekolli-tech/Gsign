@@ -123,12 +123,8 @@ export const FilmOfferingReel: React.FC<{ onRegister: () => void }> = ({ onRegis
             {/* Right: Scroll-Scrubbed Offering Spotlight Stage */}
             <div className="lg:col-span-7">
               <div
-                key={current.num}
-                style={{
-                  opacity: lerp(0.3, 1, localT),
-                  transform: `translate3d(0, ${lerp(28, 0, localT)}px, 0) scale(${lerp(0.96, 1, localT)})`,
-                }}
-                className="relative overflow-hidden rounded-3xl liquid-glass p-7 sm:p-9 shadow-2xl min-h-[380px] flex flex-col justify-between"
+                key={`offer-cut-${current.num}`}
+                className="relative overflow-hidden rounded-3xl liquid-glass p-7 sm:p-9 shadow-2xl min-h-[380px] flex flex-col justify-between cut-whip-in"
               >
                 <span className="pointer-events-none absolute right-6 top-2 font-mono text-8xl font-black text-[#C86B82]/12 dark:text-[#E8A8B8]/10 select-none">
                   {current.num}

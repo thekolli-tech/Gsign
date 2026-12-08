@@ -73,19 +73,18 @@ export const FilmProblemReel: React.FC = () => {
               </div>
 
               <div
-                key={scene.num}
-                style={{
-                  opacity: lerp(0.35, 1, localT),
-                  transform: `translate3d(0, ${lerp(24, 0, localT)}px, 0)`,
-                }}
+                key={`prob-copy-${scene.num}`}
+                className="cut-whip-in"
               >
-                <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 text-[#9E3F55] dark:text-[#E8A8B8]">
+                <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 text-[#9E3F55] dark:text-[#E8A8B8] cut-zoom-punch">
                   <Icon size={24} />
                 </div>
-                <h2 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#2B1B1E] dark:text-[#F6D5DC]">
-                  {scene.title}
-                </h2>
-                <p className="mt-2 text-base font-semibold text-[#7A1E33] dark:text-[#E8A8B8]">
+                <div className="overflow-hidden mt-4">
+                  <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#2B1B1E] dark:text-[#F6D5DC] cut-text-mask">
+                    {scene.title}
+                  </h2>
+                </div>
+                <p className="mt-2 text-base font-semibold text-[#7A1E33] dark:text-[#E8A8B8] cut-shutter-wipe">
                   {scene.headline}
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-[#2B1B1E]/80 dark:text-[#F6D5DC]/80">
@@ -136,8 +135,8 @@ export const FilmProblemReel: React.FC = () => {
                   </span>
                 </div>
 
-                {/* Scene-specific scroll-scrubbed visual metaphor */}
-                <div className="relative z-10 my-auto flex flex-col items-center justify-center py-4">
+                {/* Scene-specific scroll-scrubbed + cut visual metaphor */}
+                <div key={`prob-vis-${activeIdx}`} className="relative z-10 my-auto flex flex-col items-center justify-center py-4 cut-zoom-punch">
                   {activeIdx === 0 && (
                     <div className="relative w-full max-w-sm h-48">
                       {[
