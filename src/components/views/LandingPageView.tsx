@@ -1,5 +1,4 @@
 import React from 'react';
-import { ArrowRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { LandingHeader } from '../landing/LandingHeader';
 import { LandingHowItWorks } from '../landing/LandingHowItWorks';
@@ -10,6 +9,7 @@ import { ChapterScrollRail, StoryAmbientCanvas } from '../landing/story/StoryAmb
 import { GsInteractiveHero } from '../landing/story/GsInteractiveHero';
 import { GsAboutSection } from '../landing/story/GsAboutSection';
 import { GsPlaygroundSection } from '../landing/story/GsPlaygroundSection';
+import { GsConnectChapter, GsProblemChapter } from '../landing/story/GsStoryChapters';
 
 export const LandingPageView: React.FC = () => {
   const { setActiveView, setPreselectedPlan } = useApp();
@@ -46,55 +46,38 @@ export const LandingPageView: React.FC = () => {
       />
 
       <main className="relative z-10 flex-1">
-        {/* 1. Bespoke Interactive Hero with Role Lens & Living Contract */}
+        {/* Hero Opening */}
         <GsInteractiveHero
           onRegister={goToRegister}
-          onAbout={() => scrollToSection('about')}
+          onAbout={() => scrollToSection('problem')}
         />
 
-        {/* 2. Dual Counter-Scrolling Agreement Types & Industry Ribbon */}
-        <AgreementMarquee />
+        {/* Chapter 01: What Is the Problem? */}
+        <GsProblemChapter onSeeSolution={() => scrollToSection('solution')} />
 
-        {/* 3. Comprehensive About GSign Product Deep-Dive */}
+        {/* Chapter 02: What Is the Solution? (Scroll Ink Thread + Live Template & Signature Sandbox) */}
+        <div id="solution">
+          <LandingHowItWorks />
+          <GsPlaygroundSection onRegister={goToRegister} />
+        </div>
+
+        {/* Chapter 03: What We Are Offering (Complete About GSign Product Deep-Dive + Marquee) */}
+        <AgreementMarquee />
         <GsAboutSection onRegister={goToRegister} />
 
-        {/* 4. Scroll-Driven Filling Ink Thread Workflow */}
-        <LandingHowItWorks />
-
-        {/* 5. Interactive Structured Template Explorer & Live Signature Pad */}
-        <GsPlaygroundSection onRegister={goToRegister} />
-
-        {/* 6. Security Shield & Live Subscription Plans */}
+        {/* Chapter 04: Price (Security Shield & Live Subscription Plans) */}
         <LandingPricing
           onSelectPlan={handleSelectPlan}
           onContactSales={() => setActiveView('contact_sales')}
           onViewFullPricing={() => setActiveView('pricing')}
         />
 
-        {/* 7. Closing Editorial CTA */}
-        <section className="py-18 sm:py-24">
-          <div className="mx-auto max-w-4xl px-4 sm:px-6 text-center">
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#2B1B1E] dark:text-[#F6D5DC]">
-              Ready to Sign the{' '}
-              <span className="bg-gradient-to-r from-[#9E3F55] to-[#C86B82] dark:from-[#F6D5DC] dark:to-[#C86B82] bg-clip-text text-transparent">
-                Smarter Way?
-              </span>
-            </h2>
-            <p className="mx-auto mt-3.5 max-w-xl text-sm sm:text-base text-[#2B1B1E]/80 dark:text-[#F6D5DC]/80">
-              Start drafting with INK AI, explore 94 structured legal templates, and seal every agreement inside your encrypted GSIGN vault.
-            </p>
-            <div className="mt-7 flex justify-center">
-              <button
-                type="button"
-                onClick={goToRegister}
-                className="group landing-cta-shine inline-flex h-12 items-center gap-2 rounded-full bg-gradient-to-r from-[#C86B82] to-[#9E3F55] px-8 text-sm font-bold text-white shadow-xl shadow-[#9E3F55]/30 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-2xl cursor-pointer"
-              >
-                <span>Create Your Free Workspace</span>
-                <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
-              </button>
-            </div>
-          </div>
-        </section>
+        {/* Chapter 05: How to Connect With Us */}
+        <GsConnectChapter
+          onRegister={goToRegister}
+          onContactSales={() => setActiveView('contact_sales')}
+          onSignIn={() => setActiveView('signin')}
+        />
       </main>
 
       <LandingFooter

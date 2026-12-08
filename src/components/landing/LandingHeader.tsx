@@ -47,32 +47,24 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
         <nav aria-label="Primary" className="hidden items-center gap-6 text-sm font-medium text-[#2B1B1E]/80 dark:text-[#F6D5DC]/85 lg:flex">
           <button
             type="button"
-            onClick={() => handleSectionClick('top')}
-            className="text-[#9E3F55] dark:text-[#E8A8B8] font-semibold transition-colors hover:text-[#7A1E33] dark:hover:text-white cursor-pointer"
+            onClick={() => handleSectionClick('problem')}
+            className="transition-colors hover:text-[#2B1B1E] dark:hover:text-white cursor-pointer"
           >
-            Home
+            Problem
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSectionClick('solution')}
+            className="transition-colors hover:text-[#2B1B1E] dark:hover:text-white cursor-pointer"
+          >
+            Solution
           </button>
           <button
             type="button"
             onClick={() => handleSectionClick('about')}
-            className="transition-colors hover:text-[#2B1B1E] dark:hover:text-white cursor-pointer"
-          >
-            About
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSectionClick('features')}
             className="inline-flex items-center gap-1 transition-colors hover:text-[#2B1B1E] dark:hover:text-white cursor-pointer"
           >
-            <span>Features</span>
-            <ChevronDown size={13} className="text-[#C86B82] dark:text-[#E8A8B8]/80" />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSectionClick('solutions')}
-            className="inline-flex items-center gap-1 transition-colors hover:text-[#2B1B1E] dark:hover:text-white cursor-pointer"
-          >
-            <span>Solutions</span>
+            <span>What We Offer</span>
             <ChevronDown size={13} className="text-[#C86B82] dark:text-[#E8A8B8]/80" />
           </button>
           <button
@@ -84,11 +76,10 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => handleSectionClick('how-it-works')}
-            className="inline-flex items-center gap-1 transition-colors hover:text-[#2B1B1E] dark:hover:text-white cursor-pointer"
+            onClick={() => handleSectionClick('connect')}
+            className="transition-colors hover:text-[#2B1B1E] dark:hover:text-white cursor-pointer"
           >
-            <span>Resources</span>
-            <ChevronDown size={13} className="text-[#C86B82] dark:text-[#E8A8B8]/80" />
+            Connect
           </button>
         </nav>
 
