@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { LandingHeader } from '../landing/LandingHeader';
 import { LandingPricing } from '../landing/LandingPricing';
@@ -12,9 +12,11 @@ import { FilmSolutionReel } from '../landing/film/FilmSolutionReel';
 import { FilmOfferingReel } from '../landing/film/FilmOfferingReel';
 import { PresentationVideoHUD } from '../landing/film/PresentationVideoHUD';
 import { ChapterBridge } from '../landing/film/FilmStageTransition';
+import { LogoIntroSplash } from '../landing/film/LogoIntroSplash';
 
 export const LandingPageView: React.FC = () => {
   const { setActiveView, setPreselectedPlan } = useApp();
+  const [introDone, setIntroDone] = useState(false);
 
   const scrollToSection = (sectionId: string) => {
     const el = document.getElementById(sectionId);
@@ -35,11 +37,18 @@ export const LandingPageView: React.FC = () => {
 
   return (
     <div className="relative min-h-screen flex flex-col glass-canvas text-[#2B1B1E] dark:text-[#F6D5DC] antialiased">
+      <LogoIntroSplash onComplete={() => setIntroDone(true)} />
       <ScrollProgressBar />
       <StoryAmbientCanvas />
       <SakuraOverlay />
       <ChapterScrollRail onSelectChapter={scrollToSection} />
       <PresentationVideoHUD onSelectSection={scrollToSection} />
+
+      <div
+        className={`flex flex-1 flex-col transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          introDone ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.98]'
+        }`}
+      >
 
       <LandingHeader
         onScrollToSection={scrollToSection}
@@ -99,6 +108,7 @@ export const LandingPageView: React.FC = () => {
           setActiveView(view);
         }}
       />
+      </div>
     </div>
   );
 };
