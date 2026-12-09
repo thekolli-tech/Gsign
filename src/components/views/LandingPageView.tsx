@@ -7,12 +7,10 @@ import {
   Check,
   CheckCircle2,
   Clock,
-  FileText,
   FileWarning,
   FolderLock,
   FolderSearch,
   Layers,
-  Lock,
   MessageCircle,
   Moon,
   PenTool,
@@ -478,30 +476,8 @@ export const LandingPageView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Framed 3D Agreement Scroll Viewport Card (Zero-blur open center lets 3D shine) */}
-              <div className="lg:col-span-6">
-                <div className="relative flex min-h-[340px] sm:min-h-[420px] flex-col justify-between rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/15 dark:bg-[#2b1b1e]/15 p-5 shadow-inner">
-                  <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#c86b82]/30 bg-white/80 dark:bg-[#2b1b1e]/80 px-3.5 py-2 backdrop-blur-md">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#7a1e33] dark:text-[#e8a8b8]">
-                      <FileText size={13} />
-                      <span>LIVE CONTRACT · REF GS-2026</span>
-                    </span>
-                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                      INK AI READY
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#c86b82]/30 bg-white/80 dark:bg-[#2b1b1e]/80 px-3.5 py-2.5 backdrop-blur-md">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold">
-                      <Lock size={12} className="text-[#9e3f55] dark:text-[#e8a8b8]" />
-                      <span>SHA-256 Tamper-Proof Record</span>
-                    </span>
-                    <span className="text-[11px] font-bold text-[#9e3f55] dark:text-[#e8a8b8]">
-                      94 Types · 15+1 Categories
-                    </span>
-                  </div>
-                </div>
-              </div>
+              {/* Clean Open 3D Grain Stage (No boxes covering the 3D sculpture) */}
+              <div className="hidden lg:block lg:col-span-6 min-h-[420px]" aria-hidden="true" />
             </div>
           </div>
         </section>
@@ -557,29 +533,7 @@ export const LandingPageView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="lg:col-span-6">
-                <div className="relative flex min-h-[320px] sm:min-h-[380px] flex-col justify-between rounded-3xl border border-rose-400/35 dark:border-rose-300/20 bg-white/15 dark:bg-[#2b1b1e]/15 p-5 shadow-inner">
-                  <div className="flex items-center justify-between rounded-2xl border border-rose-400/30 bg-white/82 dark:bg-[#2b1b1e]/82 px-3.5 py-2 backdrop-blur-md">
-                    <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300">
-                      LEGACY WORKFLOW FRICTION
-                    </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
-                      02 / SCATTERED SHARDS
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-rose-400/30 bg-white/85 dark:bg-[#2b1b1e]/85 p-3.5 backdrop-blur-md text-xs">
-                    <div>
-                      <div className="text-[10px] font-bold uppercase opacity-65">Manual Process</div>
-                      <div className="font-extrabold text-rose-700 dark:text-rose-300">3–7 Days Avg</div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-bold uppercase opacity-65">With GSign AI</div>
-                      <div className="font-extrabold text-emerald-700 dark:text-emerald-300">Under 2 Mins</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <div className="hidden lg:block lg:col-span-6 min-h-[380px]" aria-hidden="true" />
             </div>
           </div>
         </section>
@@ -637,23 +591,7 @@ export const LandingPageView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="lg:col-span-6">
-                <div className="relative flex min-h-[340px] sm:min-h-[420px] flex-col justify-between rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/15 dark:bg-[#2b1b1e]/15 p-5 shadow-inner">
-                  <div className="flex items-center justify-between rounded-2xl border border-[#c86b82]/30 bg-white/82 dark:bg-[#2b1b1e]/82 px-3.5 py-2 backdrop-blur-md">
-                    <span className="text-[11px] font-bold text-[#7a1e33] dark:text-[#e8a8b8]">
-                      UNIFIED INK ARCHITECTURE
-                    </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
-                      03 / INK LOOM THREAD
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#c86b82]/30 bg-white/85 dark:bg-[#2b1b1e]/85 px-3.5 py-2.5 backdrop-blur-md text-[11px] font-bold">
-                    <span>Prompt → Assemble → OTP Sign → Vault Lock</span>
-                    <span className="text-emerald-700 dark:text-emerald-300">100% Verifiable</span>
-                  </div>
-                </div>
-              </div>
+              <div className="hidden lg:block lg:col-span-6 min-h-[420px]" aria-hidden="true" />
             </div>
           </div>
         </section>
@@ -737,30 +675,7 @@ export const LandingPageView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="lg:col-span-6">
-                <div className="relative flex min-h-[340px] sm:min-h-[400px] flex-col justify-between rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/15 dark:bg-[#2b1b1e]/15 p-5 shadow-inner">
-                  <div className="flex items-center justify-between rounded-2xl border border-[#c86b82]/30 bg-white/82 dark:bg-[#2b1b1e]/82 px-3.5 py-2 backdrop-blur-md">
-                    <span className="text-[11px] font-bold text-[#7a1e33] dark:text-[#e8a8b8]">
-                      GSIGN PLATFORM ENGINE
-                    </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
-                      04 / ORBITAL ASTROLABE
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-2xl border border-[#c86b82]/30 bg-white/85 dark:bg-[#2b1b1e]/85 px-3.5 py-2.5 backdrop-blur-md text-[11px] font-bold">
-                    <span>Email OTP · Biometric · WhatsApp</span>
-                    <button
-                      type="button"
-                      onClick={goToRegister}
-                      className="cursor-pointer inline-flex items-center gap-1 text-[#7a1e33] dark:text-[#e8a8b8] hover:underline"
-                    >
-                      <span>Try Live</span>
-                      <ArrowRight size={12} />
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <div className="hidden lg:block lg:col-span-6 min-h-[400px]" aria-hidden="true" />
             </div>
           </div>
         </section>
@@ -1107,25 +1022,7 @@ export const LandingPageView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="lg:col-span-6">
-                <div className="relative flex min-h-[320px] sm:min-h-[380px] flex-col justify-between rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/15 dark:bg-[#2b1b1e]/15 p-5 shadow-inner">
-                  <div className="flex items-center justify-between rounded-2xl border border-[#c86b82]/30 bg-white/82 dark:bg-[#2b1b1e]/82 px-3.5 py-2 backdrop-blur-md">
-                    <span className="text-[11px] font-bold text-[#7a1e33] dark:text-[#e8a8b8]">
-                      DIGITAL EXECUTION &amp; SEAL
-                    </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
-                      06 / IMPERIAL WAX SEAL
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-white/85 dark:bg-[#2b1b1e]/85 px-3.5 py-2.5 backdrop-blur-md text-[11px] font-bold">
-                    <span className="text-emerald-700 dark:text-emerald-300">
-                      Ready to execute · Legally Binding e-Sign
-                    </span>
-                    <Stamp size={14} className="text-[#9e3f55] dark:text-[#e8a8b8]" />
-                  </div>
-                </div>
-              </div>
+              <div className="hidden lg:block lg:col-span-6 min-h-[380px]" aria-hidden="true" />
             </div>
           </div>
         </section>

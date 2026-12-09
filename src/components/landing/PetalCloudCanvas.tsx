@@ -46,7 +46,7 @@ export const PetalCloudCanvas: React.FC<PetalCloudCanvasProps> = ({ getProgress,
     const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
     cam.position.z = 11;
 
-    const N = window.innerWidth < 700 ? 7500 : 16000;
+    const N = window.innerWidth < 700 ? 9000 : 22000;
     const rnd = Math.random;
     const j = (a: number) => (rnd() - 0.5) * a;
 
@@ -67,50 +67,54 @@ export const PetalCloudCanvas: React.FC<PetalCloudCanvasProps> = ({ getProgress,
     );
 
     const shapes: Array<(i: number) => [number, number, number]> = [
-      // 0 (Preamble): Curved 3D Unfurling Parchment Scroll + Floating Ink Lines
+      // 0 (Preamble): Crisp 3D Parchment Document Scroll + Glowing Clauses & Signature
       () => {
         const r = rnd();
-        if (r < 0.24) {
-          // Top & bottom curled scroll cylinders
-          const top = rnd() < 0.5;
-          const a = rnd() * TAU;
-          const rad = 0.28 + rnd() * 0.06;
-          return [j(3.1), (top ? 2.15 : -2.15) + Math.sin(a) * rad, Math.cos(a) * rad];
+        if (r < 0.25) {
+          // Crisp rectangular document perimeter frame
+          const side = rnd() < 0.55;
+          const signSide = rnd() < 0.5 ? -1 : 1;
+          return side
+            ? [1.55 * signSide + j(0.05), j(4.1), 0.12 + j(0.05)]
+            : [j(3.1), 2.05 * signSide + j(0.05), 0.12 + j(0.05)];
         }
-        if (r < 0.62) {
-          // Gently arched parchment sheet
-          const u = j(3.1);
-          const v = j(4.1);
-          const wave = Math.sin(u * 1.15) * 0.28 + Math.cos(v * 0.8) * 0.12;
-          return [u, v, wave];
+        if (r < 0.65) {
+          // 7 crisp horizontal clause lines
+          const line = Math.floor(rnd() * 7);
+          const lx = -1.15 + rnd() * (line === 0 ? 1.35 : 2.3);
+          const ly = 1.45 - line * 0.41 + j(0.03);
+          return [lx, ly, Math.sin(lx * 1.1) * 0.18 + 0.16];
         }
-        // Floating illuminated calligraphy strokes above parchment
-        const line = Math.floor(rnd() * 6);
-        const lx = -1.15 + rnd() * (line === 0 ? 1.4 : 2.3);
-        const ly = 1.25 - line * 0.46 + j(0.05);
-        return [lx, ly, Math.sin(lx * 1.15) * 0.28 + 0.22 + j(0.04)];
+        if (r < 0.82) {
+          // Signature stroke at bottom of scroll
+          const pt = inkSignet.getPoint(rnd());
+          return [pt.x * 0.45 - 0.15, pt.y * 0.35 - 1.35, 0.24];
+        }
+        // Subtle parchment backing fill
+        const u = j(3.05);
+        const v = j(4.0);
+        return [u, v, Math.sin(u * 1.1) * 0.16 - 0.08];
       },
 
-      // 1 (Problem): Shattered Glass Shard Planes & Chaotic Paper Storm
+      // 1 (Problem): 10 Tightly-Formed Exploded Loose Paper Pages in 3D Space
       (i) => {
-        const shard = i % 11;
-        const angle = shard * 1.85;
-        const orbitR = 0.7 + (shard % 4) * 0.55;
-        const cx = Math.cos(angle) * orbitR;
-        const cy = Math.sin(angle * 1.2) * 2.15;
-        const cz = Math.cos(shard * 2.7) * 1.65;
-        // Triangular shard distribution
-        let u = rnd();
-        let v = rnd();
-        if (u + v > 1) {
-          u = 1 - u;
-          v = 1 - v;
-        }
-        const sx = (u - 0.35) * 1.35;
-        const sy = (v - 0.35) * 1.65;
-        const c = Math.cos(angle);
-        const s = Math.sin(angle);
-        return [cx + sx * c - sy * s, cy + sx * s + sy * c, cz + sx * 0.45];
+        const page = i % 10;
+        const a = page * 1.95;
+        const orbitR = 0.55 + (page % 3) * 0.62;
+        const cx = Math.cos(a) * orbitR;
+        const cy = Math.sin(a * 1.25) * 1.85;
+        const cz = Math.sin(page * 3.1) * 1.35;
+        // Edge-weighted miniature page rectangle
+        const onBorder = rnd() < 0.45;
+        const px = onBorder
+          ? (rnd() < 0.5 ? (rnd() < 0.5 ? -0.45 : 0.45) : j(0.9))
+          : j(0.86);
+        const py = onBorder
+          ? (rnd() < 0.5 ? j(1.15) : (rnd() < 0.5 ? -0.58 : 0.58))
+          : j(1.12);
+        const c = Math.cos(a);
+        const s = Math.sin(a);
+        return [cx + px * c - py * s, cy + px * s + py * c, cz + px * 0.45];
       },
 
       // 2 (Solution): Architectural Ink Loom — Sweeping 3D Möbius / Twisted Ribbon + Spine
@@ -318,10 +322,10 @@ export const PetalCloudCanvas: React.FC<PetalCloudCanvasProps> = ({ getProgress,
       const vh = 2 * 11 * Math.tan((cam.fov * Math.PI) / 360);
       const vw = vh * cam.aspect;
       const portrait = cam.aspect < 0.85;
-      baseX = portrait ? 0 : vw * 0.24;
+      baseX = portrait ? 0 : vw * 0.185;
       baseY = portrait ? vh * 0.22 : 0;
-      baseScale = portrait ? Math.min(0.55, vw / 6.0) : Math.min(1.04, vw / 11.4);
-      uniforms.uS.value = (portrait ? 0.82 : 1.38) * H * dpr * 0.011;
+      baseScale = portrait ? Math.min(0.55, vw / 6.0) : Math.min(0.95, vw / 12.2);
+      uniforms.uS.value = (portrait ? 0.82 : 1.32) * H * dpr * 0.011;
     };
 
     window.addEventListener('resize', handleResize);
