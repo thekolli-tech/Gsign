@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { PetalCloudCanvas } from '../landing/PetalCloudCanvas';
@@ -11,26 +12,78 @@ import {
   normalizeSubscriptionPlan,
 } from '../../utils/pricing';
 
-const PROBLEM_ITEMS: Array<[string, string]> = [
-  ['Word templates', 'Copies drift and versions get confused.'],
-  ['Print and scan', 'Every signature waits on hardware and inboxes.'],
-  ['Compliance blind spots', 'Who signed what, and when, is hard to show.'],
-  ['Lost PDFs', 'Signed files hide in drives and mail threads.'],
+const FRICTION_ITEMS: Array<{ title: string; tag: string; detail: string }> = [
+  {
+    title: 'Word & PDF drift',
+    tag: 'VERSION CHAOS',
+    detail: 'Recycled DOCX templates ship stale names, broken dates & conflicting clauses.',
+  },
+  {
+    title: 'Print-scan bottlenecks',
+    tag: 'DAYS LOST',
+    detail: 'Downloading, printing, pen-signing, scanning & chasing across inboxes stalls deals.',
+  },
+  {
+    title: 'Compliance blind spots',
+    tag: 'IT ACT & DPDP',
+    detail: 'Generic tools miss Section 27 rules, state stamp-duty checks & First Schedule limits.',
+  },
+  {
+    title: 'Zero tamper proof',
+    tag: 'AUDIT GAP',
+    detail: 'Scattered drives hold no cryptographic SHA-256 hash, signer IP or timestamp proof.',
+  },
 ];
 
-const SOLUTION_ITEMS: Array<[string, string]> = [
-  ['INK AI', 'Describe the agreement you need.'],
-  ['Assemble', 'Arrange clauses and signing fields.'],
-  ['OTP and e-sign', 'Signers confirm their identity, then sign.'],
-  ['Vault', 'The signed record stays in one place.'],
+const ARCHITECTURE_STEPS: Array<{ num: string; title: string; detail: string }> = [
+  {
+    num: '01',
+    title: 'Prompt INK AI',
+    detail: 'Describe your agreement in plain language—INK parses parties, terms & jurisdiction.',
+  },
+  {
+    num: '02',
+    title: 'Guardrailed assembly',
+    detail: 'Attach reusable clause blocks, place multi-signer fields & verify Indian statutory rules.',
+  },
+  {
+    num: '03',
+    title: 'Omnichannel OTP & sign',
+    detail: 'Dispatch via Email or WhatsApp; signers verify via OTP, drawn ink or WebAuthn biometric.',
+  },
+  {
+    num: '04',
+    title: 'Immutable SHA-256 vault',
+    detail: 'Every executed record locks with a completion certificate & full chronological audit trail.',
+  },
 ];
 
-const OFFER_ITEMS: Array<[string, string]> = [
-  ['INK AI drafting', 'Start from a plain-language request.'],
-  ['Templates', 'Write standard terms once.'],
-  ['Signing fields', 'Show each signer where to act.'],
-  ['Verified signatures', 'Identity check before signing.'],
-  ['Document vault', 'Find signed agreements again.'],
+const CAPABILITY_ITEMS: Array<{ title: string; metric: string; detail: string }> = [
+  {
+    title: '94 agreement templates',
+    metric: '15+1 CATEGORIES',
+    detail: 'Employment, NDAs, MSAs, leases, vendor contracts & board resolutions ready in seconds.',
+  },
+  {
+    title: 'INK AI drafting engine',
+    metric: 'ZERO HALLUCINATION',
+    detail: 'Missing commercial values are flagged explicitly instead of guessed.',
+  },
+  {
+    title: 'Interactive field studio',
+    metric: 'PIXEL-EXACT',
+    detail: 'Signatures, initials, stamps, dates & checkboxes placed across multi-page PDFs.',
+  },
+  {
+    title: 'Multi-modal verification',
+    metric: 'OTP · BIOMETRIC',
+    detail: 'Verified signer identity, IP logging, consent records & completion certificates.',
+  },
+  {
+    title: 'Tenant-isolated vault',
+    metric: 'SHA-256 · RBAC',
+    detail: 'Row-level company isolation, department permissions & GST-ready billing.',
+  },
 ];
 
 const FALLBACK_PLANS: Array<{
@@ -40,14 +93,14 @@ const FALLBACK_PLANS: Array<{
   monthly: number;
   note: string;
 }> = [
-  { id: 'starter', name: 'Starter Plan', slug: 'starter', monthly: 499, note: '25 documents/month · 5 AI agreements' },
-  { id: 'business', name: 'Business Plan', slug: 'business', monthly: 1499, note: 'Most popular · 100 docs/month' },
-  { id: 'professional', name: 'Professional Plan', slug: 'professional', monthly: 2999, note: '300 docs/month · 50 AI agreements' },
-  { id: 'complete_ai', name: 'Complete AI Plan', slug: 'complete_ai', monthly: 5999, note: 'Unlimited INK AI drafting' },
-  { id: 'enterprise', name: 'Enterprise Plan', slug: 'enterprise', monthly: 0, note: 'Talk to sales' },
+  { id: 'starter', name: 'Starter', slug: 'starter', monthly: 499, note: '25 docs/mo · 5 AI agreements' },
+  { id: 'business', name: 'Business', slug: 'business', monthly: 1499, note: 'Most popular · 100 docs/mo' },
+  { id: 'professional', name: 'Professional', slug: 'professional', monthly: 2999, note: '300 docs/mo · 50 AI agreements' },
+  { id: 'complete_ai', name: 'Complete AI', slug: 'complete_ai', monthly: 5999, note: 'Unlimited INK AI drafting' },
+  { id: 'enterprise', name: 'Enterprise', slug: 'enterprise', monthly: 0, note: 'Custom domain · Dedicated SLA' },
 ];
 
-const CHAPTER_LABELS = ['Intro', 'Problem', 'Solution', 'Offerings', 'Plans', 'Connect'];
+const CHAPTER_LABELS = ['Preamble', 'Friction', 'Architecture', 'Capabilities', 'Fees', 'Execution'];
 
 export const LandingPageView: React.FC = () => {
   const { theme, toggleTheme, setActiveView, setPreselectedPlan } = useApp();
@@ -68,7 +121,7 @@ export const LandingPageView: React.FC = () => {
         const normalized = Array.isArray(rows) ? rows.map(normalizeSubscriptionPlan) : [];
         if (normalized.length > 0) setPlans(normalized);
       } catch {
-        // Fallback summary remains visible cleanly
+        // Fallback summary renders seamlessly
       }
     })();
     return () => {
@@ -76,7 +129,6 @@ export const LandingPageView: React.FC = () => {
     };
   }, []);
 
-  // Chapter progress holds slightly while reading each section, then morphs smoothly (0..5)
   const getScrollProgress = useCallback(() => {
     const secs = sectionRefs.current;
     const y = window.scrollY;
@@ -136,65 +188,72 @@ export const LandingPageView: React.FC = () => {
     fontFamily: '"Manrope", "Plus Jakarta Sans", system-ui, sans-serif',
   };
 
+  const padNum = (n: number) => String(n + 1).padStart(2, '0');
+
   return (
     <div
       style={bodyStyle}
       className="relative min-h-screen overflow-x-clip bg-[#fdf5f7] text-[#2b1b1e] dark:bg-[#2b1b1e] dark:text-[#f6d5dc] antialiased transition-colors duration-300"
     >
-      {/* Fixed Radial Atmospheric Glow */}
+      {/* Fixed Dual-Tone Ambient Glow */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           background: isDark
-            ? 'radial-gradient(ellipse at 72% 50%, #4a2c33, transparent 62%)'
-            : 'radial-gradient(ellipse at 72% 50%, #f6d5dc, transparent 62%)',
+            ? 'radial-gradient(ellipse at 73% 48%, rgba(158,63,85,0.34), transparent 58%), radial-gradient(circle at 15% 85%, rgba(74,44,51,0.55), transparent 50%)'
+            : 'radial-gradient(ellipse at 73% 48%, rgba(246,213,220,0.95), transparent 60%), radial-gradient(circle at 15% 85%, rgba(232,168,184,0.35), transparent 50%)',
         }}
       />
 
-      {/* 3D WebGL Rose Petal Morphing Point Cloud */}
+      {/* 3D WebGL Rose-Petal & Champagne-Gold Sculpture Canvas */}
       <PetalCloudCanvas getProgress={getScrollProgress} isDark={isDark} />
 
-      {/* Minimal Fixed Header */}
-      <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between px-[6vw] py-4">
-        <button
-          type="button"
-          onClick={() => scrollToChapter(0)}
-          style={serifStyle}
-          className="cursor-pointer text-[30px] font-normal leading-none text-[#7a1e33] dark:text-[#e8a8b8] focus-visible:outline-2 focus-visible:outline-[#c86b82]"
-        >
-          GSIGN
-        </button>
+      {/* Top Editorial Folio Header */}
+      <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between px-[6vw] py-4 backdrop-blur-[2px]">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => scrollToChapter(0)}
+            style={serifStyle}
+            className="cursor-pointer text-[30px] font-normal leading-none tracking-tight text-[#7a1e33] dark:text-[#e8a8b8]"
+          >
+            GSIGN
+          </button>
+          <span className="hidden lg:inline-block border-l border-[#c86b82]/35 pl-4 text-[10px] font-semibold uppercase tracking-[0.22em] opacity-70">
+            Folio {padNum(activeChapter)} / 06 · {CHAPTER_LABELS[activeChapter]}
+          </span>
+        </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={(e) => toggleTheme(e)}
-            className="cursor-pointer rounded-full border border-[#c86b82]/35 px-4 py-2 text-[13px] font-bold text-[#2b1b1e] dark:text-[#f6d5dc] hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
+            className="cursor-pointer rounded-full border border-[#c86b82]/40 px-4 py-1.5 text-[12px] font-bold uppercase tracking-wider text-[#2b1b1e] dark:text-[#f6d5dc] hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
           >
             {isDark ? 'Light' : 'Dark'}
           </button>
           <button
             type="button"
             onClick={() => setActiveView('signin')}
-            className="hidden sm:inline-block cursor-pointer rounded-full border border-[#c86b82]/35 px-4 py-2 text-[13px] font-bold text-[#2b1b1e] dark:text-[#f6d5dc] hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
+            className="hidden sm:inline-block cursor-pointer rounded-full border border-[#c86b82]/40 px-4 py-1.5 text-[12px] font-bold uppercase tracking-wider text-[#2b1b1e] dark:text-[#f6d5dc] hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
           >
             Sign in
           </button>
           <button
             type="button"
             onClick={goToRegister}
-            className="cursor-pointer rounded-full border border-[#7a1e33] bg-[#7a1e33] px-5 py-2 text-[13px] font-bold text-[#fdf5f7] dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e] transition-opacity hover:opacity-90"
+            className="cursor-pointer rounded-full border border-[#7a1e33] bg-[#7a1e33] px-4 py-1.5 text-[12px] font-bold uppercase tracking-wider text-[#fdf5f7] dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e] transition-opacity hover:opacity-90"
           >
             Register
           </button>
         </div>
       </header>
 
-      {/* Right-Edge Chapter Indicator Dots */}
+      {/* Right-Edge Minimal Chapter Rail */}
       <nav
-        aria-label="Chapters"
-        className="fixed right-2 sm:right-3 top-1/2 z-30 -translate-y-1/2 grid gap-1"
+        aria-label="Agreement Folios"
+        className="fixed right-2.5 sm:right-4 top-1/2 z-30 -translate-y-1/2 flex flex-col items-end gap-2"
       >
         {CHAPTER_LABELS.map((label, idx) => {
           const isCurrent = activeChapter === idx;
@@ -202,14 +261,23 @@ export const LandingPageView: React.FC = () => {
             <button
               key={label}
               type="button"
-              aria-label={`Chapter ${idx + 1}: ${label}`}
+              aria-label={`Folio ${idx + 1}: ${label}`}
               aria-current={isCurrent ? 'true' : undefined}
               onClick={() => scrollToChapter(idx)}
-              className="group grid h-5 w-5 place-items-center bg-transparent border-0 p-0 cursor-pointer"
+              className="group flex items-center gap-2 bg-transparent border-0 p-0.5 cursor-pointer"
             >
               <span
+                className={`hidden md:inline text-[10px] font-semibold uppercase tracking-[0.18em] transition-opacity duration-200 ${
+                  isCurrent
+                    ? 'opacity-90 text-[#7a1e33] dark:text-[#e8a8b8]'
+                    : 'opacity-0 group-hover:opacity-75'
+                }`}
+              >
+                {label}
+              </span>
+              <span
                 className={`block w-1.5 rounded-full bg-[#7a1e33] dark:bg-[#e8a8b8] transition-all duration-300 ${
-                  isCurrent ? 'h-[18px] opacity-100' : 'h-1.5 opacity-35 group-hover:opacity-75'
+                  isCurrent ? 'h-5 opacity-100' : 'h-1.5 opacity-30 group-hover:opacity-75'
                 }`}
               />
             </button>
@@ -217,9 +285,9 @@ export const LandingPageView: React.FC = () => {
         })}
       </nav>
 
-      {/* 6 Editorial Scroll Chapters */}
+      {/* 6 Architectural Editorial Chapters */}
       <main className="relative z-10">
-        {/* Chapter 1: Hero */}
+        {/* Folio 01: Preamble */}
         <section
           ref={(el) => {
             sectionRefs.current[0] = el;
@@ -227,28 +295,41 @@ export const LandingPageView: React.FC = () => {
           id="top"
           className="min-h-[100svh] flex items-end md:items-center px-[7vw] md:px-[6vw] pt-[42vh] pb-10 md:py-[90px]"
         >
-          <div className="w-full md:w-[min(520px,45vw)]">
+          <div className="w-full md:w-[min(540px,46vw)]">
+            <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#9e3f55] dark:text-[#e8a8b8]/85">
+              01 · Preamble — Where Words Become Binding
+            </div>
             <h1
               style={serifStyle}
-              className="text-[46px] sm:text-[clamp(46px,6.2vw,96px)] font-normal leading-[0.96] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8] mb-5"
+              className="text-[46px] sm:text-[clamp(48px,6.1vw,94px)] font-normal leading-[0.95] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8] mb-5"
             >
-              Every agreement, from first word to final signature.
+              Agreements crafted with <em className="italic">ink</em>, sealed in proof.
             </h1>
-            <p className="mb-6 max-w-[44ch] text-[15px] sm:text-[16px] leading-relaxed opacity-90">
-              Draft with INK AI, reuse templates, place signing fields and collect verified
-              electronic signatures in one platform.
+            <p className="mb-7 max-w-[44ch] text-[15px] sm:text-[16px] leading-relaxed opacity-85">
+              Draft with INK AI across 94 Indian legal templates, place multi-signer fields, and
+              lock every executed contract inside a SHA-256 verified vault.
             </p>
-            <button
-              type="button"
-              onClick={goToRegister}
-              className="cursor-pointer rounded-full border border-[#7a1e33] bg-[#7a1e33] px-5 py-2.5 text-[14px] font-bold text-[#fdf5f7] dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e] transition-opacity hover:opacity-90"
-            >
-              Register your company
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={goToRegister}
+                className="cursor-pointer inline-flex items-center gap-1.5 rounded-full border border-[#7a1e33] bg-[#7a1e33] px-5 py-2.5 text-[14px] font-bold text-[#fdf5f7] dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e] transition-opacity hover:opacity-90"
+              >
+                <span>Register company</span>
+                <ArrowUpRight size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToChapter(1)}
+                className="cursor-pointer rounded-full border border-[#c86b82]/40 px-5 py-2.5 text-[14px] font-bold hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
+              >
+                Read the story
+              </button>
+            </div>
           </div>
         </section>
 
-        {/* Chapter 2: Problem */}
+        {/* Folio 02: The Friction */}
         <section
           ref={(el) => {
             sectionRefs.current[1] = el;
@@ -256,30 +337,38 @@ export const LandingPageView: React.FC = () => {
           id="problem"
           className="min-h-[100svh] flex items-end md:items-center px-[7vw] md:px-[6vw] pt-[42vh] pb-10 md:py-[90px]"
         >
-          <div className="w-full md:w-[min(520px,45vw)]">
+          <div className="w-full md:w-[min(540px,46vw)]">
+            <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#9e3f55] dark:text-[#e8a8b8]/85">
+              02 · The Friction
+            </div>
             <h2
               style={serifStyle}
               className="text-[38px] sm:text-[clamp(40px,4.8vw,72px)] font-normal leading-[0.98] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8] mb-5"
             >
-              Paper habits scatter your business.
+              Broken files <em className="italic">scatter</em> your deal flow.
             </h2>
             <ul className="list-none">
-              {PROBLEM_ITEMS.map(([title, desc]) => (
+              {FRICTION_ITEMS.map((item) => (
                 <li
-                  key={title}
+                  key={item.title}
                   className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3.5 border-t border-[#c86b82]/35 py-2.5 sm:py-3"
                 >
-                  <b style={serifStyle} className="text-[19px] sm:text-[23px] font-normal leading-[1.15]">
-                    {title}
-                  </b>
-                  <span className="text-[14px] leading-relaxed">{desc}</span>
+                  <div>
+                    <b style={serifStyle} className="block text-[19px] sm:text-[23px] font-normal leading-[1.12]">
+                      {item.title}
+                    </b>
+                    <span className="mt-1 inline-block text-[10px] font-bold tracking-[0.18em] text-[#9e3f55] dark:text-[#e8a8b8]/80">
+                      {item.tag}
+                    </span>
+                  </div>
+                  <span className="text-[13px] sm:text-[14px] leading-relaxed opacity-85">{item.detail}</span>
                 </li>
               ))}
             </ul>
           </div>
         </section>
 
-        {/* Chapter 3: Solution */}
+        {/* Folio 03: The Architecture */}
         <section
           ref={(el) => {
             sectionRefs.current[2] = el;
@@ -287,30 +376,38 @@ export const LandingPageView: React.FC = () => {
           id="solution"
           className="min-h-[100svh] flex items-end md:items-center px-[7vw] md:px-[6vw] pt-[42vh] pb-10 md:py-[90px]"
         >
-          <div className="w-full md:w-[min(520px,45vw)]">
+          <div className="w-full md:w-[min(540px,46vw)]">
+            <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#9e3f55] dark:text-[#e8a8b8]/85">
+              03 · The Architecture
+            </div>
             <h2
               style={serifStyle}
               className="text-[38px] sm:text-[clamp(40px,4.8vw,72px)] font-normal leading-[0.98] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8] mb-5"
             >
-              One thread from draft to vault.
+              One <em className="italic">sovereign</em> thread from prompt to vault.
             </h2>
             <ul className="list-none">
-              {SOLUTION_ITEMS.map(([title, desc]) => (
+              {ARCHITECTURE_STEPS.map((st) => (
                 <li
-                  key={title}
+                  key={st.num}
                   className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3.5 border-t border-[#c86b82]/35 py-2.5 sm:py-3"
                 >
-                  <b style={serifStyle} className="text-[19px] sm:text-[23px] font-normal leading-[1.15]">
-                    {title}
-                  </b>
-                  <span className="text-[14px] leading-relaxed">{desc}</span>
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="text-[11px] font-bold tracking-widest text-[#9e3f55] dark:text-[#e8a8b8]">
+                      {st.num}
+                    </span>
+                    <b style={serifStyle} className="text-[19px] sm:text-[23px] font-normal leading-[1.12]">
+                      {st.title}
+                    </b>
+                  </div>
+                  <span className="text-[13px] sm:text-[14px] leading-relaxed opacity-85">{st.detail}</span>
                 </li>
               ))}
             </ul>
           </div>
         </section>
 
-        {/* Chapter 4: Offerings / About */}
+        {/* Folio 04: Capabilities */}
         <section
           ref={(el) => {
             sectionRefs.current[3] = el;
@@ -318,30 +415,38 @@ export const LandingPageView: React.FC = () => {
           id="about"
           className="min-h-[100svh] flex items-end md:items-center px-[7vw] md:px-[6vw] pt-[42vh] pb-10 md:py-[90px]"
         >
-          <div className="w-full md:w-[min(520px,45vw)]">
+          <div className="w-full md:w-[min(540px,46vw)]">
+            <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#9e3f55] dark:text-[#e8a8b8]/85">
+              04 · Capabilities
+            </div>
             <h2
               style={serifStyle}
               className="text-[38px] sm:text-[clamp(40px,4.8vw,72px)] font-normal leading-[0.98] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8] mb-5"
             >
-              Everything an agreement needs.
+              Precision legal craft, <em className="italic">automated</em>.
             </h2>
             <ul className="list-none">
-              {OFFER_ITEMS.map(([title, desc]) => (
+              {CAPABILITY_ITEMS.map((cap) => (
                 <li
-                  key={title}
+                  key={cap.title}
                   className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3.5 border-t border-[#c86b82]/35 py-2.5 sm:py-3"
                 >
-                  <b style={serifStyle} className="text-[19px] sm:text-[23px] font-normal leading-[1.15]">
-                    {title}
-                  </b>
-                  <span className="text-[14px] leading-relaxed">{desc}</span>
+                  <div>
+                    <b style={serifStyle} className="block text-[19px] sm:text-[23px] font-normal leading-[1.12]">
+                      {cap.title}
+                    </b>
+                    <span className="mt-1 inline-block text-[10px] font-bold tracking-[0.18em] text-[#9e3f55] dark:text-[#e8a8b8]/80">
+                      {cap.metric}
+                    </span>
+                  </div>
+                  <span className="text-[13px] sm:text-[14px] leading-relaxed opacity-85">{cap.detail}</span>
                 </li>
               ))}
             </ul>
           </div>
         </section>
 
-        {/* Chapter 5: Live Plans & Pricing */}
+        {/* Folio 05: Schedule of Fees */}
         <section
           ref={(el) => {
             sectionRefs.current[4] = el;
@@ -350,11 +455,14 @@ export const LandingPageView: React.FC = () => {
           className="min-h-[100svh] flex items-end md:items-center px-[7vw] md:px-[6vw] pt-[42vh] pb-10 md:py-[90px]"
         >
           <div className="w-full md:w-[min(540px,46vw)]">
+            <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#9e3f55] dark:text-[#e8a8b8]/85">
+              05 · Schedule of Fees
+            </div>
             <h2
               style={serifStyle}
               className="text-[38px] sm:text-[clamp(40px,4.8vw,72px)] font-normal leading-[0.98] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8] mb-5"
             >
-              Choose your plan.
+              Transparent <em className="italic">tiers</em> for every scale.
             </h2>
 
             <div className="mb-5 flex flex-wrap gap-2">
@@ -362,10 +470,10 @@ export const LandingPageView: React.FC = () => {
                 type="button"
                 aria-pressed={billingCycle === 'monthly'}
                 onClick={() => setBillingCycle('monthly')}
-                className={`cursor-pointer rounded-full border px-4 py-2 text-[13px] font-bold transition-colors ${
+                className={`cursor-pointer rounded-full border px-4 py-1.5 text-[12px] font-bold uppercase tracking-wider transition-colors ${
                   billingCycle === 'monthly'
                     ? 'border-[#7a1e33] bg-[#7a1e33] text-[#fdf5f7] dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
-                    : 'border-[#c86b82]/35 bg-transparent text-[#2b1b1e] dark:text-[#f6d5dc]'
+                    : 'border-[#c86b82]/40 bg-transparent text-[#2b1b1e] dark:text-[#f6d5dc]'
                 }`}
               >
                 Monthly
@@ -374,13 +482,13 @@ export const LandingPageView: React.FC = () => {
                 type="button"
                 aria-pressed={billingCycle === 'annual'}
                 onClick={() => setBillingCycle('annual')}
-                className={`cursor-pointer rounded-full border px-4 py-2 text-[13px] font-bold transition-colors ${
+                className={`cursor-pointer rounded-full border px-4 py-1.5 text-[12px] font-bold uppercase tracking-wider transition-colors ${
                   billingCycle === 'annual'
                     ? 'border-[#7a1e33] bg-[#7a1e33] text-[#fdf5f7] dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
-                    : 'border-[#c86b82]/35 bg-transparent text-[#2b1b1e] dark:text-[#f6d5dc]'
+                    : 'border-[#c86b82]/40 bg-transparent text-[#2b1b1e] dark:text-[#f6d5dc]'
                 }`}
               >
-                Annual, save 17%
+                Annual · Save 17%
               </button>
             </div>
 
@@ -402,26 +510,28 @@ export const LandingPageView: React.FC = () => {
                     return (
                       <li
                         key={plan.id}
-                        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3.5 border-t border-[#c86b82]/35 py-2.5 sm:py-3"
+                        className="group grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3.5 border-t border-[#c86b82]/35 py-2.5 sm:py-3"
                       >
                         <button
                           type="button"
                           onClick={() => handleSelectPlan(plan)}
-                          style={serifStyle}
-                          className="cursor-pointer text-left text-[19px] sm:text-[23px] font-normal leading-[1.15] hover:text-[#7a1e33] dark:hover:text-[#e8a8b8] transition-colors"
+                          className="cursor-pointer text-left flex items-center gap-1.5 group-hover:text-[#7a1e33] dark:group-hover:text-[#e8a8b8] transition-colors"
                         >
-                          {plan.name.replace(/ Plan$/i, '')}
+                          <b style={serifStyle} className="text-[19px] sm:text-[23px] font-normal leading-[1.12]">
+                            {plan.name.replace(/ Plan$/i, '')}
+                          </b>
+                          <ArrowUpRight size={14} className="opacity-40 group-hover:opacity-100 transition-opacity" />
                         </button>
                         <span className="text-[14px]">
                           <strong className="text-[17px] sm:text-[18px] text-[#7a1e33] dark:text-[#e8a8b8]">
                             {isEnterprise ? 'Custom' : formatInrAmount(breakdown.baseAmount)}
                           </strong>{' '}
-                          {!isEnterprise && (billingCycle === 'annual' ? 'a year' : 'a month')}
+                          {!isEnterprise && (billingCycle === 'annual' ? '/ year' : '/ month')}
                           <small className="block text-[12px] opacity-80">
                             {!isEnterprise
-                              ? `${formatInrAmount(breakdown.totalAmount)} with 18% GST. `
+                              ? `${formatInrAmount(breakdown.totalAmount)} incl. 18% GST · `
                               : ''}
-                            {note}
+                            {note || `${plan.max_agreements_per_month} docs/mo`}
                           </small>
                         </span>
                       </li>
@@ -433,23 +543,25 @@ export const LandingPageView: React.FC = () => {
                     return (
                       <li
                         key={fp.id}
-                        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3.5 border-t border-[#c86b82]/35 py-2.5 sm:py-3"
+                        className="group grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3.5 border-t border-[#c86b82]/35 py-2.5 sm:py-3"
                       >
                         <button
                           type="button"
                           onClick={() => (isEnt ? setActiveView('contact_sales') : goToRegister())}
-                          style={serifStyle}
-                          className="cursor-pointer text-left text-[19px] sm:text-[23px] font-normal leading-[1.15] hover:text-[#7a1e33] dark:hover:text-[#e8a8b8]"
+                          className="cursor-pointer text-left flex items-center gap-1.5 group-hover:text-[#7a1e33] dark:group-hover:text-[#e8a8b8]"
                         >
-                          {fp.name.replace(/ Plan$/i, '')}
+                          <b style={serifStyle} className="text-[19px] sm:text-[23px] font-normal leading-[1.12]">
+                            {fp.name}
+                          </b>
+                          <ArrowUpRight size={14} className="opacity-40 group-hover:opacity-100" />
                         </button>
                         <span className="text-[14px]">
                           <strong className="text-[17px] sm:text-[18px] text-[#7a1e33] dark:text-[#e8a8b8]">
                             {isEnt ? 'Custom' : formatInrAmount(amount)}
                           </strong>{' '}
-                          {!isEnt && (billingCycle === 'annual' ? 'a year' : 'a month')}
+                          {!isEnt && (billingCycle === 'annual' ? '/ year' : '/ month')}
                           <small className="block text-[12px] opacity-80">
-                            {!isEnt ? `${formatInrAmount(Math.round(amount * 1.18))} with 18% GST. ` : ''}
+                            {!isEnt ? `${formatInrAmount(Math.round(amount * 1.18))} incl. 18% GST · ` : ''}
                             {fp.note}
                           </small>
                         </span>
@@ -460,7 +572,7 @@ export const LandingPageView: React.FC = () => {
           </div>
         </section>
 
-        {/* Chapter 6: Closing / Signature */}
+        {/* Folio 06: Execution & Seal */}
         <section
           ref={(el) => {
             sectionRefs.current[5] = el;
@@ -468,28 +580,33 @@ export const LandingPageView: React.FC = () => {
           id="connect"
           className="min-h-[100svh] flex items-end md:items-center px-[7vw] md:px-[6vw] pt-[42vh] pb-10 md:py-[90px]"
         >
-          <div className="w-full md:w-[min(520px,45vw)]">
+          <div className="w-full md:w-[min(540px,46vw)]">
+            <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#9e3f55] dark:text-[#e8a8b8]/85">
+              06 · Execution &amp; Seal
+            </div>
             <h2
               style={serifStyle}
               className="text-[38px] sm:text-[clamp(40px,4.8vw,72px)] font-normal leading-[0.98] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8] mb-5"
             >
-              Your signature completes the story.
+              Your signature <em className="italic">seals</em> the record.
             </h2>
-            <p className="mb-6 max-w-[44ch] text-[15px] sm:text-[16px] leading-relaxed">
-              Register your company and send your first agreement.
+            <p className="mb-7 max-w-[44ch] text-[15px] sm:text-[16px] leading-relaxed opacity-85">
+              Launch your workspace, invite your team, and execute your first binding agreement in
+              minutes.
             </p>
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={goToRegister}
-                className="cursor-pointer rounded-full border border-[#7a1e33] bg-[#7a1e33] px-5 py-2.5 text-[14px] font-bold text-[#fdf5f7] dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e] transition-opacity hover:opacity-90"
+                className="cursor-pointer inline-flex items-center gap-1.5 rounded-full border border-[#7a1e33] bg-[#7a1e33] px-5 py-2.5 text-[14px] font-bold text-[#fdf5f7] dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e] transition-opacity hover:opacity-90"
               >
-                Register your company
+                <span>Register your company</span>
+                <ArrowUpRight size={15} />
               </button>
               <button
                 type="button"
                 onClick={() => setActiveView('contact_sales')}
-                className="cursor-pointer rounded-full border border-[#c86b82]/35 px-5 py-2.5 text-[14px] font-bold text-[#2b1b1e] dark:text-[#f6d5dc] hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
+                className="cursor-pointer rounded-full border border-[#c86b82]/40 px-5 py-2.5 text-[14px] font-bold text-[#2b1b1e] dark:text-[#f6d5dc] hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
               >
                 Contact sales
               </button>
