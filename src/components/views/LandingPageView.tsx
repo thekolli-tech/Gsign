@@ -1,9 +1,29 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  CheckCircle2,
+  Clock,
+  FileWarning,
+  FolderLock,
+  FolderSearch,
+  Layers,
+  MessageCircle,
+  Moon,
+  PenTool,
+  ShieldCheck,
+  Sparkles,
+  Stamp,
+  Sun,
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { PetalCloudCanvas } from '../landing/PetalCloudCanvas';
+import { ThemeLogo } from '../shared/ThemeLogo';
 import {
+  ANNUAL_DISCOUNT_LABEL,
   PublicSubscriptionPlan,
   formatInrAmount,
   getPlanBillingBreakdown,
@@ -12,95 +32,120 @@ import {
   normalizeSubscriptionPlan,
 } from '../../utils/pricing';
 
-const FRICTION_ITEMS: Array<{ title: string; tag: string; detail: string }> = [
+const FRICTION_CARDS = [
   {
-    title: 'Word & PDF drift',
-    tag: 'VERSION CHAOS',
-    detail: 'Recycled DOCX templates ship stale names, broken dates & conflicting clauses.',
+    icon: FileWarning,
+    tag: 'VERSION DRIFT',
+    title: 'Recycled Word Files',
+    metric: '4.2 hrs lost / draft',
+    detail: 'Old DOCX copies carry wrong party names, expired dates & conflicting clauses.',
   },
   {
-    title: 'Print-scan bottlenecks',
-    tag: 'DAYS LOST',
-    detail: 'Downloading, printing, pen-signing, scanning & chasing across inboxes stalls deals.',
+    icon: Clock,
+    tag: 'INBOX DELAYS',
+    title: 'Print, Scan & Chase',
+    metric: '3–7 day sign delay',
+    detail: 'Printing, wet-signing, blurry scans & endless email follow-ups kill momentum.',
   },
   {
-    title: 'Compliance blind spots',
+    icon: AlertTriangle,
     tag: 'IT ACT & DPDP',
-    detail: 'Generic tools miss Section 27 rules, state stamp-duty checks & First Schedule limits.',
+    title: 'Statutory Blindspots',
+    metric: 'Zero auto-checks',
+    detail: 'Generic tools miss Section 27 rules, stamp-duty obligations & consent clauses.',
   },
   {
-    title: 'Zero tamper proof',
+    icon: FolderSearch,
     tag: 'AUDIT GAP',
-    detail: 'Scattered drives hold no cryptographic SHA-256 hash, signer IP or timestamp proof.',
+    title: 'Scattered PDFs',
+    metric: 'No SHA-256 proof',
+    detail: 'Signed contracts live in personal drives without signer IP or completion certificates.',
   },
 ];
 
-const ARCHITECTURE_STEPS: Array<{ num: string; title: string; detail: string }> = [
+const SOLUTION_STEPS = [
   {
     num: '01',
+    icon: Sparkles,
     title: 'Prompt INK AI',
-    detail: 'Describe your agreement in plain language—INK parses parties, terms & jurisdiction.',
+    desc: 'Describe your deal in plain language. INK extracts parties, terms & jurisdiction without guessing missing facts.',
   },
   {
     num: '02',
-    title: 'Guardrailed assembly',
-    detail: 'Attach reusable clause blocks, place multi-signer fields & verify Indian statutory rules.',
+    icon: Layers,
+    title: 'Assemble & Place Fields',
+    desc: 'Pick from 94 templates, verify Indian statutory guardrails & drop pixel-exact signature fields.',
   },
   {
     num: '03',
-    title: 'Omnichannel OTP & sign',
-    detail: 'Dispatch via Email or WhatsApp; signers verify via OTP, drawn ink or WebAuthn biometric.',
+    icon: PenTool,
+    title: 'Omnichannel OTP & E-Sign',
+    desc: 'Send links over WhatsApp or Email. Signers verify via OTP, drawn ink or WebAuthn biometric.',
   },
   {
     num: '04',
-    title: 'Immutable SHA-256 vault',
-    detail: 'Every executed record locks with a completion certificate & full chronological audit trail.',
+    icon: Stamp,
+    title: 'Lock in SHA-256 Vault',
+    desc: 'Sealed automatically with a tamper-evident completion certificate & chronological audit log.',
   },
 ];
 
-const CAPABILITY_ITEMS: Array<{ title: string; metric: string; detail: string }> = [
+const CAPABILITIES = [
   {
-    title: '94 agreement templates',
-    metric: '15+1 CATEGORIES',
-    detail: 'Employment, NDAs, MSAs, leases, vendor contracts & board resolutions ready in seconds.',
+    id: 'ai',
+    icon: Sparkles,
+    label: 'INK AI Drafting',
+    badge: 'Zero Hallucination',
+    title: 'Plain-language agreement drafting built for Indian law.',
+    desc: 'INK flags missing commercial terms cleanly and drafts structured clauses across 15+1 business categories.',
+    bullets: ['Missing-fact guardrails', 'Section 27 & IT Act checks', 'Clause rewrite & summarize'],
   },
   {
-    title: 'INK AI drafting engine',
-    metric: 'ZERO HALLUCINATION',
-    detail: 'Missing commercial values are flagged explicitly instead of guessed.',
+    id: 'templates',
+    icon: Layers,
+    label: '94 Legal Templates',
+    badge: '15+1 Categories',
+    title: 'Battle-tested templates for HR, Sales, Finance & IP.',
+    desc: 'Employment, NDAs, MSAs, vendor agreements, leases & board resolutions standardized with dynamic placeholders.',
+    bullets: ['Reusable clause library', 'Custom org branding', 'Instant PDF preview'],
   },
   {
-    title: 'Interactive field studio',
-    metric: 'PIXEL-EXACT',
-    detail: 'Signatures, initials, stamps, dates & checkboxes placed across multi-page PDFs.',
+    id: 'signing',
+    icon: PenTool,
+    label: 'Interactive Signing',
+    badge: 'OTP & Biometric',
+    title: 'Multi-signer sequential or parallel signing without logins.',
+    desc: 'Signers review zoomed pages, verify via Email OTP, and sign with drawn ink, monogram or WebAuthn.',
+    bullets: ['Multi-signer routing', 'Pixel-exact field placement', 'IP & timestamp capture'],
   },
   {
-    title: 'Multi-modal verification',
-    metric: 'OTP · BIOMETRIC',
-    detail: 'Verified signer identity, IP logging, consent records & completion certificates.',
+    id: 'vault',
+    icon: FolderLock,
+    label: 'SHA-256 Vault',
+    badge: 'Tamper-Evident',
+    title: 'Company-isolated document vault with instant audit proof.',
+    desc: 'Every signed agreement locks with cryptographic hashes, completion certificates & department RBAC.',
+    bullets: ['Row-level tenant isolation', 'Chronological audit trail', '1-click court certificate'],
   },
   {
-    title: 'Tenant-isolated vault',
-    metric: 'SHA-256 · RBAC',
-    detail: 'Row-level company isolation, department permissions & GST-ready billing.',
+    id: 'ops',
+    icon: MessageCircle,
+    label: 'WhatsApp & Billing',
+    badge: 'Omnichannel Ops',
+    title: 'Dispatch via WhatsApp & scale with transparent GST billing.',
+    desc: 'Send signing links straight to WhatsApp, manage team seats & track usage in real time.',
+    bullets: ['WhatsApp dispatch links', 'Department RBAC roles', '18% GST invoicing'],
   },
 ];
 
-const FALLBACK_PLANS: Array<{
-  id: string;
-  name: string;
-  slug: string;
-  monthly: number;
-  note: string;
-}> = [
-  { id: 'starter', name: 'Starter', slug: 'starter', monthly: 499, note: '25 docs/mo · 5 AI agreements' },
-  { id: 'business', name: 'Business', slug: 'business', monthly: 1499, note: 'Most popular · 100 docs/mo' },
-  { id: 'professional', name: 'Professional', slug: 'professional', monthly: 2999, note: '300 docs/mo · 50 AI agreements' },
-  { id: 'complete_ai', name: 'Complete AI', slug: 'complete_ai', monthly: 5999, note: 'Unlimited INK AI drafting' },
-  { id: 'enterprise', name: 'Enterprise', slug: 'enterprise', monthly: 0, note: 'Custom domain · Dedicated SLA' },
+const CHAPTERS = [
+  { id: 'top', num: '01', label: 'Preamble' },
+  { id: 'problem', num: '02', label: 'Problem' },
+  { id: 'solution', num: '03', label: 'Solution' },
+  { id: 'about', num: '04', label: 'Capabilities' },
+  { id: 'pricing', num: '05', label: 'Pricing' },
+  { id: 'connect', num: '06', label: 'Execute' },
 ];
-
-const CHAPTER_LABELS = ['Preamble', 'Friction', 'Architecture', 'Capabilities', 'Fees', 'Execution'];
 
 export const LandingPageView: React.FC = () => {
   const { theme, toggleTheme, setActiveView, setPreselectedPlan } = useApp();
@@ -108,7 +153,9 @@ export const LandingPageView: React.FC = () => {
 
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const [plans, setPlans] = useState<PublicSubscriptionPlan[]>([]);
+  const [plansLoading, setPlansLoading] = useState(true);
   const [activeChapter, setActiveChapter] = useState(0);
+  const [activeCapIdx, setActiveCapIdx] = useState(0);
 
   const sectionRefs = useRef<Array<HTMLElement | null>>([]);
 
@@ -119,9 +166,12 @@ export const LandingPageView: React.FC = () => {
         const rows = await api.getSubscriptionPlans();
         if (!active) return;
         const normalized = Array.isArray(rows) ? rows.map(normalizeSubscriptionPlan) : [];
-        if (normalized.length > 0) setPlans(normalized);
+        setPlans(normalized);
       } catch {
-        // Fallback summary renders seamlessly
+        if (!active) return;
+        setPlans([]);
+      } finally {
+        if (active) setPlansLoading(false);
       }
     })();
     return () => {
@@ -188,92 +238,118 @@ export const LandingPageView: React.FC = () => {
     fontFamily: '"Manrope", "Plus Jakarta Sans", system-ui, sans-serif',
   };
 
-  const padNum = (n: number) => String(n + 1).padStart(2, '0');
+  const activeCap = CAPABILITIES[activeCapIdx];
+  const ActiveCapIcon = activeCap.icon;
 
   return (
     <div
       style={bodyStyle}
       className="relative min-h-screen overflow-x-clip bg-[#fdf5f7] text-[#2b1b1e] dark:bg-[#2b1b1e] dark:text-[#f6d5dc] antialiased transition-colors duration-300"
     >
-      {/* Fixed Dual-Tone Ambient Glow */}
+      {/* Atmospheric Radial Glow Behind 3D Sculpture */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           background: isDark
-            ? 'radial-gradient(ellipse at 73% 48%, rgba(158,63,85,0.34), transparent 58%), radial-gradient(circle at 15% 85%, rgba(74,44,51,0.55), transparent 50%)'
-            : 'radial-gradient(ellipse at 73% 48%, rgba(246,213,220,0.95), transparent 60%), radial-gradient(circle at 15% 85%, rgba(232,168,184,0.35), transparent 50%)',
+            ? 'radial-gradient(ellipse at 74% 48%, rgba(158,63,85,0.38), transparent 60%), radial-gradient(circle at 12% 85%, rgba(74,44,51,0.5), transparent 52%)'
+            : 'radial-gradient(ellipse at 74% 48%, rgba(246,213,220,0.95), transparent 60%), radial-gradient(circle at 12% 85%, rgba(232,168,184,0.32), transparent 52%)',
         }}
       />
 
-      {/* 3D WebGL Rose-Petal & Champagne-Gold Sculpture Canvas */}
+      {/* Live Three.js 3D Morphing Rose-Petal & Gold Sculpture */}
       <PetalCloudCanvas getProgress={getScrollProgress} isDark={isDark} />
 
-      {/* Top Editorial Folio Header */}
-      <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between px-[6vw] py-4 backdrop-blur-[2px]">
-        <div className="flex items-center gap-4">
+      {/* Floating Frosted Glass Navbar */}
+      <header className="fixed inset-x-0 top-3 z-40 px-3 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/75 dark:bg-[#26161a]/75 px-4 sm:px-6 backdrop-blur-2xl shadow-[0_12px_36px_-12px_rgba(122,30,51,0.2)]">
           <button
             type="button"
             onClick={() => scrollToChapter(0)}
-            style={serifStyle}
-            className="cursor-pointer text-[30px] font-normal leading-none tracking-tight text-[#7a1e33] dark:text-[#e8a8b8]"
+            className="flex items-center gap-2.5 cursor-pointer"
           >
-            GSIGN
+            <ThemeLogo alt="GSign" className="h-7 w-7 object-contain" />
+            <div className="flex items-baseline gap-1.5">
+              <span
+                style={serifStyle}
+                className="text-2xl leading-none text-[#7a1e33] dark:text-[#e8a8b8]"
+              >
+                GSign
+              </span>
+              <span className="hidden sm:inline text-[9px] font-bold uppercase tracking-[0.2em] text-[#9e3f55] dark:text-[#e8a8b8]/70">
+                by GENEMAX
+              </span>
+            </div>
           </button>
-          <span className="hidden lg:inline-block border-l border-[#c86b82]/35 pl-4 text-[10px] font-semibold uppercase tracking-[0.22em] opacity-70">
-            Folio {padNum(activeChapter)} / 06 · {CHAPTER_LABELS[activeChapter]}
-          </span>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={(e) => toggleTheme(e)}
-            className="cursor-pointer rounded-full border border-[#c86b82]/40 px-4 py-1.5 text-[12px] font-bold uppercase tracking-wider text-[#2b1b1e] dark:text-[#f6d5dc] hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
-          >
-            {isDark ? 'Light' : 'Dark'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveView('signin')}
-            className="hidden sm:inline-block cursor-pointer rounded-full border border-[#c86b82]/40 px-4 py-1.5 text-[12px] font-bold uppercase tracking-wider text-[#2b1b1e] dark:text-[#f6d5dc] hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            onClick={goToRegister}
-            className="cursor-pointer rounded-full border border-[#7a1e33] bg-[#7a1e33] px-4 py-1.5 text-[12px] font-bold uppercase tracking-wider text-[#fdf5f7] dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e] transition-opacity hover:opacity-90"
-          >
-            Register
-          </button>
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-5 text-xs font-semibold">
+            {CHAPTERS.slice(1, 5).map((ch, i) => (
+              <button
+                key={ch.id}
+                type="button"
+                onClick={() => scrollToChapter(i + 1)}
+                className={`cursor-pointer transition-colors ${
+                  activeChapter === i + 1
+                    ? 'text-[#7a1e33] dark:text-[#e8a8b8] font-bold'
+                    : 'text-[#2b1b1e]/75 dark:text-[#f6d5dc]/75 hover:text-[#7a1e33] dark:hover:text-white'
+                }`}
+              >
+                {ch.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={(e) => toggleTheme(e)}
+              aria-label="Toggle Theme"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#c86b82]/35 bg-white/70 dark:bg-[#3b2429]/80 text-[#7a1e33] dark:text-[#e8a8b8] cursor-pointer hover:scale-105 transition-transform"
+            >
+              {isDark ? <Sun size={14} /> : <Moon size={14} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('signin')}
+              className="hidden sm:inline-block cursor-pointer rounded-full border border-[#c86b82]/35 px-3.5 py-1.5 text-xs font-semibold hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              onClick={goToRegister}
+              className="cursor-pointer rounded-full bg-gradient-to-r from-[#7a1e33] to-[#9e3f55] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity"
+            >
+              Get Started
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Right-Edge Minimal Chapter Rail */}
       <nav
-        aria-label="Agreement Folios"
-        className="fixed right-2.5 sm:right-4 top-1/2 z-30 -translate-y-1/2 flex flex-col items-end gap-2"
+        aria-label="Chapters"
+        className="fixed right-2.5 sm:right-4 top-1/2 z-30 -translate-y-1/2 hidden sm:flex flex-col items-end gap-2.5"
       >
-        {CHAPTER_LABELS.map((label, idx) => {
+        {CHAPTERS.map((ch, idx) => {
           const isCurrent = activeChapter === idx;
           return (
             <button
-              key={label}
+              key={ch.id}
               type="button"
-              aria-label={`Folio ${idx + 1}: ${label}`}
+              aria-label={`${ch.num} ${ch.label}`}
               aria-current={isCurrent ? 'true' : undefined}
               onClick={() => scrollToChapter(idx)}
               className="group flex items-center gap-2 bg-transparent border-0 p-0.5 cursor-pointer"
             >
               <span
-                className={`hidden md:inline text-[10px] font-semibold uppercase tracking-[0.18em] transition-opacity duration-200 ${
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider transition-all ${
                   isCurrent
-                    ? 'opacity-90 text-[#7a1e33] dark:text-[#e8a8b8]'
-                    : 'opacity-0 group-hover:opacity-75'
+                    ? 'opacity-100 bg-[#7a1e33] text-white dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
+                    : 'opacity-0 group-hover:opacity-90 bg-white/80 dark:bg-[#3b2429]/90'
                 }`}
               >
-                {label}
+                {ch.label}
               </span>
               <span
                 className={`block w-1.5 rounded-full bg-[#7a1e33] dark:bg-[#e8a8b8] transition-all duration-300 ${
@@ -285,356 +361,492 @@ export const LandingPageView: React.FC = () => {
         })}
       </nav>
 
-      {/* 6 Architectural Editorial Chapters */}
       <main className="relative z-10">
-        {/* Folio 01: Preamble */}
+        {/* 01 · Hero / Preamble */}
         <section
           ref={(el) => {
             sectionRefs.current[0] = el;
           }}
           id="top"
-          className="min-h-[100svh] flex items-end md:items-center px-[7vw] md:px-[6vw] pt-[42vh] pb-10 md:py-[90px]"
+          className="min-h-[100svh] flex items-end md:items-center px-4 sm:px-8 pt-[38vh] pb-12 md:py-24"
         >
-          <div className="w-full md:w-[min(540px,46vw)]">
-            <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#9e3f55] dark:text-[#e8a8b8]/85">
-              01 · Preamble — Where Words Become Binding
-            </div>
-            <h1
-              style={serifStyle}
-              className="text-[46px] sm:text-[clamp(48px,6.1vw,94px)] font-normal leading-[0.95] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8] mb-5"
-            >
-              Agreements crafted with <em className="italic">ink</em>, sealed in proof.
-            </h1>
-            <p className="mb-7 max-w-[44ch] text-[15px] sm:text-[16px] leading-relaxed opacity-85">
-              Draft with INK AI across 94 Indian legal templates, place multi-signer fields, and
-              lock every executed contract inside a SHA-256 verified vault.
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={goToRegister}
-                className="cursor-pointer inline-flex items-center gap-1.5 rounded-full border border-[#7a1e33] bg-[#7a1e33] px-5 py-2.5 text-[14px] font-bold text-[#fdf5f7] dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e] transition-opacity hover:opacity-90"
+          <div className="mx-auto w-full max-w-6xl">
+            <div className="w-full md:w-[min(560px,50vw)] rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/72 dark:bg-[#2b1b1e]/72 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_24px_64px_-16px_rgba(122,30,51,0.18)]">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#c86b82]/40 bg-[#fdf5f7]/90 dark:bg-[#3b2429]/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#7a1e33] dark:text-[#e8a8b8]">
+                <Sparkles size={12} />
+                <span>01 · Where Words Become Binding</span>
+              </div>
+
+              <h1
+                style={serifStyle}
+                className="mt-4 text-[42px] sm:text-[58px] lg:text-[64px] font-normal leading-[0.96] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8]"
               >
-                <span>Register company</span>
-                <ArrowUpRight size={15} />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToChapter(1)}
-                className="cursor-pointer rounded-full border border-[#c86b82]/40 px-5 py-2.5 text-[14px] font-bold hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
-              >
-                Read the story
-              </button>
+                Agreements crafted with <em className="italic">ink</em>, sealed in proof.
+              </h1>
+
+              <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#2b1b1e]/85 dark:text-[#f6d5dc]/85">
+                Draft with INK AI across 94 Indian legal templates, place multi-signer fields, and
+                lock every executed contract inside a SHA-256 verified vault.
+              </p>
+
+              {/* Micro Proof Pills */}
+              <div className="mt-5 flex flex-wrap gap-2 text-[11px] font-semibold">
+                {['94 Legal Templates', 'IT Act & DPDP Ready', 'SHA-256 Audit Vault'].map((pill) => (
+                  <span
+                    key={pill}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#c86b82]/30 bg-white/80 dark:bg-[#3b2429]/75 px-3 py-1"
+                  >
+                    <CheckCircle2 size={12} className="text-[#9e3f55] dark:text-[#e8a8b8]" />
+                    <span>{pill}</span>
+                  </span>
+                ))}
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={goToRegister}
+                  className="cursor-pointer inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#7a1e33] to-[#9e3f55] px-6 py-2.5 text-sm font-bold text-white shadow-md hover:opacity-95 transition-opacity"
+                >
+                  <span>Register Your Company</span>
+                  <ArrowUpRight size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToChapter(1)}
+                  className="cursor-pointer rounded-full border border-[#c86b82]/45 bg-white/75 dark:bg-[#3b2429]/75 px-5 py-2.5 text-sm font-bold hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
+                >
+                  Read Story
+                </button>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Folio 02: The Friction */}
+        {/* 02 · The Friction (2x2 Glass Bento Cards) */}
         <section
           ref={(el) => {
             sectionRefs.current[1] = el;
           }}
           id="problem"
-          className="min-h-[100svh] flex items-end md:items-center px-[7vw] md:px-[6vw] pt-[42vh] pb-10 md:py-[90px]"
+          className="min-h-[100svh] flex items-end md:items-center px-4 sm:px-8 pt-[38vh] pb-12 md:py-24"
         >
-          <div className="w-full md:w-[min(540px,46vw)]">
-            <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#9e3f55] dark:text-[#e8a8b8]/85">
-              02 · The Friction
-            </div>
-            <h2
-              style={serifStyle}
-              className="text-[38px] sm:text-[clamp(40px,4.8vw,72px)] font-normal leading-[0.98] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8] mb-5"
-            >
-              Broken files <em className="italic">scatter</em> your deal flow.
-            </h2>
-            <ul className="list-none">
-              {FRICTION_ITEMS.map((item) => (
-                <li
-                  key={item.title}
-                  className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3.5 border-t border-[#c86b82]/35 py-2.5 sm:py-3"
+          <div className="mx-auto w-full max-w-6xl">
+            <div className="w-full md:w-[min(600px,54vw)] space-y-5">
+              <div>
+                <span className="inline-block rounded-full border border-rose-400/40 bg-rose-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9e3f55] dark:text-[#e8a8b8]">
+                  02 · What Is the Problem?
+                </span>
+                <h2
+                  style={serifStyle}
+                  className="mt-2.5 text-[38px] sm:text-[52px] font-normal leading-[0.98] text-[#7a1e33] dark:text-[#e8a8b8]"
                 >
-                  <div>
-                    <b style={serifStyle} className="block text-[19px] sm:text-[23px] font-normal leading-[1.12]">
-                      {item.title}
-                    </b>
-                    <span className="mt-1 inline-block text-[10px] font-bold tracking-[0.18em] text-[#9e3f55] dark:text-[#e8a8b8]/80">
-                      {item.tag}
-                    </span>
-                  </div>
-                  <span className="text-[13px] sm:text-[14px] leading-relaxed opacity-85">{item.detail}</span>
-                </li>
-              ))}
-            </ul>
+                  Paper habits <em className="italic">scatter</em> your business.
+                </h2>
+              </div>
+
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                {FRICTION_CARDS.map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <div
+                      key={card.title}
+                      className="rounded-2xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/78 dark:bg-[#2b1b1e]/78 p-4 backdrop-blur-xl shadow-sm transition-transform duration-300 hover:-translate-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-500/12 text-[#9e3f55] dark:text-[#e8a8b8]">
+                          <Icon size={16} />
+                        </span>
+                        <span className="rounded-full bg-[#fdf5f7] dark:bg-[#3b2429] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#9e3f55] dark:text-[#e8a8b8]">
+                          {card.metric}
+                        </span>
+                      </div>
+                      <h3 className="mt-3 text-sm font-bold text-[#2b1b1e] dark:text-[#f6d5dc]">
+                        {card.title}
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-[#2b1b1e]/75 dark:text-[#f6d5dc]/80">
+                        {card.detail}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Folio 03: The Architecture */}
+        {/* 03 · The Architecture (Glass 4-Step Pipeline) */}
         <section
           ref={(el) => {
             sectionRefs.current[2] = el;
           }}
           id="solution"
-          className="min-h-[100svh] flex items-end md:items-center px-[7vw] md:px-[6vw] pt-[42vh] pb-10 md:py-[90px]"
+          className="min-h-[100svh] flex items-end md:items-center px-4 sm:px-8 pt-[38vh] pb-12 md:py-24"
         >
-          <div className="w-full md:w-[min(540px,46vw)]">
-            <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#9e3f55] dark:text-[#e8a8b8]/85">
-              03 · The Architecture
-            </div>
-            <h2
-              style={serifStyle}
-              className="text-[38px] sm:text-[clamp(40px,4.8vw,72px)] font-normal leading-[0.98] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8] mb-5"
-            >
-              One <em className="italic">sovereign</em> thread from prompt to vault.
-            </h2>
-            <ul className="list-none">
-              {ARCHITECTURE_STEPS.map((st) => (
-                <li
-                  key={st.num}
-                  className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3.5 border-t border-[#c86b82]/35 py-2.5 sm:py-3"
+          <div className="mx-auto w-full max-w-6xl">
+            <div className="w-full md:w-[min(580px,52vw)] space-y-5">
+              <div>
+                <span className="inline-block rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">
+                  03 · What Is the Solution?
+                </span>
+                <h2
+                  style={serifStyle}
+                  className="mt-2.5 text-[38px] sm:text-[52px] font-normal leading-[0.98] text-[#7a1e33] dark:text-[#e8a8b8]"
                 >
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="text-[11px] font-bold tracking-widest text-[#9e3f55] dark:text-[#e8a8b8]">
-                      {st.num}
-                    </span>
-                    <b style={serifStyle} className="text-[19px] sm:text-[23px] font-normal leading-[1.12]">
-                      {st.title}
-                    </b>
-                  </div>
-                  <span className="text-[13px] sm:text-[14px] leading-relaxed opacity-85">{st.detail}</span>
-                </li>
-              ))}
-            </ul>
+                  One <em className="italic">sovereign</em> thread from draft to vault.
+                </h2>
+              </div>
+
+              <div className="space-y-3">
+                {SOLUTION_STEPS.map((st) => {
+                  const Icon = st.icon;
+                  return (
+                    <div
+                      key={st.num}
+                      className="flex items-start gap-3.5 rounded-2xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/78 dark:bg-[#2b1b1e]/78 p-4 backdrop-blur-xl shadow-sm transition-all duration-300 hover:border-[#9e3f55]"
+                    >
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#7a1e33] to-[#c86b82] text-white shadow-xs">
+                        <Icon size={16} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold tracking-widest text-[#9e3f55] dark:text-[#e8a8b8]">
+                            STEP {st.num}
+                          </span>
+                          <h3 className="text-sm font-bold text-[#2b1b1e] dark:text-[#f6d5dc]">
+                            {st.title}
+                          </h3>
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-[#2b1b1e]/75 dark:text-[#f6d5dc]/80">
+                          {st.desc}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Folio 04: Capabilities */}
+        {/* 04 · What We Offer (Interactive Capability Switcher + Glass Preview) */}
         <section
           ref={(el) => {
             sectionRefs.current[3] = el;
           }}
           id="about"
-          className="min-h-[100svh] flex items-end md:items-center px-[7vw] md:px-[6vw] pt-[42vh] pb-10 md:py-[90px]"
+          className="min-h-[100svh] flex items-end md:items-center px-4 sm:px-8 pt-[38vh] pb-12 md:py-24"
         >
-          <div className="w-full md:w-[min(540px,46vw)]">
-            <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#9e3f55] dark:text-[#e8a8b8]/85">
-              04 · Capabilities
-            </div>
-            <h2
-              style={serifStyle}
-              className="text-[38px] sm:text-[clamp(40px,4.8vw,72px)] font-normal leading-[0.98] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8] mb-5"
-            >
-              Precision legal craft, <em className="italic">automated</em>.
-            </h2>
-            <ul className="list-none">
-              {CAPABILITY_ITEMS.map((cap) => (
-                <li
-                  key={cap.title}
-                  className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3.5 border-t border-[#c86b82]/35 py-2.5 sm:py-3"
+          <div className="mx-auto w-full max-w-6xl">
+            <div className="w-full md:w-[min(600px,54vw)] space-y-5">
+              <div>
+                <span className="inline-block rounded-full border border-[#c86b82]/40 bg-[#f6d5dc]/65 dark:bg-[#4a2c33]/75 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#7a1e33] dark:text-[#e8a8b8]">
+                  04 · What We Offer (About GSign)
+                </span>
+                <h2
+                  style={serifStyle}
+                  className="mt-2.5 text-[38px] sm:text-[52px] font-normal leading-[0.98] text-[#7a1e33] dark:text-[#e8a8b8]"
                 >
-                  <div>
-                    <b style={serifStyle} className="block text-[19px] sm:text-[23px] font-normal leading-[1.12]">
-                      {cap.title}
-                    </b>
-                    <span className="mt-1 inline-block text-[10px] font-bold tracking-[0.18em] text-[#9e3f55] dark:text-[#e8a8b8]/80">
-                      {cap.metric}
+                  Precision legal craft, <em className="italic">automated</em>.
+                </h2>
+              </div>
+
+              {/* Interactive Capability Tabs */}
+              <div className="flex flex-wrap gap-2">
+                {CAPABILITIES.map((cap, idx) => {
+                  const selected = idx === activeCapIdx;
+                  return (
+                    <button
+                      key={cap.id}
+                      type="button"
+                      onClick={() => setActiveCapIdx(idx)}
+                      className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all ${
+                        selected
+                          ? 'border-[#7a1e33] bg-[#7a1e33] text-white dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e] shadow-sm'
+                          : 'border-[#c86b82]/35 bg-white/75 dark:bg-[#2b1b1e]/75 hover:border-[#7a1e33]'
+                      }`}
+                    >
+                      {cap.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Active Capability Glass Card */}
+              <div className="rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/80 dark:bg-[#2b1b1e]/82 p-6 backdrop-blur-2xl shadow-lg">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#f6d5dc]/80 dark:bg-[#4a2c33] text-[#7a1e33] dark:text-[#e8a8b8]">
+                      <ActiveCapIcon size={18} />
+                    </span>
+                    <span className="rounded-full border border-[#c86b82]/40 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9e3f55] dark:text-[#e8a8b8]">
+                      {activeCap.badge}
                     </span>
                   </div>
-                  <span className="text-[13px] sm:text-[14px] leading-relaxed opacity-85">{cap.detail}</span>
-                </li>
-              ))}
-            </ul>
+                  <span className="text-xs font-bold text-[#9e3f55] dark:text-[#e8a8b8]">
+                    0{activeCapIdx + 1} / 05
+                  </span>
+                </div>
+
+                <h3 className="mt-4 text-lg font-extrabold text-[#2b1b1e] dark:text-[#f6d5dc]">
+                  {activeCap.title}
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#2b1b1e]/75 dark:text-[#f6d5dc]/80">
+                  {activeCap.desc}
+                </p>
+
+                <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                  {activeCap.bullets.map((b) => (
+                    <div
+                      key={b}
+                      className="flex items-center gap-1.5 rounded-xl border border-[#e8a8b8]/45 dark:border-[#c86b82]/25 bg-[#fdf5f7]/80 dark:bg-[#3b2429]/75 px-3 py-2 text-[11px] font-semibold"
+                    >
+                      <Check size={12} className="shrink-0 text-[#9e3f55] dark:text-[#e8a8b8]" />
+                      <span>{b}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Folio 05: Schedule of Fees */}
+        {/* 05 · Pricing (Full 5-Card Glass Showcase) */}
         <section
           ref={(el) => {
             sectionRefs.current[4] = el;
           }}
           id="pricing"
-          className="min-h-[100svh] flex items-end md:items-center px-[7vw] md:px-[6vw] pt-[42vh] pb-10 md:py-[90px]"
+          className="min-h-[100svh] flex items-center px-4 sm:px-8 py-24"
         >
-          <div className="w-full md:w-[min(540px,46vw)]">
-            <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#9e3f55] dark:text-[#e8a8b8]/85">
-              05 · Schedule of Fees
+          <div className="mx-auto w-full max-w-6xl space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/75 dark:bg-[#2b1b1e]/78 p-5 sm:p-6 backdrop-blur-2xl">
+              <div>
+                <span className="inline-block rounded-full border border-[#c86b82]/40 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9e3f55] dark:text-[#e8a8b8]">
+                  05 · Transparent Pricing
+                </span>
+                <h2
+                  style={serifStyle}
+                  className="mt-2 text-[36px] sm:text-[48px] font-normal leading-[0.98] text-[#7a1e33] dark:text-[#e8a8b8]"
+                >
+                  Simple plans for <em className="italic">every</em> team.
+                </h2>
+              </div>
+
+              <div className="inline-flex items-center rounded-full border border-[#c86b82]/40 bg-white/90 dark:bg-[#3b2429] p-1">
+                <button
+                  type="button"
+                  onClick={() => setBillingCycle('monthly')}
+                  className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
+                    billingCycle === 'monthly'
+                      ? 'bg-[#7a1e33] text-white dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
+                      : 'text-[#2b1b1e]/75 dark:text-[#f6d5dc]/75'
+                  }`}
+                >
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillingCycle('annual')}
+                  className={`cursor-pointer inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
+                    billingCycle === 'annual'
+                      ? 'bg-[#7a1e33] text-white dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
+                      : 'text-[#2b1b1e]/75 dark:text-[#f6d5dc]/75'
+                  }`}
+                >
+                  <span>Annual</span>
+                  <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] text-white">
+                    {ANNUAL_DISCOUNT_LABEL}
+                  </span>
+                </button>
+              </div>
             </div>
-            <h2
-              style={serifStyle}
-              className="text-[38px] sm:text-[clamp(40px,4.8vw,72px)] font-normal leading-[0.98] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8] mb-5"
-            >
-              Transparent <em className="italic">tiers</em> for every scale.
-            </h2>
 
-            <div className="mb-5 flex flex-wrap gap-2">
-              <button
-                type="button"
-                aria-pressed={billingCycle === 'monthly'}
-                onClick={() => setBillingCycle('monthly')}
-                className={`cursor-pointer rounded-full border px-4 py-1.5 text-[12px] font-bold uppercase tracking-wider transition-colors ${
-                  billingCycle === 'monthly'
-                    ? 'border-[#7a1e33] bg-[#7a1e33] text-[#fdf5f7] dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
-                    : 'border-[#c86b82]/40 bg-transparent text-[#2b1b1e] dark:text-[#f6d5dc]'
-                }`}
-              >
-                Monthly
-              </button>
-              <button
-                type="button"
-                aria-pressed={billingCycle === 'annual'}
-                onClick={() => setBillingCycle('annual')}
-                className={`cursor-pointer rounded-full border px-4 py-1.5 text-[12px] font-bold uppercase tracking-wider transition-colors ${
-                  billingCycle === 'annual'
-                    ? 'border-[#7a1e33] bg-[#7a1e33] text-[#fdf5f7] dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
-                    : 'border-[#c86b82]/40 bg-transparent text-[#2b1b1e] dark:text-[#f6d5dc]'
-                }`}
-              >
-                Annual · Save 17%
-              </button>
-            </div>
+            {plansLoading ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                {[0, 1, 2, 3, 4].map((slot) => (
+                  <div
+                    key={slot}
+                    className="h-64 animate-pulse rounded-3xl border border-[#c86b82]/30 bg-white/70 dark:bg-[#2b1b1e]/70 p-5"
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                {plans.map((plan, index) => {
+                  const isEnterprise = isCustomEnterprisePlan(plan);
+                  const isCompleteAi =
+                    plan.slug === 'complete_ai' || plan.name.toLowerCase().includes('complete ai');
+                  const isPopular = !isEnterprise && index === 1;
+                  const purchasable = isPlanPurchasable(plan);
+                  const breakdown = getPlanBillingBreakdown(plan, billingCycle);
 
-            <ul className="list-none">
-              {plans.length > 0
-                ? plans.map((plan, idx) => {
-                    const isEnterprise = isCustomEnterprisePlan(plan);
-                    const isCompleteAi =
-                      plan.slug === 'complete_ai' || plan.name.toLowerCase().includes('complete ai');
-                    const breakdown = getPlanBillingBreakdown(plan, billingCycle);
-                    const note = isEnterprise
-                      ? 'Talk to sales'
-                      : isCompleteAi
-                        ? 'Unlimited INK AI drafting'
-                        : idx === 1
-                          ? 'Most popular'
-                          : '';
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`relative flex flex-col justify-between rounded-3xl border p-5 backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl ${
+                        isCompleteAi
+                          ? 'border-[#7a1e33] dark:border-[#e8a8b8] bg-white/90 dark:bg-[#3b2429]/90 shadow-lg ring-1 ring-[#9e3f55]/40'
+                          : isPopular
+                            ? 'border-[#c86b82] bg-white/85 dark:bg-[#2f1d21]/85 shadow-md'
+                            : 'border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/78 dark:bg-[#2b1b1e]/78'
+                      }`}
+                    >
+                      {isCompleteAi ? (
+                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#7a1e33] to-[#c86b82] px-3 py-0.5 text-[10px] font-bold text-white shadow-xs whitespace-nowrap">
+                          Full INK AI
+                        </span>
+                      ) : isPopular ? (
+                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-[#9e3f55] px-3 py-0.5 text-[10px] font-bold text-white shadow-xs whitespace-nowrap">
+                          Most Popular
+                        </span>
+                      ) : null}
 
-                    return (
-                      <li
-                        key={plan.id}
-                        className="group grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3.5 border-t border-[#c86b82]/35 py-2.5 sm:py-3"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => handleSelectPlan(plan)}
-                          className="cursor-pointer text-left flex items-center gap-1.5 group-hover:text-[#7a1e33] dark:group-hover:text-[#e8a8b8] transition-colors"
-                        >
-                          <b style={serifStyle} className="text-[19px] sm:text-[23px] font-normal leading-[1.12]">
-                            {plan.name.replace(/ Plan$/i, '')}
-                          </b>
-                          <ArrowUpRight size={14} className="opacity-40 group-hover:opacity-100 transition-opacity" />
-                        </button>
-                        <span className="text-[14px]">
-                          <strong className="text-[17px] sm:text-[18px] text-[#7a1e33] dark:text-[#e8a8b8]">
+                      <div>
+                        <h3 className="text-sm font-extrabold text-center">{plan.name}</h3>
+                        <p className="mt-0.5 text-center text-[11px] opacity-70">
+                          {isEnterprise
+                            ? 'For large organisations'
+                            : isCompleteAi
+                              ? 'Unlimited INK AI usage'
+                              : isPopular
+                                ? 'For growing businesses'
+                                : 'Built for teams'}
+                        </p>
+
+                        <div className="mt-4 text-center">
+                          <span className="text-2xl font-extrabold text-[#7a1e33] dark:text-[#e8a8b8]">
                             {isEnterprise ? 'Custom' : formatInrAmount(breakdown.baseAmount)}
-                          </strong>{' '}
-                          {!isEnterprise && (billingCycle === 'annual' ? '/ year' : '/ month')}
-                          <small className="block text-[12px] opacity-80">
-                            {!isEnterprise
-                              ? `${formatInrAmount(breakdown.totalAmount)} incl. 18% GST · `
-                              : ''}
-                            {note || `${plan.max_agreements_per_month} docs/mo`}
-                          </small>
-                        </span>
-                      </li>
-                    );
-                  })
-                : FALLBACK_PLANS.map((fp) => {
-                    const isEnt = fp.monthly === 0;
-                    const amount = billingCycle === 'annual' ? Math.round(fp.monthly * 12 * 0.83) : fp.monthly;
-                    return (
-                      <li
-                        key={fp.id}
-                        className="group grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3.5 border-t border-[#c86b82]/35 py-2.5 sm:py-3"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => (isEnt ? setActiveView('contact_sales') : goToRegister())}
-                          className="cursor-pointer text-left flex items-center gap-1.5 group-hover:text-[#7a1e33] dark:group-hover:text-[#e8a8b8]"
-                        >
-                          <b style={serifStyle} className="text-[19px] sm:text-[23px] font-normal leading-[1.12]">
-                            {fp.name}
-                          </b>
-                          <ArrowUpRight size={14} className="opacity-40 group-hover:opacity-100" />
-                        </button>
-                        <span className="text-[14px]">
-                          <strong className="text-[17px] sm:text-[18px] text-[#7a1e33] dark:text-[#e8a8b8]">
-                            {isEnt ? 'Custom' : formatInrAmount(amount)}
-                          </strong>{' '}
-                          {!isEnt && (billingCycle === 'annual' ? '/ year' : '/ month')}
-                          <small className="block text-[12px] opacity-80">
-                            {!isEnt ? `${formatInrAmount(Math.round(amount * 1.18))} incl. 18% GST · ` : ''}
-                            {fp.note}
-                          </small>
-                        </span>
-                      </li>
-                    );
-                  })}
-            </ul>
+                          </span>
+                          {!isEnterprise && (
+                            <span className="text-xs opacity-70">
+                              {billingCycle === 'annual' ? ' /yr' : ' /mo'}
+                            </span>
+                          )}
+                          {!isEnterprise && (
+                            <div className="mt-1 text-[10px] opacity-65">
+                              + 18% GST ({formatInrAmount(breakdown.totalAmount)} total)
+                            </div>
+                          )}
+                        </div>
+
+                        <ul className="mt-4 space-y-2 border-t border-[#c86b82]/25 pt-3.5 text-[11px]">
+                          {plan.features.slice(0, 3).map((feat) => (
+                            <li key={feat} className="flex items-start gap-1.5 leading-snug">
+                              <CheckCircle2
+                                size={12}
+                                className="mt-0.5 shrink-0 text-[#9e3f55] dark:text-[#e8a8b8]"
+                              />
+                              <span className="opacity-85">{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="mt-5">
+                        {isEnterprise ? (
+                          <button
+                            type="button"
+                            onClick={() => setActiveView('contact_sales')}
+                            className="h-9 w-full cursor-pointer rounded-full border border-[#c86b82]/50 bg-white/85 dark:bg-[#3b2429] text-xs font-bold hover:border-[#7a1e33]"
+                          >
+                            Contact Sales
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!purchasable}
+                            onClick={() => handleSelectPlan(plan)}
+                            className={`h-9 w-full cursor-pointer rounded-full text-xs font-bold text-white transition-opacity disabled:opacity-50 ${
+                              isCompleteAi
+                                ? 'bg-gradient-to-r from-[#7a1e33] to-[#c86b82] hover:opacity-95'
+                                : 'bg-[#7a1e33] hover:bg-[#9e3f55]'
+                            }`}
+                          >
+                            Get Started
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </section>
 
-        {/* Folio 06: Execution & Seal */}
+        {/* 06 · Execution & Connect */}
         <section
           ref={(el) => {
             sectionRefs.current[5] = el;
           }}
           id="connect"
-          className="min-h-[100svh] flex items-end md:items-center px-[7vw] md:px-[6vw] pt-[42vh] pb-10 md:py-[90px]"
+          className="min-h-[100svh] flex items-end md:items-center px-4 sm:px-8 pt-[36vh] pb-14 md:py-24"
         >
-          <div className="w-full md:w-[min(540px,46vw)]">
-            <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#9e3f55] dark:text-[#e8a8b8]/85">
-              06 · Execution &amp; Seal
+          <div className="mx-auto w-full max-w-6xl">
+            <div className="w-full md:w-[min(560px,50vw)] rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/80 dark:bg-[#2b1b1e]/82 p-6 sm:p-8 backdrop-blur-2xl shadow-xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">
+                <ShieldCheck size={12} />
+                <span>06 · Execution &amp; Notices</span>
+              </div>
+
+              <h2
+                style={serifStyle}
+                className="mt-4 text-[38px] sm:text-[52px] font-normal leading-[0.98] text-[#7a1e33] dark:text-[#e8a8b8]"
+              >
+                Your signature <em className="italic">completes</em> the story.
+              </h2>
+
+              <p className="mt-3 text-sm sm:text-base leading-relaxed text-[#2b1b1e]/80 dark:text-[#f6d5dc]/85">
+                Launch your workspace, invite your team, and execute your first binding agreement in
+                minutes.
+              </p>
+
+              <div className="mt-6 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={goToRegister}
+                  className="cursor-pointer inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#7a1e33] to-[#9e3f55] px-6 py-2.5 text-sm font-bold text-white shadow-md hover:opacity-95 transition-opacity"
+                >
+                  <span>Register Your Company</span>
+                  <ArrowRight size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveView('contact_sales')}
+                  className="cursor-pointer rounded-full border border-[#c86b82]/45 bg-white/75 dark:bg-[#3b2429]/75 px-5 py-2.5 text-sm font-bold hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
+                >
+                  Contact Sales
+                </button>
+              </div>
+
+              <footer className="mt-8 border-t border-[#c86b82]/25 pt-4 flex flex-wrap items-center justify-between gap-3 text-xs opacity-75">
+                <span>GSIGN by Genemax IT Solution Private Limited</span>
+                <div className="flex items-center gap-4 font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('pricing')}
+                    className="cursor-pointer hover:underline"
+                  >
+                    Full Pricing
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('privacy_policy')}
+                    className="cursor-pointer hover:underline"
+                  >
+                    Privacy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('terms_conditions')}
+                    className="cursor-pointer hover:underline"
+                  >
+                    Terms
+                  </button>
+                </div>
+              </footer>
             </div>
-            <h2
-              style={serifStyle}
-              className="text-[38px] sm:text-[clamp(40px,4.8vw,72px)] font-normal leading-[0.98] tracking-[-0.015em] text-[#7a1e33] dark:text-[#e8a8b8] mb-5"
-            >
-              Your signature <em className="italic">seals</em> the record.
-            </h2>
-            <p className="mb-7 max-w-[44ch] text-[15px] sm:text-[16px] leading-relaxed opacity-85">
-              Launch your workspace, invite your team, and execute your first binding agreement in
-              minutes.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={goToRegister}
-                className="cursor-pointer inline-flex items-center gap-1.5 rounded-full border border-[#7a1e33] bg-[#7a1e33] px-5 py-2.5 text-[14px] font-bold text-[#fdf5f7] dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e] transition-opacity hover:opacity-90"
-              >
-                <span>Register your company</span>
-                <ArrowUpRight size={15} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveView('contact_sales')}
-                className="cursor-pointer rounded-full border border-[#c86b82]/40 px-5 py-2.5 text-[14px] font-bold text-[#2b1b1e] dark:text-[#f6d5dc] hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
-              >
-                Contact sales
-              </button>
-            </div>
-            <footer className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] opacity-75">
-              <span>GSIGN by Genemax IT Solution Private Limited</span>
-              <button
-                type="button"
-                onClick={() => setActiveView('pricing')}
-                className="cursor-pointer underline-offset-2 hover:underline"
-              >
-                Full Pricing
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveView('privacy_policy')}
-                className="cursor-pointer underline-offset-2 hover:underline"
-              >
-                Privacy
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveView('terms_conditions')}
-                className="cursor-pointer underline-offset-2 hover:underline"
-              >
-                Terms
-              </button>
-            </footer>
           </div>
         </section>
       </main>
