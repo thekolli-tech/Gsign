@@ -738,29 +738,27 @@ export const LandingPageView: React.FC = () => {
           className="py-16 sm:py-22 flex items-center"
         >
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 space-y-6">
-            <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
-              {/* Left: Security Shield Card */}
-              <div className="lg:col-span-5">
+            <div className="grid gap-5 lg:grid-cols-12 lg:items-stretch">
+              {/* Left: Security Shield Floating Liquid Glass Card */}
+              <div className="lg:col-span-5 flex">
                 <SpotlightTiltCard
                   maxTilt={5}
-                  className="relative overflow-hidden rounded-3xl border border-[#c86b82]/45 bg-gradient-to-br from-[#f6d5dc] via-[#e8a8b8] to-[#c86b82] dark:from-[#3b2429] dark:via-[#4a2c33] dark:to-[#2b1b1e] p-5 text-[#2b1b1e] dark:text-[#f6d5dc] shadow-xl"
+                  className="flex w-full items-center rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/20 bg-white/68 dark:bg-[#26161a]/72 backdrop-blur-2xl p-5 sm:p-6 text-[#2b1b1e] dark:text-[#f6d5dc] shadow-[0_20px_56px_-16px_rgba(122,30,51,0.2)]"
                 >
-                  <div className="grid items-center gap-4 sm:grid-cols-12">
-                    <div className="sm:col-span-5">
-                      <img
-                        src={securityShieldImg}
-                        alt="Encrypted Document Vault Security Shield"
-                        className="mx-auto h-32 w-32 rounded-2xl object-cover shadow-lg ring-1 ring-[#c86b82]/40"
-                      />
-                    </div>
-                    <div className="space-y-2 sm:col-span-7">
-                      <h3 className="text-lg font-extrabold leading-snug">
+                  <div className="flex w-full flex-col sm:flex-row items-center gap-4 sm:gap-5">
+                    <img
+                      src={securityShieldImg}
+                      alt="Encrypted Document Vault Security Shield"
+                      className="h-24 w-24 sm:h-28 sm:w-28 shrink-0 rounded-2xl object-cover shadow-md ring-1 ring-[#c86b82]/40"
+                    />
+                    <div className="space-y-1.5 text-center sm:text-left">
+                      <h3 className="text-base sm:text-lg font-extrabold leading-snug">
                         Your Documents Deserve a Secure Home
                       </h3>
                       <ul className="space-y-1 text-xs opacity-85">
                         {['Encrypted Storage', 'Access Controls', 'Audit Trail & History'].map(
                           (item) => (
-                            <li key={item} className="flex items-center gap-2">
+                            <li key={item} className="flex items-center justify-center sm:justify-start gap-2">
                               <CheckCircle2
                                 size={13}
                                 className="shrink-0 text-[#7a1e33] dark:text-[#e8a8b8]"
@@ -775,27 +773,27 @@ export const LandingPageView: React.FC = () => {
                 </SpotlightTiltCard>
               </div>
 
-              {/* Right: Pricing Header + Monthly/Annual Toggle */}
-              <div className="lg:col-span-7 flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/80 dark:bg-[#2b1b1e]/80 p-5 sm:p-6 backdrop-blur-2xl">
+              {/* Right: Pricing Header + Monthly/Annual Toggle Floating Liquid Glass Card */}
+              <div className="lg:col-span-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/20 bg-white/68 dark:bg-[#26161a]/72 backdrop-blur-2xl p-5 sm:px-7 sm:py-6 shadow-[0_20px_56px_-16px_rgba(122,30,51,0.2)]">
                 <div>
-                  <span className="inline-block rounded-full border border-[#c86b82]/40 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9e3f55] dark:text-[#e8a8b8]">
+                  <span className="inline-block rounded-full border border-[#c86b82]/40 bg-white/60 dark:bg-[#3b2429]/70 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9e3f55] dark:text-[#e8a8b8]">
                     05 · Transparent Pricing
                   </span>
                   <h2
                     style={serifStyle}
-                    className="mt-2 text-[34px] sm:text-[44px] font-normal leading-[0.98] text-[#7a1e33] dark:text-[#e8a8b8]"
+                    className="mt-2 text-[34px] sm:text-[42px] font-normal leading-[0.98] text-[#7a1e33] dark:text-[#e8a8b8]"
                   >
                     Simple plans for <em className="italic">every</em> team.
                   </h2>
                 </div>
 
-                <div className="inline-flex items-center rounded-full border border-[#c86b82]/40 bg-white/90 dark:bg-[#3b2429] p-1">
+                <div className="inline-flex shrink-0 self-start sm:self-center items-center rounded-full border border-[#c86b82]/40 bg-white/80 dark:bg-[#3b2429]/85 p-1 backdrop-blur-md">
                   <button
                     type="button"
                     onClick={() => setBillingCycle('monthly')}
                     className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
                       billingCycle === 'monthly'
-                        ? 'bg-[#7a1e33] text-white dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
+                        ? 'bg-[#7a1e33] text-white dark:bg-[#e8a8b8] dark:text-[#2b1b1e] shadow-xs'
                         : 'text-[#2b1b1e]/75 dark:text-[#f6d5dc]/75'
                     }`}
                   >
@@ -806,7 +804,7 @@ export const LandingPageView: React.FC = () => {
                     onClick={() => setBillingCycle('annual')}
                     className={`cursor-pointer inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
                       billingCycle === 'annual'
-                        ? 'bg-[#7a1e33] text-white dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
+                        ? 'bg-[#7a1e33] text-white dark:bg-[#e8a8b8] dark:text-[#2b1b1e] shadow-xs'
                         : 'text-[#2b1b1e]/75 dark:text-[#f6d5dc]/75'
                     }`}
                   >
@@ -824,12 +822,12 @@ export const LandingPageView: React.FC = () => {
                 {[0, 1, 2, 3, 4].map((slot) => (
                   <div
                     key={slot}
-                    className="h-64 animate-pulse rounded-3xl border border-[#c86b82]/30 bg-white/70 dark:bg-[#2b1b1e]/70 p-5"
+                    className="h-72 animate-pulse rounded-3xl border border-[#c86b82]/30 bg-white/60 dark:bg-[#26161a]/60 backdrop-blur-2xl p-5"
                   />
                 ))}
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-stretch pt-2">
                 {plans.map((plan, index) => {
                   const isEnterprise = isCustomEnterprisePlan(plan);
                   const isCompleteAi =
@@ -841,27 +839,28 @@ export const LandingPageView: React.FC = () => {
                   return (
                     <div
                       key={plan.id}
-                      className={`relative flex flex-col justify-between rounded-3xl border p-5 backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl ${
+                      className={`relative flex flex-col rounded-3xl border p-5 backdrop-blur-2xl transition-all duration-300 hover:-translate-y-2 ${
                         isCompleteAi
-                          ? 'border-[#7a1e33] dark:border-[#e8a8b8] bg-white/90 dark:bg-[#3b2429]/90 shadow-lg ring-1 ring-[#9e3f55]/40'
+                          ? 'border-[#9e3f55] dark:border-[#e8a8b8] bg-white/78 dark:bg-[#341c22]/82 shadow-[0_24px_60px_-14px_rgba(122,30,51,0.28)] ring-1 ring-[#9e3f55]/35'
                           : isPopular
-                            ? 'border-[#c86b82] bg-white/86 dark:bg-[#2f1d21]/86 shadow-md'
-                            : 'border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/82 dark:bg-[#2b1b1e]/82'
+                            ? 'border-[#c86b82]/70 bg-white/70 dark:bg-[#2b191e]/74 shadow-[0_20px_52px_-16px_rgba(122,30,51,0.22)]'
+                            : 'border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/62 dark:bg-[#26161a]/66 shadow-[0_18px_46px_-16px_rgba(122,30,51,0.16)]'
                       }`}
                     >
                       {isCompleteAi ? (
-                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#7a1e33] to-[#c86b82] px-3 py-0.5 text-[10px] font-bold text-white shadow-xs whitespace-nowrap">
+                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#7a1e33] to-[#c86b82] px-3 py-0.5 text-[10px] font-bold text-white shadow-sm whitespace-nowrap">
                           Full INK AI
                         </span>
                       ) : isPopular ? (
-                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-[#9e3f55] px-3 py-0.5 text-[10px] font-bold text-white shadow-xs whitespace-nowrap">
+                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-[#9e3f55] px-3 py-0.5 text-[10px] font-bold text-white shadow-sm whitespace-nowrap">
                           Most Popular
                         </span>
                       ) : null}
 
-                      <div>
-                        <h3 className="text-sm font-extrabold text-center">{plan.name}</h3>
-                        <p className="mt-0.5 text-center text-[11px] opacity-70">
+                      {/* Aligned Title Block */}
+                      <div className="min-h-[42px] text-center">
+                        <h3 className="text-sm font-extrabold">{plan.name}</h3>
+                        <p className="mt-0.5 text-[11px] opacity-70">
                           {isEnterprise
                             ? 'For large organisations'
                             : isCompleteAi
@@ -870,8 +869,11 @@ export const LandingPageView: React.FC = () => {
                                 ? 'For growing businesses'
                                 : 'Built for teams'}
                         </p>
+                      </div>
 
-                        <div className="mt-4 text-center">
+                      {/* Aligned Price Baseline Block */}
+                      <div className="mt-3 min-h-[58px] flex flex-col items-center justify-center text-center">
+                        <div>
                           <span className="text-2xl font-extrabold text-[#7a1e33] dark:text-[#e8a8b8]">
                             {isEnterprise ? 'Custom' : formatInrAmount(breakdown.baseAmount)}
                           </span>
@@ -880,32 +882,34 @@ export const LandingPageView: React.FC = () => {
                               {billingCycle === 'annual' ? ' /yr' : ' /mo'}
                             </span>
                           )}
-                          {!isEnterprise && (
-                            <div className="mt-1 text-[10px] opacity-65">
-                              + 18% GST ({formatInrAmount(breakdown.totalAmount)} total)
-                            </div>
-                          )}
                         </div>
-
-                        <ul className="mt-4 space-y-2 border-t border-[#c86b82]/25 pt-3.5 text-[11px]">
-                          {plan.features.slice(0, 3).map((feat) => (
-                            <li key={feat} className="flex items-start gap-1.5 leading-snug">
-                              <CheckCircle2
-                                size={12}
-                                className="mt-0.5 shrink-0 text-[#9e3f55] dark:text-[#e8a8b8]"
-                              />
-                              <span className="opacity-85">{feat}</span>
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="mt-1 text-[10px] opacity-65">
+                          {isEnterprise
+                            ? 'Tailored volume & SLA'
+                            : `+ 18% GST (${formatInrAmount(breakdown.totalAmount)} total)`}
+                        </div>
                       </div>
 
-                      <div className="mt-5">
+                      {/* Aligned Feature Divider & List */}
+                      <ul className="mt-3.5 flex-1 space-y-2 border-t border-[#c86b82]/25 pt-3.5 text-[11px]">
+                        {plan.features.slice(0, 3).map((feat) => (
+                          <li key={feat} className="flex items-start gap-1.5 leading-snug">
+                            <CheckCircle2
+                              size={12}
+                              className="mt-0.5 shrink-0 text-[#9e3f55] dark:text-[#e8a8b8]"
+                            />
+                            <span className="opacity-85">{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      {/* Aligned Bottom CTA */}
+                      <div className="mt-5 pt-1">
                         {isEnterprise ? (
                           <button
                             type="button"
                             onClick={() => setActiveView('contact_sales')}
-                            className="h-9 w-full cursor-pointer rounded-full border border-[#c86b82]/50 bg-white/85 dark:bg-[#3b2429] text-xs font-bold hover:border-[#7a1e33]"
+                            className="h-9 w-full cursor-pointer rounded-full border border-[#c86b82]/50 bg-white/75 dark:bg-[#3b2429]/80 text-xs font-bold hover:border-[#7a1e33] transition-colors"
                           >
                             Contact Sales
                           </button>
@@ -914,7 +918,7 @@ export const LandingPageView: React.FC = () => {
                             type="button"
                             disabled={!purchasable}
                             onClick={() => handleSelectPlan(plan)}
-                            className={`h-9 w-full cursor-pointer rounded-full text-xs font-bold text-white transition-opacity disabled:opacity-50 ${
+                            className={`h-9 w-full cursor-pointer rounded-full text-xs font-bold text-white shadow-xs transition-opacity disabled:opacity-50 ${
                               isCompleteAi
                                 ? 'bg-gradient-to-r from-[#7a1e33] to-[#c86b82] hover:opacity-95'
                                 : 'bg-[#7a1e33] hover:bg-[#9e3f55]'
