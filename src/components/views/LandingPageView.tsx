@@ -291,7 +291,7 @@ export const LandingPageView: React.FC = () => {
 
       {/* Floating Frosted Glass Navbar */}
       <header className="fixed inset-x-0 top-3 z-40 px-4 sm:px-6">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/82 dark:bg-[#26161a]/82 px-4 sm:px-6 backdrop-blur-2xl shadow-[0_12px_36px_-12px_rgba(122,30,51,0.22)]">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/80 dark:bg-[#26161a]/80 px-4 sm:px-6 backdrop-blur-2xl shadow-[0_12px_36px_-12px_rgba(122,30,51,0.22)]">
           <button
             type="button"
             onClick={() => scrollToChapter(0)}
@@ -384,7 +384,7 @@ export const LandingPageView: React.FC = () => {
         >
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
             <div className="grid items-center gap-8 lg:grid-cols-12">
-              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/82 dark:bg-[#2b1b1e]/82 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_24px_64px_-16px_rgba(122,30,51,0.18)]">
+              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/80 dark:bg-[#2b1b1e]/80 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_24px_64px_-16px_rgba(122,30,51,0.18)]">
                 <div className="inline-flex items-center gap-2 rounded-full border border-[#c86b82]/40 bg-[#fdf5f7]/90 dark:bg-[#3b2429]/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#7a1e33] dark:text-[#e8a8b8]">
                   <Sparkles size={12} />
                   <span>01 · Where Words Become Binding</span>
@@ -468,7 +468,7 @@ export const LandingPageView: React.FC = () => {
                     return (
                       <div
                         key={card.title}
-                        className="rounded-2xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/82 dark:bg-[#2b1b1e]/82 p-4 backdrop-blur-xl shadow-sm transition-transform duration-300 hover:-translate-y-1"
+                        className="rounded-2xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/80 dark:bg-[#2b1b1e]/80 p-4 backdrop-blur-xl shadow-sm transition-transform duration-300 hover:-translate-y-1"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-500/12 text-[#9e3f55] dark:text-[#e8a8b8]">
@@ -524,7 +524,7 @@ export const LandingPageView: React.FC = () => {
                     return (
                       <div
                         key={st.num}
-                        className="flex items-start gap-3.5 rounded-2xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/82 dark:bg-[#2b1b1e]/82 p-4 backdrop-blur-xl shadow-sm transition-all duration-300 hover:border-[#9e3f55]"
+                        className="flex items-start gap-3.5 rounded-2xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/80 dark:bg-[#2b1b1e]/80 p-4 backdrop-blur-xl shadow-sm transition-all duration-300 hover:border-[#9e3f55]"
                       >
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#7a1e33] to-[#c86b82] text-white shadow-xs">
                           <Icon size={16} />
@@ -596,7 +596,7 @@ export const LandingPageView: React.FC = () => {
                   })}
                 </div>
 
-                <div className="rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/84 dark:bg-[#2b1b1e]/84 p-6 backdrop-blur-2xl shadow-lg">
+                <div className="rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/85 dark:bg-[#2b1b1e]/85 p-6 backdrop-blur-2xl shadow-lg">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#f6d5dc]/80 dark:bg-[#4a2c33] text-[#7a1e33] dark:text-[#e8a8b8]">
@@ -659,7 +659,7 @@ export const LandingPageView: React.FC = () => {
 
             <div className="grid gap-6 lg:grid-cols-12">
               {/* About GSign Card */}
-              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/84 dark:bg-[#2b1b1e]/84 p-6 sm:p-7 backdrop-blur-2xl shadow-lg flex flex-col justify-between">
+              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/85 dark:bg-[#2b1b1e]/85 p-6 sm:p-7 backdrop-blur-2xl shadow-lg flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-2 rounded-full border border-[#c86b82]/40 bg-[#fdf5f7] dark:bg-[#3b2429] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#7a1e33] dark:text-[#e8a8b8]">
@@ -692,7 +692,7 @@ export const LandingPageView: React.FC = () => {
               </div>
 
               {/* About Genemax Card */}
-              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/84 dark:bg-[#2b1b1e]/84 p-6 sm:p-7 backdrop-blur-2xl shadow-lg flex flex-col justify-between">
+              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/85 dark:bg-[#2b1b1e]/85 p-6 sm:p-7 backdrop-blur-2xl shadow-lg flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-2 rounded-full border border-[#c86b82]/40 bg-[#fdf5f7] dark:bg-[#3b2429] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#7a1e33] dark:text-[#e8a8b8]">
@@ -743,7 +743,7 @@ export const LandingPageView: React.FC = () => {
               <div className="lg:col-span-5 flex">
                 <SpotlightTiltCard
                   maxTilt={5}
-                  className="flex w-full items-center rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/20 bg-white/68 dark:bg-[#26161a]/72 backdrop-blur-2xl p-5 sm:p-6 text-[#2b1b1e] dark:text-[#f6d5dc] shadow-[0_20px_56px_-16px_rgba(122,30,51,0.2)]"
+                  className="flex w-full items-center rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/20 bg-white/70 dark:bg-[#26161a]/75 backdrop-blur-2xl p-5 sm:p-6 text-[#2b1b1e] dark:text-[#f6d5dc] shadow-[0_20px_56px_-16px_rgba(122,30,51,0.2)]"
                 >
                   <div className="flex w-full flex-col sm:flex-row items-center gap-4 sm:gap-5">
                     <img
@@ -774,7 +774,7 @@ export const LandingPageView: React.FC = () => {
               </div>
 
               {/* Right: Pricing Header + Monthly/Annual Toggle Floating Liquid Glass Card */}
-              <div className="lg:col-span-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/20 bg-white/68 dark:bg-[#26161a]/72 backdrop-blur-2xl p-5 sm:px-7 sm:py-6 shadow-[0_20px_56px_-16px_rgba(122,30,51,0.2)]">
+              <div className="lg:col-span-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/20 bg-white/70 dark:bg-[#26161a]/75 backdrop-blur-2xl p-5 sm:px-7 sm:py-6 shadow-[0_20px_56px_-16px_rgba(122,30,51,0.2)]">
                 <div>
                   <span className="inline-block rounded-full border border-[#c86b82]/40 bg-white/60 dark:bg-[#3b2429]/70 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9e3f55] dark:text-[#e8a8b8]">
                     05 · Transparent Pricing
@@ -841,10 +841,10 @@ export const LandingPageView: React.FC = () => {
                       key={plan.id}
                       className={`relative flex flex-col rounded-3xl border p-5 backdrop-blur-2xl transition-all duration-300 hover:-translate-y-2 ${
                         isCompleteAi
-                          ? 'border-[#9e3f55] dark:border-[#e8a8b8] bg-white/78 dark:bg-[#341c22]/82 shadow-[0_24px_60px_-14px_rgba(122,30,51,0.28)] ring-1 ring-[#9e3f55]/35'
+                          ? 'border-[#9e3f55] dark:border-[#e8a8b8] bg-white/80 dark:bg-[#341c22]/85 shadow-[0_24px_60px_-14px_rgba(122,30,51,0.28)] ring-1 ring-[#9e3f55]/35'
                           : isPopular
-                            ? 'border-[#c86b82]/70 bg-white/70 dark:bg-[#2b191e]/74 shadow-[0_20px_52px_-16px_rgba(122,30,51,0.22)]'
-                            : 'border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/62 dark:bg-[#26161a]/66 shadow-[0_18px_46px_-16px_rgba(122,30,51,0.16)]'
+                            ? 'border-[#c86b82]/70 bg-white/75 dark:bg-[#2b191e]/75 shadow-[0_20px_52px_-16px_rgba(122,30,51,0.22)]'
+                            : 'border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/65 dark:bg-[#26161a]/70 shadow-[0_18px_46px_-16px_rgba(122,30,51,0.16)]'
                       }`}
                     >
                       {isCompleteAi ? (
@@ -946,7 +946,7 @@ export const LandingPageView: React.FC = () => {
         >
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
             <div className="grid items-center gap-8 lg:grid-cols-12">
-              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/84 dark:bg-[#2b1b1e]/84 p-6 sm:p-8 backdrop-blur-2xl shadow-xl">
+              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/85 dark:bg-[#2b1b1e]/85 p-6 sm:p-8 backdrop-blur-2xl shadow-xl">
                 <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">
                   <ShieldCheck size={12} />
                   <span>06 · Execution &amp; Notices</span>
