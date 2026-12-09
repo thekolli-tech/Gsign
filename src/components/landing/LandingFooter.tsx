@@ -12,6 +12,21 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
   onScrollToSection,
   onNavigate,
 }) => {
+  const openLegalPolicy = (slug: string) => {
+    if (typeof window !== 'undefined' && window.history) {
+      try {
+        window.history.pushState(
+          { gsignView: slug === 'privacy' ? 'privacy_policy' : 'terms_conditions' },
+          '',
+          `/legal/${slug}`,
+        );
+      } catch {
+        // ignore history API errors
+      }
+    }
+    onNavigate(slug === 'privacy' ? 'privacy_policy' : 'terms_conditions');
+  };
+
   return (
     <>
       {/* Lighter Burgundy & Rose Bottom CTA Banner */}
@@ -143,17 +158,31 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
 
             <div className="lg:col-span-2">
               <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7A1E33] dark:text-[#E8A8B8]">Legal</h3>
-              <ul className="mt-3.5 space-y-2.5 text-xs text-[#2B1B1E]/80 dark:text-[#F6D5DC]/80">
-                <li>
-                  <button type="button" onClick={() => onNavigate('privacy_policy')} className="transition-colors hover:text-[#2B1B1E] dark:hover:text-white cursor-pointer">
-                    Privacy Policy
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => onNavigate('terms_conditions')} className="transition-colors hover:text-[#2B1B1E] dark:hover:text-white cursor-pointer">
-                    Terms &amp; Conditions
-                  </button>
-                </li>
+              <ul className="mt-3.5 space-y-2 text-xs text-[#2B1B1E]/80 dark:text-[#F6D5DC]/80">
+                {[
+                  ['terms', 'Terms & Conditions'],
+                  ['privacy', 'Privacy Policy'],
+                  ['electronic-signature-disclosure', 'E-Signature Disclosure'],
+                  ['ai-usage', 'AI Usage Policy'],
+                  ['acceptable-use', 'Acceptable Use'],
+                  ['cookies', 'Cookie Policy'],
+                  ['subscription-refunds', 'Billing & Refunds'],
+                  ['retention-deletion', 'Retention & Deletion'],
+                  ['data-processing-agreement', 'Data Processing (DPA)'],
+                  ['security', 'Security Policy'],
+                  ['grievance', 'Grievance Redressal'],
+                  ['disclaimer', 'Legal Disclaimer'],
+                ].map(([slug, label]) => (
+                  <li key={slug}>
+                    <button
+                      type="button"
+                      onClick={() => openLegalPolicy(slug)}
+                      className="transition-colors hover:text-[#2B1B1E] dark:hover:text-white cursor-pointer text-left"
+                    >
+                      {label}
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>

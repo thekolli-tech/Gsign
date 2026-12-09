@@ -189,8 +189,8 @@ function getViewFromPath(pathname: string): ActiveView | null {
   if (path === '/register') return 'register_company';
   if (path === '/pricing') return 'pricing';
   if (path === '/contact' || path === '/contact-sales') return 'contact_sales';
-  if (path === '/privacy') return 'privacy_policy';
-  if (path === '/terms') return 'terms_conditions';
+  if (path === '/privacy' || path === '/legal/privacy') return 'privacy_policy';
+  if (path === '/terms' || path === '/legal' || path.startsWith('/legal/')) return 'terms_conditions';
   return null;
 }
 
@@ -233,9 +233,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const pathname = window.location.pathname.toLowerCase();
       const params = new URLSearchParams(window.location.search);
+      const isLegalView = view === 'privacy_policy' || view === 'terms_conditions';
       const preserveCurrentUrl =
         pathname.startsWith('/apply/') ||
         pathname.startsWith('/sign/') ||
+        (isLegalView && pathname.startsWith('/legal')) ||
         params.has('token') ||
         params.has('verify_token') ||
         params.has('invite_token');
