@@ -289,12 +289,12 @@ export const PetalCloudCanvas: React.FC<PetalCloudCanvasProps> = ({ getProgress,
           vec2 c = gl_PointCoord - .5;
           float a = vS * 6.28 + uT * (vS - .5) * 1.1;
           c = mat2(cos(a), -sin(a), sin(a), cos(a)) * c;
-          float d = length(c * vec2(1., 1.65));
-          float al = smoothstep(.5, .34, d);
+          float d = length(c * vec2(1., 1.55));
+          float al = smoothstep(.52, .22, d);
           if (al < .01) discard;
-          vec3 col = mix(uA, uB, smoothstep(.35, .85, vS));
-          col = mix(col, uC, step(.94, vS) * .85);
-          gl_FragColor = vec4(col, al * (1. - vD * .52));
+          vec3 col = mix(uA, uB, smoothstep(.3, .85, vS));
+          col = mix(col, uC, step(.92, vS) * .9);
+          gl_FragColor = vec4(col, al * (1. - vD * .42));
         }
       `,
     });
@@ -321,7 +321,7 @@ export const PetalCloudCanvas: React.FC<PetalCloudCanvasProps> = ({ getProgress,
       baseX = portrait ? 0 : vw * 0.24;
       baseY = portrait ? vh * 0.22 : 0;
       baseScale = portrait ? Math.min(0.55, vw / 6.0) : Math.min(1.04, vw / 11.4);
-      uniforms.uS.value = (portrait ? 0.58 : 1.02) * H * dpr * 0.011;
+      uniforms.uS.value = (portrait ? 0.82 : 1.38) * H * dpr * 0.011;
     };
 
     window.addEventListener('resize', handleResize);

@@ -6,10 +6,12 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  FileText,
   FileWarning,
   FolderLock,
   FolderSearch,
   Layers,
+  Lock,
   MessageCircle,
   Moon,
   PenTool,
@@ -22,7 +24,14 @@ import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { PetalCloudCanvas } from '../landing/PetalCloudCanvas';
 import { LandingFooter } from '../landing/LandingFooter';
+import {
+  AgreementMarquee,
+  SakuraOverlay,
+  ScrollProgressBar,
+  SpotlightTiltCard,
+} from '../landing/MotionPrimitives';
 import { ThemeLogo } from '../shared/ThemeLogo';
+import securityShieldImg from '../../assets/landing_security_shield.jpg';
 import {
   ANNUAL_DISCOUNT_LABEL,
   PublicSubscriptionPlan,
@@ -182,7 +191,7 @@ export const LandingPageView: React.FC = () => {
 
   const getScrollProgress = useCallback(() => {
     const secs = sectionRefs.current;
-    const probeY = window.scrollY + window.innerHeight * 0.32;
+    const probeY = window.scrollY + window.innerHeight * 0.36;
     for (let i = 0; i < 5; i++) {
       const aEl = secs[i];
       const bEl = secs[i + 1];
@@ -256,14 +265,17 @@ export const LandingPageView: React.FC = () => {
       style={bodyStyle}
       className="relative min-h-screen flex flex-col overflow-x-clip bg-[#fdf5f7] text-[#2b1b1e] dark:bg-[#2b1b1e] dark:text-[#f6d5dc] antialiased transition-colors duration-300"
     >
+      <ScrollProgressBar />
+      <SakuraOverlay />
+
       {/* Atmospheric Radial Glow Behind 3D Sculpture */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           background: isDark
-            ? 'radial-gradient(ellipse at 74% 48%, rgba(158,63,85,0.38), transparent 60%), radial-gradient(circle at 12% 85%, rgba(74,44,51,0.5), transparent 52%)'
-            : 'radial-gradient(ellipse at 74% 48%, rgba(246,213,220,0.95), transparent 60%), radial-gradient(circle at 12% 85%, rgba(232,168,184,0.32), transparent 52%)',
+            ? 'radial-gradient(ellipse at 74% 48%, rgba(158,63,85,0.42), transparent 62%), radial-gradient(circle at 12% 85%, rgba(74,44,51,0.55), transparent 52%)'
+            : 'radial-gradient(ellipse at 74% 48%, rgba(246,213,220,0.95), transparent 62%), radial-gradient(circle at 12% 85%, rgba(232,168,184,0.38), transparent 52%)',
         }}
       />
 
@@ -272,7 +284,7 @@ export const LandingPageView: React.FC = () => {
 
       {/* Floating Frosted Glass Navbar */}
       <header className="fixed inset-x-0 top-3 z-40 px-4 sm:px-6">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/80 dark:bg-[#26161a]/80 px-4 sm:px-6 backdrop-blur-2xl shadow-[0_12px_36px_-12px_rgba(122,30,51,0.2)]">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/82 dark:bg-[#26161a]/82 px-4 sm:px-6 backdrop-blur-2xl shadow-[0_12px_36px_-12px_rgba(122,30,51,0.22)]">
           <button
             type="button"
             onClick={() => scrollToChapter(0)}
@@ -314,7 +326,7 @@ export const LandingPageView: React.FC = () => {
               type="button"
               onClick={(e) => toggleTheme(e)}
               aria-label="Toggle Theme"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#c86b82]/35 bg-white/70 dark:bg-[#3b2429]/80 text-[#7a1e33] dark:text-[#e8a8b8] cursor-pointer hover:scale-105 transition-transform"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#c86b82]/35 bg-white/75 dark:bg-[#3b2429]/80 text-[#7a1e33] dark:text-[#e8a8b8] cursor-pointer hover:scale-105 transition-transform"
             >
               {isDark ? <Sun size={14} /> : <Moon size={14} />}
             </button>
@@ -337,7 +349,7 @@ export const LandingPageView: React.FC = () => {
       </header>
 
       {/* Live 3D Sculpture Indicator Pill (Bottom-Left on Desktop) */}
-      <div className="pointer-events-none fixed bottom-4 left-4 z-30 hidden lg:flex items-center gap-2 rounded-full border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/75 dark:bg-[#26161a]/75 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#7a1e33] dark:text-[#e8a8b8] backdrop-blur-xl shadow-xs">
+      <div className="pointer-events-none fixed bottom-4 left-4 z-30 hidden lg:flex items-center gap-2 rounded-full border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/80 dark:bg-[#26161a]/80 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#7a1e33] dark:text-[#e8a8b8] backdrop-blur-xl shadow-xs">
         <span className="h-1.5 w-1.5 rounded-full bg-[#9e3f55] dark:bg-[#e8a8b8] animate-pulse" />
         <span>
           {CHAPTERS[activeChapter].num} / 06 · {CHAPTERS[activeChapter].sculpt}
@@ -386,11 +398,11 @@ export const LandingPageView: React.FC = () => {
             sectionRefs.current[0] = el;
           }}
           id="top"
-          className="min-h-[100svh] flex items-center pt-24 pb-16"
+          className="min-h-[92svh] flex items-center pt-24 pb-12"
         >
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
             <div className="grid items-center gap-8 lg:grid-cols-12">
-              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/78 dark:bg-[#2b1b1e]/78 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_24px_64px_-16px_rgba(122,30,51,0.18)]">
+              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/82 dark:bg-[#2b1b1e]/82 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_24px_64px_-16px_rgba(122,30,51,0.18)]">
                 <div className="inline-flex items-center gap-2 rounded-full border border-[#c86b82]/40 bg-[#fdf5f7]/90 dark:bg-[#3b2429]/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#7a1e33] dark:text-[#e8a8b8]">
                   <Sparkles size={12} />
                   <span>01 · Where Words Become Binding</span>
@@ -412,7 +424,7 @@ export const LandingPageView: React.FC = () => {
                   {['94 Legal Templates', 'IT Act & DPDP Ready', 'SHA-256 Audit Vault'].map((pill) => (
                     <span
                       key={pill}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#c86b82]/30 bg-white/80 dark:bg-[#3b2429]/75 px-3 py-1"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#c86b82]/30 bg-white/85 dark:bg-[#3b2429]/80 px-3 py-1"
                     >
                       <CheckCircle2 size={12} className="text-[#9e3f55] dark:text-[#e8a8b8]" />
                       <span>{pill}</span>
@@ -432,26 +444,48 @@ export const LandingPageView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => scrollToChapter(1)}
-                    className="cursor-pointer rounded-full border border-[#c86b82]/45 bg-white/75 dark:bg-[#3b2429]/75 px-5 py-2.5 text-sm font-bold hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
+                    className="cursor-pointer rounded-full border border-[#c86b82]/45 bg-white/80 dark:bg-[#3b2429]/80 px-5 py-2.5 text-sm font-bold hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
                   >
                     Read Story
                   </button>
                 </div>
               </div>
 
-              {/* Dedicated Unblurred 3D Stage Window */}
-              <div className="hidden lg:block lg:col-span-6 min-h-[420px]" aria-hidden="true" />
+              {/* Framed 3D Agreement Scroll Viewport Card (Zero-blur open center lets 3D shine) */}
+              <div className="lg:col-span-6">
+                <div className="relative flex min-h-[340px] sm:min-h-[420px] flex-col justify-between rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/15 dark:bg-[#2b1b1e]/15 p-5 shadow-inner">
+                  <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#c86b82]/30 bg-white/80 dark:bg-[#2b1b1e]/80 px-3.5 py-2 backdrop-blur-md">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#7a1e33] dark:text-[#e8a8b8]">
+                      <FileText size={13} />
+                      <span>LIVE CONTRACT · REF GS-2026</span>
+                    </span>
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      INK AI READY
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#c86b82]/30 bg-white/80 dark:bg-[#2b1b1e]/80 px-3.5 py-2.5 backdrop-blur-md">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold">
+                      <Lock size={12} className="text-[#9e3f55] dark:text-[#e8a8b8]" />
+                      <span>SHA-256 Tamper-Proof Record</span>
+                    </span>
+                    <span className="text-[11px] font-bold text-[#9e3f55] dark:text-[#e8a8b8]">
+                      94 Types · 15+1 Categories
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 02 · The Friction (2x2 Glass Bento Cards) */}
+        {/* 02 · The Friction (2x2 Glass Bento Cards + Framed 3D Shards Window) */}
         <section
           ref={(el) => {
             sectionRefs.current[1] = el;
           }}
           id="problem"
-          className="min-h-[100svh] flex items-center py-20"
+          className="py-16 sm:py-22 flex items-center"
         >
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
             <div className="grid items-center gap-8 lg:grid-cols-12">
@@ -474,7 +508,7 @@ export const LandingPageView: React.FC = () => {
                     return (
                       <div
                         key={card.title}
-                        className="rounded-2xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/80 dark:bg-[#2b1b1e]/80 p-4 backdrop-blur-xl shadow-sm transition-transform duration-300 hover:-translate-y-1"
+                        className="rounded-2xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/82 dark:bg-[#2b1b1e]/82 p-4 backdrop-blur-xl shadow-sm transition-transform duration-300 hover:-translate-y-1"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-500/12 text-[#9e3f55] dark:text-[#e8a8b8]">
@@ -496,18 +530,40 @@ export const LandingPageView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="hidden lg:block lg:col-span-6 min-h-[420px]" aria-hidden="true" />
+              <div className="lg:col-span-6">
+                <div className="relative flex min-h-[320px] sm:min-h-[380px] flex-col justify-between rounded-3xl border border-rose-400/35 dark:border-rose-300/20 bg-white/15 dark:bg-[#2b1b1e]/15 p-5 shadow-inner">
+                  <div className="flex items-center justify-between rounded-2xl border border-rose-400/30 bg-white/82 dark:bg-[#2b1b1e]/82 px-3.5 py-2 backdrop-blur-md">
+                    <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                      LEGACY WORKFLOW FRICTION
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                      02 / SCATTERED SHARDS
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-rose-400/30 bg-white/85 dark:bg-[#2b1b1e]/85 p-3.5 backdrop-blur-md text-xs">
+                    <div>
+                      <div className="text-[10px] font-bold uppercase opacity-65">Manual Process</div>
+                      <div className="font-extrabold text-rose-700 dark:text-rose-300">3–7 Days Avg</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-bold uppercase opacity-65">With GSign AI</div>
+                      <div className="font-extrabold text-emerald-700 dark:text-emerald-300">Under 2 Mins</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 03 · The Architecture (Glass 4-Step Pipeline) */}
+        {/* 03 · The Architecture (Glass 4-Step Pipeline + Framed 3D Ink Loom Window) */}
         <section
           ref={(el) => {
             sectionRefs.current[2] = el;
           }}
           id="solution"
-          className="min-h-[100svh] flex items-center py-20"
+          className="py-16 sm:py-22 flex items-center"
         >
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
             <div className="grid items-center gap-8 lg:grid-cols-12">
@@ -530,7 +586,7 @@ export const LandingPageView: React.FC = () => {
                     return (
                       <div
                         key={st.num}
-                        className="flex items-start gap-3.5 rounded-2xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/80 dark:bg-[#2b1b1e]/80 p-4 backdrop-blur-xl shadow-sm transition-all duration-300 hover:border-[#9e3f55]"
+                        className="flex items-start gap-3.5 rounded-2xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/82 dark:bg-[#2b1b1e]/82 p-4 backdrop-blur-xl shadow-sm transition-all duration-300 hover:border-[#9e3f55]"
                       >
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#7a1e33] to-[#c86b82] text-white shadow-xs">
                           <Icon size={16} />
@@ -554,18 +610,34 @@ export const LandingPageView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="hidden lg:block lg:col-span-6 min-h-[420px]" aria-hidden="true" />
+              <div className="lg:col-span-6">
+                <div className="relative flex min-h-[340px] sm:min-h-[420px] flex-col justify-between rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/15 dark:bg-[#2b1b1e]/15 p-5 shadow-inner">
+                  <div className="flex items-center justify-between rounded-2xl border border-[#c86b82]/30 bg-white/82 dark:bg-[#2b1b1e]/82 px-3.5 py-2 backdrop-blur-md">
+                    <span className="text-[11px] font-bold text-[#7a1e33] dark:text-[#e8a8b8]">
+                      UNIFIED INK ARCHITECTURE
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                      03 / INK LOOM THREAD
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#c86b82]/30 bg-white/85 dark:bg-[#2b1b1e]/85 px-3.5 py-2.5 backdrop-blur-md text-[11px] font-bold">
+                    <span>Prompt → Assemble → OTP Sign → Vault Lock</span>
+                    <span className="text-emerald-700 dark:text-emerald-300">100% Verifiable</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 04 · What We Offer (Interactive Capability Switcher + Glass Preview) */}
+        {/* 04 · What We Offer (Interactive Capability Switcher + Framed 3D Astrolabe) */}
         <section
           ref={(el) => {
             sectionRefs.current[3] = el;
           }}
           id="about"
-          className="min-h-[100svh] flex items-center py-20"
+          className="py-16 sm:py-22 flex items-center"
         >
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
             <div className="grid items-center gap-8 lg:grid-cols-12">
@@ -593,7 +665,7 @@ export const LandingPageView: React.FC = () => {
                         className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all ${
                           selected
                             ? 'border-[#7a1e33] bg-[#7a1e33] text-white dark:border-[#e8a8b8] dark:bg-[#e8a8b8] dark:text-[#2b1b1e] shadow-sm'
-                            : 'border-[#c86b82]/35 bg-white/75 dark:bg-[#2b1b1e]/75 hover:border-[#7a1e33]'
+                            : 'border-[#c86b82]/35 bg-white/80 dark:bg-[#2b1b1e]/80 hover:border-[#7a1e33]'
                         }`}
                       >
                         {cap.label}
@@ -602,7 +674,7 @@ export const LandingPageView: React.FC = () => {
                   })}
                 </div>
 
-                <div className="rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/82 dark:bg-[#2b1b1e]/82 p-6 backdrop-blur-2xl shadow-lg">
+                <div className="rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/84 dark:bg-[#2b1b1e]/84 p-6 backdrop-blur-2xl shadow-lg">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#f6d5dc]/80 dark:bg-[#4a2c33] text-[#7a1e33] dark:text-[#e8a8b8]">
@@ -638,59 +710,126 @@ export const LandingPageView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="hidden lg:block lg:col-span-6 min-h-[420px]" aria-hidden="true" />
+              <div className="lg:col-span-6">
+                <div className="relative flex min-h-[340px] sm:min-h-[400px] flex-col justify-between rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/15 dark:bg-[#2b1b1e]/15 p-5 shadow-inner">
+                  <div className="flex items-center justify-between rounded-2xl border border-[#c86b82]/30 bg-white/82 dark:bg-[#2b1b1e]/82 px-3.5 py-2 backdrop-blur-md">
+                    <span className="text-[11px] font-bold text-[#7a1e33] dark:text-[#e8a8b8]">
+                      GSIGN PLATFORM ENGINE
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                      04 / ORBITAL ASTROLABE
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-2xl border border-[#c86b82]/30 bg-white/85 dark:bg-[#2b1b1e]/85 px-3.5 py-2.5 backdrop-blur-md text-[11px] font-bold">
+                    <span>Email OTP · Biometric · WhatsApp</span>
+                    <button
+                      type="button"
+                      onClick={goToRegister}
+                      className="cursor-pointer inline-flex items-center gap-1 text-[#7a1e33] dark:text-[#e8a8b8] hover:underline"
+                    >
+                      <span>Try Live</span>
+                      <ArrowRight size={12} />
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 05 · Pricing (Aligned Full 5-Card Glass Showcase) */}
+        {/* Dual Counter-Scrolling Agreement & Industry Ribbon */}
+        <div className="relative z-10 py-4">
+          <AgreementMarquee />
+        </div>
+
+        {/* 05 · Pricing (Security Shield Card + Full 5-Card Live Showcase) */}
         <section
           ref={(el) => {
             sectionRefs.current[4] = el;
           }}
           id="pricing"
-          className="min-h-[100svh] flex items-center py-20"
+          className="py-16 sm:py-22 flex items-center"
         >
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 space-y-6">
-            <div className="flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/78 dark:bg-[#2b1b1e]/78 p-5 sm:p-6 backdrop-blur-2xl">
-              <div>
-                <span className="inline-block rounded-full border border-[#c86b82]/40 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9e3f55] dark:text-[#e8a8b8]">
-                  05 · Transparent Pricing
-                </span>
-                <h2
-                  style={serifStyle}
-                  className="mt-2 text-[36px] sm:text-[48px] font-normal leading-[0.98] text-[#7a1e33] dark:text-[#e8a8b8]"
+            <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
+              {/* Left: Security Shield Card */}
+              <div className="lg:col-span-5">
+                <SpotlightTiltCard
+                  maxTilt={5}
+                  className="relative overflow-hidden rounded-3xl border border-[#c86b82]/45 bg-gradient-to-br from-[#f6d5dc] via-[#e8a8b8] to-[#c86b82] dark:from-[#3b2429] dark:via-[#4a2c33] dark:to-[#2b1b1e] p-5 text-[#2b1b1e] dark:text-[#f6d5dc] shadow-xl"
                 >
-                  Simple plans for <em className="italic">every</em> team.
-                </h2>
+                  <div className="grid items-center gap-4 sm:grid-cols-12">
+                    <div className="sm:col-span-5">
+                      <img
+                        src={securityShieldImg}
+                        alt="Encrypted Document Vault Security Shield"
+                        className="mx-auto h-32 w-32 rounded-2xl object-cover shadow-lg ring-1 ring-[#c86b82]/40"
+                      />
+                    </div>
+                    <div className="space-y-2 sm:col-span-7">
+                      <h3 className="text-lg font-extrabold leading-snug">
+                        Your Documents Deserve a Secure Home
+                      </h3>
+                      <ul className="space-y-1 text-xs opacity-85">
+                        {['Encrypted Storage', 'Access Controls', 'Audit Trail & History'].map(
+                          (item) => (
+                            <li key={item} className="flex items-center gap-2">
+                              <CheckCircle2
+                                size={13}
+                                className="shrink-0 text-[#7a1e33] dark:text-[#e8a8b8]"
+                              />
+                              <span>{item}</span>
+                            </li>
+                          ),
+                        )}
+                      </ul>
+                    </div>
+                  </div>
+                </SpotlightTiltCard>
               </div>
 
-              <div className="inline-flex items-center rounded-full border border-[#c86b82]/40 bg-white/90 dark:bg-[#3b2429] p-1">
-                <button
-                  type="button"
-                  onClick={() => setBillingCycle('monthly')}
-                  className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
-                    billingCycle === 'monthly'
-                      ? 'bg-[#7a1e33] text-white dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
-                      : 'text-[#2b1b1e]/75 dark:text-[#f6d5dc]/75'
-                  }`}
-                >
-                  Monthly
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBillingCycle('annual')}
-                  className={`cursor-pointer inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
-                    billingCycle === 'annual'
-                      ? 'bg-[#7a1e33] text-white dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
-                      : 'text-[#2b1b1e]/75 dark:text-[#f6d5dc]/75'
-                  }`}
-                >
-                  <span>Annual</span>
-                  <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] text-white">
-                    {ANNUAL_DISCOUNT_LABEL}
+              {/* Right: Pricing Header + Monthly/Annual Toggle */}
+              <div className="lg:col-span-7 flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/80 dark:bg-[#2b1b1e]/80 p-5 sm:p-6 backdrop-blur-2xl">
+                <div>
+                  <span className="inline-block rounded-full border border-[#c86b82]/40 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9e3f55] dark:text-[#e8a8b8]">
+                    05 · Transparent Pricing
                   </span>
-                </button>
+                  <h2
+                    style={serifStyle}
+                    className="mt-2 text-[34px] sm:text-[44px] font-normal leading-[0.98] text-[#7a1e33] dark:text-[#e8a8b8]"
+                  >
+                    Simple plans for <em className="italic">every</em> team.
+                  </h2>
+                </div>
+
+                <div className="inline-flex items-center rounded-full border border-[#c86b82]/40 bg-white/90 dark:bg-[#3b2429] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle('monthly')}
+                    className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
+                      billingCycle === 'monthly'
+                        ? 'bg-[#7a1e33] text-white dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
+                        : 'text-[#2b1b1e]/75 dark:text-[#f6d5dc]/75'
+                    }`}
+                  >
+                    Monthly
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle('annual')}
+                    className={`cursor-pointer inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
+                      billingCycle === 'annual'
+                        ? 'bg-[#7a1e33] text-white dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
+                        : 'text-[#2b1b1e]/75 dark:text-[#f6d5dc]/75'
+                    }`}
+                  >
+                    <span>Annual</span>
+                    <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] text-white">
+                      {ANNUAL_DISCOUNT_LABEL}
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -720,8 +859,8 @@ export const LandingPageView: React.FC = () => {
                         isCompleteAi
                           ? 'border-[#7a1e33] dark:border-[#e8a8b8] bg-white/90 dark:bg-[#3b2429]/90 shadow-lg ring-1 ring-[#9e3f55]/40'
                           : isPopular
-                            ? 'border-[#c86b82] bg-white/85 dark:bg-[#2f1d21]/85 shadow-md'
-                            : 'border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/80 dark:bg-[#2b1b1e]/80'
+                            ? 'border-[#c86b82] bg-white/86 dark:bg-[#2f1d21]/86 shadow-md'
+                            : 'border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/82 dark:bg-[#2b1b1e]/82'
                       }`}
                     >
                       {isCompleteAi ? (
@@ -813,11 +952,11 @@ export const LandingPageView: React.FC = () => {
             sectionRefs.current[5] = el;
           }}
           id="connect"
-          className="min-h-[85svh] flex items-center py-20"
+          className="py-16 sm:py-22 flex items-center"
         >
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
             <div className="grid items-center gap-8 lg:grid-cols-12">
-              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/82 dark:bg-[#2b1b1e]/82 p-6 sm:p-8 backdrop-blur-2xl shadow-xl">
+              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/84 dark:bg-[#2b1b1e]/84 p-6 sm:p-8 backdrop-blur-2xl shadow-xl">
                 <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">
                   <ShieldCheck size={12} />
                   <span>06 · Execution &amp; Notices</span>
@@ -847,14 +986,32 @@ export const LandingPageView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setActiveView('contact_sales')}
-                    className="cursor-pointer rounded-full border border-[#c86b82]/45 bg-white/75 dark:bg-[#3b2429]/75 px-5 py-2.5 text-sm font-bold hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
+                    className="cursor-pointer rounded-full border border-[#c86b82]/45 bg-white/80 dark:bg-[#3b2429]/80 px-5 py-2.5 text-sm font-bold hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
                   >
                     Contact Sales
                   </button>
                 </div>
               </div>
 
-              <div className="hidden lg:block lg:col-span-6 min-h-[420px]" aria-hidden="true" />
+              <div className="lg:col-span-6">
+                <div className="relative flex min-h-[320px] sm:min-h-[380px] flex-col justify-between rounded-3xl border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/15 dark:bg-[#2b1b1e]/15 p-5 shadow-inner">
+                  <div className="flex items-center justify-between rounded-2xl border border-[#c86b82]/30 bg-white/82 dark:bg-[#2b1b1e]/82 px-3.5 py-2 backdrop-blur-md">
+                    <span className="text-[11px] font-bold text-[#7a1e33] dark:text-[#e8a8b8]">
+                      DIGITAL EXECUTION &amp; SEAL
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                      06 / IMPERIAL WAX SEAL
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-white/85 dark:bg-[#2b1b1e]/85 px-3.5 py-2.5 backdrop-blur-md text-[11px] font-bold">
+                    <span className="text-emerald-700 dark:text-emerald-300">
+                      Ready to execute · Legally Binding e-Sign
+                    </span>
+                    <Stamp size={14} className="text-[#9e3f55] dark:text-[#e8a8b8]" />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
