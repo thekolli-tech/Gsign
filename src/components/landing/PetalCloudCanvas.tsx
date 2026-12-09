@@ -317,11 +317,11 @@ export const PetalCloudCanvas: React.FC<PetalCloudCanvasProps> = ({ getProgress,
       cam.updateProjectionMatrix();
       const vh = 2 * 11 * Math.tan((cam.fov * Math.PI) / 360);
       const vw = vh * cam.aspect;
-      const portrait = cam.aspect < 0.8;
-      baseX = portrait ? 0 : vw * 0.23;
-      baseY = portrait ? vh * 0.2 : 0;
-      baseScale = portrait ? Math.min(0.52, vw / 6.2) : Math.min(1, vw / 12);
-      uniforms.uS.value = (portrait ? 0.55 : 0.96) * H * dpr * 0.011;
+      const portrait = cam.aspect < 0.85;
+      baseX = portrait ? 0 : vw * 0.24;
+      baseY = portrait ? vh * 0.22 : 0;
+      baseScale = portrait ? Math.min(0.55, vw / 6.0) : Math.min(1.04, vw / 11.4);
+      uniforms.uS.value = (portrait ? 0.58 : 1.02) * H * dpr * 0.011;
     };
 
     window.addEventListener('resize', handleResize);
@@ -353,7 +353,7 @@ export const PetalCloudCanvas: React.FC<PetalCloudCanvasProps> = ({ getProgress,
       if (reducedMotion) {
         p = targetP;
       } else {
-        const w = 7;
+        const w = 10;
         v += ((targetP - p) * w * w - 2 * w * v) * dt;
         p += v * dt;
       }
