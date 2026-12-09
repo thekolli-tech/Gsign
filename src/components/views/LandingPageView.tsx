@@ -381,41 +381,6 @@ export const LandingPageView: React.FC = () => {
         </span>
       </div>
 
-      {/* Right-Edge Minimal Chapter Rail */}
-      <nav
-        aria-label="Chapters"
-        className="fixed right-2.5 sm:right-4 top-1/2 z-30 -translate-y-1/2 hidden sm:flex flex-col items-end gap-2.5"
-      >
-        {CHAPTERS.map((ch, idx) => {
-          const isCurrent = activeChapter === idx;
-          return (
-            <button
-              key={ch.id}
-              type="button"
-              aria-label={`${ch.num} ${ch.label}`}
-              aria-current={isCurrent ? 'true' : undefined}
-              onClick={() => scrollToChapter(idx)}
-              className="group flex items-center gap-2 bg-transparent border-0 p-0.5 cursor-pointer"
-            >
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider transition-all ${
-                  isCurrent
-                    ? 'opacity-100 bg-[#7a1e33] text-white dark:bg-[#e8a8b8] dark:text-[#2b1b1e]'
-                    : 'opacity-0 group-hover:opacity-90 bg-white/80 dark:bg-[#3b2429]/90'
-                }`}
-              >
-                {ch.label}
-              </span>
-              <span
-                className={`block w-1.5 rounded-full bg-[#7a1e33] dark:bg-[#e8a8b8] transition-all duration-300 ${
-                  isCurrent ? 'h-5 opacity-100' : 'h-1.5 opacity-30 group-hover:opacity-75'
-                }`}
-              />
-            </button>
-          );
-        })}
-      </nav>
-
       <main className="relative z-10 flex-1">
         {/* 01 · Hero / Preamble */}
         <section

@@ -29,30 +29,6 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
 
   return (
     <>
-      {/* Lighter Burgundy & Rose Bottom CTA Banner */}
-      <div className="pt-4 pb-10">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="flex flex-col items-center justify-between gap-4 rounded-3xl border border-[#C86B82]/45 bg-gradient-to-r from-[#F6D5DC] via-[#E8A8B8] to-[#D9899C] dark:from-[#3B2429] dark:via-[#4A2C33] dark:to-[#2B1B1E] px-6 py-8 text-center text-[#2B1B1E] dark:text-[#F6D5DC] shadow-xl sm:flex-row sm:px-10 sm:text-left">
-            <div>
-              <h2 className="text-xl font-extrabold text-[#2B1B1E] dark:text-[#F6D5DC] sm:text-2xl">
-                Ready to Make Agreements Smarter?
-              </h2>
-              <p className="mt-1 text-xs text-[#2B1B1E]/80 dark:text-[#F6D5DC]/80 sm:text-sm">
-                Experience a simpler way to create, sign and manage documents.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('register_company')}
-              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-gradient-to-r from-[#C86B82] to-[#9E3F55] px-6 text-xs font-semibold text-white shadow-lg shadow-[#9E3F55]/30 transition-all hover:from-[#B04D65] hover:to-[#7A1E33] cursor-pointer"
-            >
-              <span>Get Started with GSign AI</span>
-              <ArrowRight size={14} />
-            </button>
-          </div>
-        </div>
-      </div>
-
       {/* Lighter Burgundy & Rose Footer */}
       <footer className="relative overflow-hidden border-t border-[#E8A8B8]/60 dark:border-[#C86B82]/25 bg-gradient-to-b from-[#F6D5DC] via-[#E8A8B8]/85 to-[#D9899C] dark:from-[#3B2429] dark:via-[#2B1B1E] dark:to-[#1D1114] text-[#2B1B1E] dark:text-[#F6D5DC]">
         <div className="pointer-events-none absolute -top-24 left-1/4 h-64 w-64 rounded-full bg-[#C86B82]/25 blur-3xl" />
