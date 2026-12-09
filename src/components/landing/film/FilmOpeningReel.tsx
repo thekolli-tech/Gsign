@@ -7,6 +7,10 @@ import { AgreementPageSheet } from './AgreementPageSheet';
 interface FilmOpeningReelProps {
   onRegister: () => void;
   onWatchStory: () => void;
+  pinnedMode?: boolean;
+  externalProgress?: number;
+  externalTurnOut?: number;
+  externalEnter?: number;
 }
 
 const PROMPT_TEXT =
@@ -21,8 +25,13 @@ const CLAUSES = [
 export const FilmOpeningReel: React.FC<FilmOpeningReelProps> = ({
   onRegister,
   onWatchStory,
+  pinnedMode = false,
+  externalProgress,
+  externalTurnOut,
+  externalEnter,
 }) => {
-  const { containerRef, progress: p } = useScrollScrub<HTMLElement>();
+  const { containerRef, progress: ownProgress } = useScrollScrub<HTMLElement>();
+  const p = externalProgress ?? ownProgress;
 
   // Scroll-scrubbed prompt typing (shows first 34 chars at p=0 so hero is immediately rich, types rest on scroll)
   const typeRatio = easeOutCubic(seg(p, 0.0, 0.42));
@@ -31,37 +40,14 @@ export const FilmOpeningReel: React.FC<FilmOpeningReelProps> = ({
   const sealPop = easeOutCubic(seg(p, 0.82, 0.96));
   const turn = getPageTurnAmount(p, { fadeInStart: false, fadeOutEnd: true });
 
-  return (
-    <section
-      id="top"
-      ref={containerRef}
-      className="relative lg:h-[240vh] bg-gradient-to-br from-[#FDF5F7] via-[#F6D5DC] to-[#E8A8B8] dark:from-[#2B1B1E] dark:via-[#3B2429] dark:to-[#4A2C33] text-[#2B1B1E] dark:text-[#F6D5DC]"
-    >
-      <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] flex items-center overflow-hidden">
-        {/* Scroll-scrubbed parallax ambient orbs */}
-        <div
-          className="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-[#C86B82]/35 dark:bg-[#C86B82]/25 blur-3xl"
-          style={{
-            transform: `translate3d(${lerp(-20, 60, p)}px, ${lerp(0, 45, p)}px, 0) scale(${lerp(1, 1.18, p)})`,
-          }}
-        />
-        <div
-          className="pointer-events-none absolute -bottom-24 right-0 h-[420px] w-[420px] rounded-full bg-[#9E3F55]/25 dark:bg-[#9E3F55]/30 blur-3xl"
-          style={{
-            transform: `translate3d(${lerp(20, -70, p)}px, ${lerp(0, -40, p)}px, 0) scale(${lerp(1, 1.15, p)})`,
-          }}
-        />
-
-        <div
-          className="relative mx-auto w-full max-w-7xl py-6 sm:py-8"
-          style={getReelTransitionStyle(p, { fadeInStart: false, fadeOutEnd: true })}
-        >
+  const sheetNode = (
           <AgreementPageSheet
             pageNumber="01"
             totalPages="06"
             articleLabel="PREAMBLE & RECITALS · MASTER AGREEMENT"
-            turnOutAmount={turn.turnOutAmount}
-            enterAmount={turn.enterAmount}
+            turnOutAmount={externalTurnOut ?? turn.turnOutAmount}
+            enterAmount={externalEnter ?? turn.enterAmount}
+            pinnedBody={pinnedMode}
           >
           <div className="grid items-center gap-10 lg:grid-cols-12">
             {/* Left Copy */}
@@ -219,6 +205,24 @@ export const FilmOpeningReel: React.FC<FilmOpeningReelProps> = ({
             </div>
           </div>
           </AgreementPageSheet>
+  );
+
+  if (pinnedMode) {
+    return sheetNode;
+  }
+
+  return (
+    <section
+      id="top"
+      ref={containerRef}
+      className="relative lg:h-[240vh] bg-gradient-to-br from-[#FDF5F7] via-[#F6D5DC] to-[#E8A8B8] dark:from-[#2B1B1E] dark:via-[#3B2429] dark:to-[#4A2C33] text-[#2B1B1E] dark:text-[#F6D5DC]"
+    >
+      <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] flex items-center overflow-hidden">
+        <div
+          className="relative mx-auto w-full max-w-7xl py-6 sm:py-8"
+          style={getReelTransitionStyle(p, { fadeInStart: false, fadeOutEnd: true })}
+        >
+          {sheetNode}
         </div>
       </div>
     </section>

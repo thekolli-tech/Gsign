@@ -13,6 +13,8 @@ interface AgreementPageSheetProps {
   enterAmount?: number;
   /** Enable automatic viewport-scroll 3D page turn when not inside a sticky reel */
   selfTurn?: boolean;
+  /** Constrain sheet body height to stay comfortably inside the pinned single-screen stage */
+  pinnedBody?: boolean;
   children: React.ReactNode;
   className?: string;
 }
@@ -31,6 +33,7 @@ export const AgreementPageSheet: React.FC<AgreementPageSheetProps> = ({
   turnOutAmount: externalTurnOut,
   enterAmount: externalEnter,
   selfTurn = false,
+  pinnedBody = false,
   children,
   className = '',
 }) => {
@@ -172,7 +175,11 @@ export const AgreementPageSheet: React.FC<AgreementPageSheetProps> = ({
         {/* Subtle Left Margin Legal Redline */}
         <div className="relative z-10">
           <div className="pointer-events-none absolute top-0 bottom-0 left-7 sm:left-10 hidden md:block w-[1px] bg-[#E8A8B8]/40 dark:bg-[#C86B82]/25" />
-          <div className="relative px-5 py-7 pl-8 sm:px-10 sm:py-9 sm:pl-14">
+          <div
+            className={`relative px-5 py-6 pl-8 sm:px-9 sm:py-7 sm:pl-14 ${
+              pinnedBody ? 'max-h-[calc(100vh-11.5rem)] overflow-y-auto' : ''
+            }`}
+          >
             {children}
           </div>
         </div>

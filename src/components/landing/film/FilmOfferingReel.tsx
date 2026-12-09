@@ -60,31 +60,39 @@ const OFFERINGS = [
   },
 ];
 
-export const FilmOfferingReel: React.FC<{ onRegister: () => void }> = ({ onRegister }) => {
-  const { containerRef, progress: p } = useScrollScrub<HTMLElement>();
+interface FilmOfferingReelProps {
+  onRegister: () => void;
+  pinnedMode?: boolean;
+  externalProgress?: number;
+  externalTurnOut?: number;
+  externalEnter?: number;
+  onRequestLocalProgress?: (targetP: number) => void;
+}
+
+export const FilmOfferingReel: React.FC<FilmOfferingReelProps> = ({
+  onRegister,
+  pinnedMode = false,
+  externalProgress,
+  externalTurnOut,
+  externalEnter,
+  onRequestLocalProgress,
+}) => {
+  const { containerRef, progress: ownProgress } = useScrollScrub<HTMLElement>();
+  const p = externalProgress ?? ownProgress;
   const activeIdx = Math.min(OFFERINGS.length - 1, Math.floor(p * OFFERINGS.length * 0.999));
   const current = OFFERINGS[activeIdx];
   const ActiveIcon = current.icon;
   const localT = easeOutCubic(seg(p, activeIdx / 5, (activeIdx + 0.7) / 5));
   const turn = getPageTurnAmount(p, { fadeInStart: true, fadeOutEnd: true });
 
-  return (
-    <section
-      id="about"
-      ref={containerRef}
-      className="relative lg:h-[320vh]"
-    >
-      <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] flex items-center py-8 lg:py-0 overflow-hidden">
-        <div
-          className="mx-auto w-full max-w-6xl"
-          style={getReelTransitionStyle(p, { fadeInStart: true, fadeOutEnd: true })}
-        >
+  const sheetNode = (
           <AgreementPageSheet
             pageNumber="04"
             totalPages="06"
             articleLabel="ARTICLE III · SCHEDULE A — WHAT WE OFFER (ABOUT GSIGN)"
-            turnOutAmount={turn.turnOutAmount}
-            enterAmount={turn.enterAmount}
+            turnOutAmount={externalTurnOut ?? turn.turnOutAmount}
+            enterAmount={externalEnter ?? turn.enterAmount}
+            pinnedBody={pinnedMode}
           >
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             {/* Left: Complete Product Explanation Index */}
@@ -108,7 +116,11 @@ export const FilmOfferingReel: React.FC<{ onRegister: () => void }> = ({ onRegis
                     <button
                       key={off.num}
                       type="button"
-                      onClick={() => scrollToSectionProgress(containerRef.current, idx / 5 + 0.04)}
+                      onClick={() =>
+                        onRequestLocalProgress
+                          ? onRequestLocalProgress(idx / 5 + 0.04)
+                          : scrollToSectionProgress(containerRef.current, idx / 5 + 0.04)
+                      }
                       className={`w-full text-left flex items-center justify-between rounded-2xl border px-4 py-3 transition-all cursor-pointer ${
                         isActive
                           ? 'liquid-glass-dark border-[#9E3F55] dark:border-[#E8A8B8]/60 shadow-md scale-[1.01]'
@@ -192,6 +204,24 @@ export const FilmOfferingReel: React.FC<{ onRegister: () => void }> = ({ onRegis
             </div>
           </div>
           </AgreementPageSheet>
+  );
+
+  if (pinnedMode) {
+    return sheetNode;
+  }
+
+  return (
+    <section
+      id="about"
+      ref={containerRef}
+      className="relative lg:h-[320vh]"
+    >
+      <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] flex items-center py-8 lg:py-0 overflow-hidden">
+        <div
+          className="mx-auto w-full max-w-6xl"
+          style={getReelTransitionStyle(p, { fadeInStart: true, fadeOutEnd: true })}
+        >
+          {sheetNode}
         </div>
       </div>
     </section>

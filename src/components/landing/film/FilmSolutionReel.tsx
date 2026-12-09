@@ -31,30 +31,36 @@ const SOLUTION_STEPS = [
   },
 ];
 
-export const FilmSolutionReel: React.FC = () => {
-  const { containerRef, progress: p } = useScrollScrub<HTMLElement>();
+interface FilmSolutionReelProps {
+  pinnedMode?: boolean;
+  externalProgress?: number;
+  externalTurnOut?: number;
+  externalEnter?: number;
+  onRequestLocalProgress?: (targetP: number) => void;
+}
+
+export const FilmSolutionReel: React.FC<FilmSolutionReelProps> = ({
+  pinnedMode = false,
+  externalProgress,
+  externalTurnOut,
+  externalEnter,
+  onRequestLocalProgress,
+}) => {
+  const { containerRef, progress: ownProgress } = useScrollScrub<HTMLElement>();
+  const p = externalProgress ?? ownProgress;
   const activeIdx = Math.min(SOLUTION_STEPS.length - 1, Math.floor(p * SOLUTION_STEPS.length * 0.999));
   const localT = easeOutCubic(seg(p, activeIdx / 4, (activeIdx + 0.75) / 4));
   const pct = Math.round(p * 100);
   const turn = getPageTurnAmount(p, { fadeInStart: true, fadeOutEnd: true });
 
-  return (
-    <section
-      id="solution"
-      ref={containerRef}
-      className="relative lg:h-[300vh] bg-violet-100/35 dark:bg-rose-950/25"
-    >
-      <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] flex items-center py-8 lg:py-0 overflow-hidden">
-        <div
-          className="mx-auto w-full max-w-6xl"
-          style={getReelTransitionStyle(p, { fadeInStart: true, fadeOutEnd: true })}
-        >
+  const sheetNode = (
           <AgreementPageSheet
             pageNumber="03"
             totalPages="06"
             articleLabel="ARTICLE II · THE UNIFIED SOLUTION"
-            turnOutAmount={turn.turnOutAmount}
-            enterAmount={turn.enterAmount}
+            turnOutAmount={externalTurnOut ?? turn.turnOutAmount}
+            enterAmount={externalEnter ?? turn.enterAmount}
+            pinnedBody={pinnedMode}
           >
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             {/* Left: Scroll-Driven Vertical Filling Ink Thread */}
@@ -85,7 +91,11 @@ export const FilmSolutionReel: React.FC = () => {
                     <button
                       key={st.num}
                       type="button"
-                      onClick={() => scrollToSectionProgress(containerRef.current, idx / 4 + 0.05)}
+                      onClick={() =>
+                        onRequestLocalProgress
+                          ? onRequestLocalProgress(idx / 4 + 0.05)
+                          : scrollToSectionProgress(containerRef.current, idx / 4 + 0.05)
+                      }
                       className={`relative w-full text-left rounded-2xl border p-3.5 transition-all duration-300 cursor-pointer ${
                         isActive
                           ? 'liquid-glass-dark border-[#9E3F55] dark:border-[#E8A8B8]/55 shadow-lg'
@@ -213,6 +223,24 @@ export const FilmSolutionReel: React.FC = () => {
             </div>
           </div>
           </AgreementPageSheet>
+  );
+
+  if (pinnedMode) {
+    return sheetNode;
+  }
+
+  return (
+    <section
+      id="solution"
+      ref={containerRef}
+      className="relative lg:h-[300vh] bg-violet-100/35 dark:bg-rose-950/25"
+    >
+      <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] flex items-center py-8 lg:py-0 overflow-hidden">
+        <div
+          className="mx-auto w-full max-w-6xl"
+          style={getReelTransitionStyle(p, { fadeInStart: true, fadeOutEnd: true })}
+        >
+          {sheetNode}
         </div>
       </div>
     </section>

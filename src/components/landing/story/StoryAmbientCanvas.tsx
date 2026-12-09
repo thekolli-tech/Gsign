@@ -98,12 +98,18 @@ export const StoryAmbientCanvas: React.FC = () => {
 
 interface ChapterScrollRailProps {
   onSelectChapter: (id: string) => void;
+  activeChapterId?: string;
 }
 
-export const ChapterScrollRail: React.FC<ChapterScrollRailProps> = ({ onSelectChapter }) => {
-  const [activeId, setActiveId] = useState('prologue');
+export const ChapterScrollRail: React.FC<ChapterScrollRailProps> = ({
+  onSelectChapter,
+  activeChapterId,
+}) => {
+  const [scrollActiveId, setScrollActiveId] = useState('top');
+  const activeId = activeChapterId ?? scrollActiveId;
 
   useEffect(() => {
+    if (activeChapterId) return;
     const onScroll = () => {
       const mid = window.innerHeight * 0.42;
       for (let i = STORY_CHAPTERS.length - 1; i >= 0; i--) {
@@ -111,7 +117,7 @@ export const ChapterScrollRail: React.FC<ChapterScrollRailProps> = ({ onSelectCh
         if (el) {
           const rect = el.getBoundingClientRect();
           if (rect.top <= mid) {
-            setActiveId(STORY_CHAPTERS[i].id);
+            setScrollActiveId(STORY_CHAPTERS[i].id);
             break;
           }
         }
@@ -120,7 +126,7 @@ export const ChapterScrollRail: React.FC<ChapterScrollRailProps> = ({ onSelectCh
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [activeChapterId]);
 
   return (
     <nav
