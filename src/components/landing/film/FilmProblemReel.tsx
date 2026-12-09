@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Clock, FileWarning, FolderSearch } from 'lucide-react';
 import { easeOutCubic, lerp, scrollToSectionProgress, seg, useScrollScrub } from './useScrollScrub';
-import { getReelTransitionStyle } from './FilmStageTransition';
+import { getPageTurnAmount, getReelTransitionStyle } from './FilmStageTransition';
 import { AgreementPageSheet } from './AgreementPageSheet';
 
 const PROBLEM_SCENES = [
@@ -53,6 +53,7 @@ export const FilmProblemReel: React.FC = () => {
   const scene = PROBLEM_SCENES[activeIdx];
   const Icon = scene.icon;
   const localT = easeOutCubic(seg(p, activeIdx / 4, (activeIdx + 0.75) / 4));
+  const turn = getPageTurnAmount(p, { fadeInStart: true, fadeOutEnd: true });
 
   return (
     <section
@@ -69,6 +70,8 @@ export const FilmProblemReel: React.FC = () => {
             pageNumber="02"
             totalPages="06"
             articleLabel="ARTICLE I · STATEMENT OF THE PROBLEM"
+            turnOutAmount={turn.turnOutAmount}
+            enterAmount={turn.enterAmount}
           >
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             {/* Left Narrative Frame (Scrubbed by Scroll) */}

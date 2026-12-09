@@ -1,7 +1,7 @@
 import React from 'react';
 import { CheckCircle2, FolderLock, Layers, PenTool, ShieldCheck, Sparkles, Stamp } from 'lucide-react';
 import { easeOutCubic, lerp, scrollToSectionProgress, seg, useScrollScrub } from './useScrollScrub';
-import { getReelTransitionStyle } from './FilmStageTransition';
+import { getPageTurnAmount, getReelTransitionStyle } from './FilmStageTransition';
 import { AgreementPageSheet } from './AgreementPageSheet';
 
 const SOLUTION_STEPS = [
@@ -36,6 +36,7 @@ export const FilmSolutionReel: React.FC = () => {
   const activeIdx = Math.min(SOLUTION_STEPS.length - 1, Math.floor(p * SOLUTION_STEPS.length * 0.999));
   const localT = easeOutCubic(seg(p, activeIdx / 4, (activeIdx + 0.75) / 4));
   const pct = Math.round(p * 100);
+  const turn = getPageTurnAmount(p, { fadeInStart: true, fadeOutEnd: true });
 
   return (
     <section
@@ -52,6 +53,8 @@ export const FilmSolutionReel: React.FC = () => {
             pageNumber="03"
             totalPages="06"
             articleLabel="ARTICLE II · THE UNIFIED SOLUTION"
+            turnOutAmount={turn.turnOutAmount}
+            enterAmount={turn.enterAmount}
           >
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             {/* Left: Scroll-Driven Vertical Filling Ink Thread */}

@@ -9,7 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { easeOutCubic, lerp, scrollToSectionProgress, seg, useScrollScrub } from './useScrollScrub';
-import { getReelTransitionStyle } from './FilmStageTransition';
+import { getPageTurnAmount, getReelTransitionStyle } from './FilmStageTransition';
 import { AgreementPageSheet } from './AgreementPageSheet';
 
 const OFFERINGS = [
@@ -66,6 +66,7 @@ export const FilmOfferingReel: React.FC<{ onRegister: () => void }> = ({ onRegis
   const current = OFFERINGS[activeIdx];
   const ActiveIcon = current.icon;
   const localT = easeOutCubic(seg(p, activeIdx / 5, (activeIdx + 0.7) / 5));
+  const turn = getPageTurnAmount(p, { fadeInStart: true, fadeOutEnd: true });
 
   return (
     <section
@@ -82,6 +83,8 @@ export const FilmOfferingReel: React.FC<{ onRegister: () => void }> = ({ onRegis
             pageNumber="04"
             totalPages="06"
             articleLabel="ARTICLE III · SCHEDULE A — WHAT WE OFFER (ABOUT GSIGN)"
+            turnOutAmount={turn.turnOutAmount}
+            enterAmount={turn.enterAmount}
           >
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             {/* Left: Complete Product Explanation Index */}

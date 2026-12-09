@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, CheckCircle2, ChevronDown, Lock, ShieldCheck, Sparkles, Stamp } from 'lucide-react';
 import { easeOutCubic, lerp, seg, useScrollScrub } from './useScrollScrub';
-import { getReelTransitionStyle } from './FilmStageTransition';
+import { getPageTurnAmount, getReelTransitionStyle } from './FilmStageTransition';
 import { AgreementPageSheet } from './AgreementPageSheet';
 
 interface FilmOpeningReelProps {
@@ -29,6 +29,7 @@ export const FilmOpeningReel: React.FC<FilmOpeningReelProps> = ({
   const visibleChars = Math.round(lerp(36, PROMPT_TEXT.length, typeRatio));
   const sigDraw = easeOutCubic(seg(p, 0.56, 0.88));
   const sealPop = easeOutCubic(seg(p, 0.82, 0.96));
+  const turn = getPageTurnAmount(p, { fadeInStart: false, fadeOutEnd: true });
 
   return (
     <section
@@ -59,6 +60,8 @@ export const FilmOpeningReel: React.FC<FilmOpeningReelProps> = ({
             pageNumber="01"
             totalPages="06"
             articleLabel="PREAMBLE & RECITALS · MASTER AGREEMENT"
+            turnOutAmount={turn.turnOutAmount}
+            enterAmount={turn.enterAmount}
           >
           <div className="grid items-center gap-10 lg:grid-cols-12">
             {/* Left Copy */}

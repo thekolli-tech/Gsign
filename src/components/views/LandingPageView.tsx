@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { LandingHeader } from '../landing/LandingHeader';
 import { LandingPricing } from '../landing/LandingPricing';
@@ -18,6 +18,7 @@ import { AgreementPageSheet } from '../landing/film/AgreementPageSheet';
 export const LandingPageView: React.FC = () => {
   const { setActiveView, setPreselectedPlan } = useApp();
   const [introDone, setIntroDone] = useState(false);
+  const handleIntroComplete = useCallback(() => setIntroDone(true), []);
 
   const scrollToSection = (sectionId: string) => {
     const el = document.getElementById(sectionId);
@@ -38,7 +39,7 @@ export const LandingPageView: React.FC = () => {
 
   return (
     <div className="relative min-h-screen flex flex-col glass-canvas text-[#2B1B1E] dark:text-[#F6D5DC] antialiased">
-      <LogoIntroSplash onComplete={() => setIntroDone(true)} />
+      <LogoIntroSplash onComplete={handleIntroComplete} />
       <ScrollProgressBar />
       <StoryAmbientCanvas />
       <SakuraOverlay />
@@ -91,6 +92,7 @@ export const LandingPageView: React.FC = () => {
             pageNumber="05"
             totalPages="06"
             articleLabel="ARTICLE IV · SCHEDULE B — COMMERCIAL FEES & PLANS"
+            selfTurn
           >
             <LandingPricing
               onSelectPlan={handleSelectPlan}
@@ -108,6 +110,7 @@ export const LandingPageView: React.FC = () => {
             pageNumber="06"
             totalPages="06"
             articleLabel="ARTICLE V · EXECUTION, WITNESSES & NOTICES (CONNECT)"
+            selfTurn
           >
             <GsConnectChapter
               onRegister={goToRegister}
