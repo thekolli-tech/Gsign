@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import { LandingHeader } from '../landing/LandingHeader';
 import { LandingPricing } from '../landing/LandingPricing';
@@ -11,7 +11,6 @@ import { FilmProblemReel } from '../landing/film/FilmProblemReel';
 import { FilmSolutionReel } from '../landing/film/FilmSolutionReel';
 import { FilmOfferingReel } from '../landing/film/FilmOfferingReel';
 import { PresentationVideoHUD } from '../landing/film/PresentationVideoHUD';
-import { LogoIntroSplash } from '../landing/film/LogoIntroSplash';
 import { AgreementPageSheet } from '../landing/film/AgreementPageSheet';
 import {
   AGREEMENT_SECTION_TARGETS,
@@ -22,8 +21,6 @@ import { scrollToSectionProgress, useScrollScrub } from '../landing/film/useScro
 
 export const LandingPageView: React.FC = () => {
   const { setActiveView, setPreselectedPlan } = useApp();
-  const [introDone, setIntroDone] = useState(false);
-  const handleIntroComplete = useCallback(() => setIntroDone(true), []);
   const { containerRef: stageRef, progress: stageProgress } = useScrollScrub<HTMLDivElement>();
 
   const jumpToStageProgress = useCallback(
@@ -167,18 +164,13 @@ export const LandingPageView: React.FC = () => {
 
   return (
     <div className="relative min-h-screen flex flex-col glass-canvas text-[#2B1B1E] dark:text-[#F6D5DC] antialiased">
-      <LogoIntroSplash onComplete={handleIntroComplete} />
       <ScrollProgressBar />
       <StoryAmbientCanvas />
       <SakuraOverlay />
       <ChapterScrollRail onSelectChapter={scrollToSection} activeChapterId={activePageId} />
       <PresentationVideoHUD onSelectSection={scrollToSection} />
 
-      <div
-        className={`flex flex-1 flex-col transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          introDone ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.98]'
-        }`}
-      >
+      <div className="flex flex-1 flex-col">
         <LandingHeader
           onScrollToSection={scrollToSection}
           onSignIn={() => setActiveView('signin')}
