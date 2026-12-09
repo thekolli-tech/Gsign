@@ -373,14 +373,6 @@ export const LandingPageView: React.FC = () => {
         </div>
       </header>
 
-      {/* Live 3D Sculpture Indicator Pill (Bottom-Left on Desktop) */}
-      <div className="pointer-events-none fixed bottom-4 left-4 z-30 hidden lg:flex items-center gap-2 rounded-full border border-[#c86b82]/35 dark:border-[#e8a8b8]/20 bg-white/80 dark:bg-[#26161a]/80 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#7a1e33] dark:text-[#e8a8b8] backdrop-blur-xl shadow-xs">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#9e3f55] dark:bg-[#e8a8b8] animate-pulse" />
-        <span>
-          {CHAPTERS[activeChapter].num} / 06 · {CHAPTERS[activeChapter].sculpt}
-        </span>
-      </div>
-
       <main className="relative z-10 flex-1">
         {/* 01 · Hero / Preamble */}
         <section
