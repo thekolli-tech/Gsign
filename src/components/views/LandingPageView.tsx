@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowRight,
   ArrowUpRight,
+  Building2,
   Check,
   CheckCircle2,
   Clock,
@@ -225,6 +226,14 @@ export const LandingPageView: React.FC = () => {
   };
 
   const scrollToSectionId = (sectionId: string) => {
+    if (sectionId === 'company-about') {
+      document.getElementById('company-about')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (sectionId === 'features' || sectionId === 'how-it-works' || sectionId === 'solutions') {
+      scrollToChapter(3);
+      return;
+    }
     const idx = CHAPTERS.findIndex((c) => c.id === sectionId);
     if (idx >= 0) {
       scrollToChapter(idx);
@@ -305,7 +314,7 @@ export const LandingPageView: React.FC = () => {
           </button>
 
           <nav aria-label="Primary" className="hidden md:flex items-center gap-5 text-xs font-semibold">
-            {CHAPTERS.slice(1, 5).map((ch, i) => (
+            {CHAPTERS.slice(1, 4).map((ch, i) => (
               <button
                 key={ch.id}
                 type="button"
@@ -319,6 +328,24 @@ export const LandingPageView: React.FC = () => {
                 {ch.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => scrollToSectionId('company-about')}
+              className="cursor-pointer transition-colors text-[#2b1b1e]/75 dark:text-[#f6d5dc]/75 hover:text-[#7a1e33] dark:hover:text-white"
+            >
+              About
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToChapter(4)}
+              className={`cursor-pointer transition-colors ${
+                activeChapter === 4
+                  ? 'text-[#7a1e33] dark:text-[#e8a8b8] font-bold'
+                  : 'text-[#2b1b1e]/75 dark:text-[#f6d5dc]/75 hover:text-[#7a1e33] dark:hover:text-white'
+              }`}
+            >
+              Pricing
+            </button>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -742,6 +769,93 @@ export const LandingPageView: React.FC = () => {
         <div className="relative z-10 py-4">
           <AgreementMarquee />
         </div>
+
+        {/* About GSign & About Genemax */}
+        <section id="company-about" className="py-16 sm:py-22">
+          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 space-y-6">
+            <div>
+              <span className="inline-block rounded-full border border-[#c86b82]/40 bg-[#f6d5dc]/65 dark:bg-[#4a2c33]/75 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#7a1e33] dark:text-[#e8a8b8]">
+                About GSign &amp; Genemax
+              </span>
+              <h2
+                style={serifStyle}
+                className="mt-2.5 text-[36px] sm:text-[48px] font-normal leading-[0.98] text-[#7a1e33] dark:text-[#e8a8b8]"
+              >
+                Built by <em className="italic">Genemax</em>, crafted for binding trust.
+              </h2>
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-12">
+              {/* About GSign Card */}
+              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/84 dark:bg-[#2b1b1e]/84 p-6 sm:p-7 backdrop-blur-2xl shadow-lg flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-[#c86b82]/40 bg-[#fdf5f7] dark:bg-[#3b2429] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#7a1e33] dark:text-[#e8a8b8]">
+                      <Sparkles size={12} />
+                      <span>About GSign</span>
+                    </span>
+                    <ThemeLogo alt="GSign" className="h-7 w-7 object-contain" />
+                  </div>
+                  <h3 className="mt-4 text-xl font-extrabold text-[#2b1b1e] dark:text-[#f6d5dc]">
+                    Intelligent Agreement Lifecycle &amp; Verified E-Sign
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#2b1b1e]/80 dark:text-[#f6d5dc]/85">
+                    GSign unifies AI contract drafting, reusable template libraries, pixel-exact
+                    signing fields, and tamper-evident document vaults in one cohesive workspace.
+                    Powered by INK AI with Indian statutory guardrails (IT Act, Section 27 &amp;
+                    DPDP Act), GSign eliminates manual DOCX chaos from first prompt to signed archive.
+                  </p>
+                </div>
+
+                <div className="mt-5 flex flex-wrap gap-2 text-[11px] font-semibold">
+                  {['94 Legal Templates', 'OTP & Biometric Sign', 'SHA-256 Vault'].map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full border border-[#c86b82]/35 bg-[#fdf5f7]/90 dark:bg-[#3b2429]/85 px-3 py-1"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* About Genemax Card */}
+              <div className="lg:col-span-6 rounded-3xl border border-[#c86b82]/40 dark:border-[#e8a8b8]/25 bg-white/84 dark:bg-[#2b1b1e]/84 p-6 sm:p-7 backdrop-blur-2xl shadow-lg flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-[#c86b82]/40 bg-[#fdf5f7] dark:bg-[#3b2429] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#7a1e33] dark:text-[#e8a8b8]">
+                      <Building2 size={12} />
+                      <span>About Genemax</span>
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-widest opacity-65">
+                      GENEMAX IT SOLUTION PVT. LTD.
+                    </span>
+                  </div>
+                  <h3 className="mt-4 text-xl font-extrabold text-[#2b1b1e] dark:text-[#f6d5dc]">
+                    Engineering Sovereign Enterprise Infrastructure
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#2b1b1e]/80 dark:text-[#f6d5dc]/85">
+                    Genemax IT Solution Private Limited is the technology and product engineering
+                    company behind GSign. We build privacy-first SaaS platforms, AI workflow
+                    automation, and resilient multi-tenant cloud architectures—empowering startups
+                    and enterprises to execute trusted digital operations with clarity and speed.
+                  </p>
+                </div>
+
+                <div className="mt-5 flex flex-wrap gap-2 text-[11px] font-semibold">
+                  {['Built in India', 'Multi-Tenant Security', 'Dedicated Support'].map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full border border-[#c86b82]/35 bg-[#fdf5f7]/90 dark:bg-[#3b2429]/85 px-3 py-1"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* 05 · Pricing (Security Shield Card + Full 5-Card Live Showcase) */}
         <section
