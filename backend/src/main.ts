@@ -45,13 +45,51 @@ export async function createNestServer(): Promise<any> {
   // 3. CORS Configuration
   const corsOrigins = process.env.CORS_ORIGINS
     ? process.env.CORS_ORIGINS.split(',').map(s => s.trim())
-    : ['http://localhost:5173', 'http://localhost:4173'];
+    : process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL)
+      ? ['https://www.gsign.in', 'https://gsign.in']
+      : ['http://localhost:5173', 'http://localhost:4173'];
 
   app.enableCors({
     origin: corsOrigins,
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Session-ID'],
+  });
+
+  // 3.5 Defense-in-depth CSRF Origin verification for cookie-authenticated mutations
+  const allowedOriginSet = new Set(corsOrigins);
+  app.use((req: any, res: any, next: any) => {
+    const method = String(req.method || 'GET').toUpperCase();
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      const hasSessionCookie = Boolean(
+        req.cookies?.gsign_session || req.cookies?.['__Host-gsign_session'],
+      );
+      const origin = req.headers.origin as string | undefined;
+      if (hasSessionCookie && origin && !allowedOriginSet.has(origin)) {
+        const forwardedHost = req.headers['x-forwarded-host'];
+        const rawHost = Array.isArray(forwardedHost)
+          ? forwardedHost[0]
+          : typeof forwardedHost === 'string'
+            ? forwardedHost.split(',')[0].trim()
+            : req.headers.host;
+        let isSameHost = false;
+        if (rawHost) {
+          try {
+            isSameHost = new URL(origin).host.toLowerCase() === String(rawHost).trim().toLowerCase();
+          } catch {
+            isSameHost = false;
+          }
+        }
+        if (!isSameHost) {
+          res.status(403).json({
+            statusCode: 403,
+            message: 'Cross-origin state-changing request rejected by CSRF origin policy.',
+          });
+          return;
+        }
+      }
+    }
+    next();
   });
 
   // 4. Global API Prefix (api/v1)
@@ -74,8 +112,8 @@ export async function createNestServer(): Promise<any> {
   // 6. Global Exception Filter
   app.useGlobalFilters(new HttpExceptionFilter());
 
-  // 7. Swagger / OpenAPI 3.0 Documentation
-  if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+  // 7. Swagger / OpenAPI 3.0 Documentation (disabled in production and Vercel runtimes)
+  if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
     const config = new DocumentBuilder()
       .setTitle('GSIGN API')
       .setDescription(

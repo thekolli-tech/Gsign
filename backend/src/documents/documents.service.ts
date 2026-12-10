@@ -817,7 +817,7 @@ export class DocumentsService {
                updated_at = NOW()
            WHERE id = $1::uuid AND status <> 'Completed'
            RETURNING id`,
-          [agreementId],
+          [resolvedAgreementUuid],
         );
 
         if ((completedRes.rowCount ?? completedRes.rows.length) > 0) {
@@ -861,7 +861,7 @@ export class DocumentsService {
                   [
                     tenantId,
                     empCode,
-                    agreementId,
+                    resolvedAgreementUuid,
                     offer.candidate_name || lockResult.agreement.recipient_name,
                     lockResult.agreement.recipient_email,
                     lockResult.agreement.recipient_phone || null,
@@ -906,7 +906,7 @@ export class DocumentsService {
              ($1::uuid, $2::uuid, $3::uuid, 'Agreement Completed', 'Final signed PDF and completion certificate verified; agreement completed', 'signed', $5::varchar, $6::varchar)`,
           [
             tenantId,
-            agreementId,
+            resolvedAgreementUuid,
             actorId,
             `Issued immutable signed PDF and completion certificate ${certificateNumber}`,
             ip || null,
@@ -996,11 +996,11 @@ export class DocumentsService {
 
         const docsRes = targetAgreementUuid
           ? await client.query(
-              `SELECT * FROM documents WHERE tenant_id = $1::uuid AND agreement_id = $2::uuid ORDER BY created_at DESC`,
+              `SELECT * FROM documents WHERE tenant_id = $1::uuid AND agreement_id = $2::uuid ORDER BY created_at DESC LIMIT 200`,
               [tenantId, targetAgreementUuid],
             )
           : await client.query(
-              `SELECT * FROM documents WHERE tenant_id = $1::uuid ORDER BY created_at DESC`,
+              `SELECT * FROM documents WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 500`,
               [tenantId],
             );
 
@@ -1010,7 +1010,7 @@ export class DocumentsService {
                       mime_type, byte_size, sha256_hash, storage_provider, is_immutable, created_at
                FROM document_versions
                WHERE tenant_id = $1::uuid AND agreement_id = $2::uuid
-               ORDER BY version_number DESC`,
+               ORDER BY version_number DESC LIMIT 500`,
               [tenantId, targetAgreementUuid],
             )
           : await client.query(
@@ -1018,7 +1018,7 @@ export class DocumentsService {
                       mime_type, byte_size, sha256_hash, storage_provider, is_immutable, created_at
                FROM document_versions
                WHERE tenant_id = $1::uuid
-               ORDER BY version_number DESC`,
+               ORDER BY version_number DESC LIMIT 1000`,
               [tenantId],
             );
 

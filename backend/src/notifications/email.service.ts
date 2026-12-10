@@ -397,6 +397,8 @@ export class EmailService implements OnModuleDestroy {
 
     let sent = 0;
     let failed = 0;
+    const missingPayloadIds: string[] = [];
+    const sendableItems: Array<{ item: any; retryPayload: Record<string, unknown> }> = [];
 
     for (const item of items) {
       const meta = (item.safe_metadata || {}) as Record<string, any>;
@@ -410,20 +412,28 @@ export class EmailService implements OnModuleDestroy {
       }
 
       if (!retryPayload) {
-        await this.db.executeAsSuperAdmin(async (client) => {
-          await client.query(
-            `UPDATE notification_outbox
-             SET status = 'failed',
-                 next_retry_at = NULL,
-                 last_error_code = COALESCE(last_error_code, 'RETRY_PAYLOAD_UNAVAILABLE'),
-                 updated_at = NOW()
-             WHERE id = $1::uuid`,
-            [item.id],
-          );
-        });
+        missingPayloadIds.push(item.id);
         failed += 1;
         continue;
       }
+      sendableItems.push({ item, retryPayload });
+    }
+
+    if (missingPayloadIds.length > 0) {
+      await this.db.executeAsSuperAdmin(async (client) => {
+        await client.query(
+          `UPDATE notification_outbox
+           SET status = 'failed',
+               next_retry_at = NULL,
+               last_error_code = COALESCE(last_error_code, 'RETRY_PAYLOAD_UNAVAILABLE'),
+               updated_at = NOW()
+           WHERE id = ANY($1::uuid[])`,
+          [missingPayloadIds],
+        );
+      });
+    }
+
+    for (const { item, retryPayload } of sendableItems) {
 
       const rendered = renderEmailTemplate(item.template_key as NotificationTemplateKey, retryPayload as any);
       const currentAttempt = Number(item.attempt_count || 1);

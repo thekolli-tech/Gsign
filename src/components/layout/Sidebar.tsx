@@ -354,7 +354,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
         )}
 
         {/* Navigation Menu */}
-        <nav className="p-2.5 space-y-1 mt-1">
+        <nav aria-label="Workspace navigation" className="p-2.5 space-y-1 mt-1">
           {isSuperAdmin ? (
             superAdminNavItems.map(item => {
               const isActive = activeView === item.id;

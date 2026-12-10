@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Allow: /legal/
+Disallow: /api/
+Disallow: /signin
+Disallow: /register
+Disallow: /sign
+Disallow: /dashboard
+Disallow: /agreements
+Disallow: /vault
+Disallow: /employees
+Disallow: /subscription
+Disallow: /admin
+
+Sitemap: https://www.gsign.in/sitemap.xml

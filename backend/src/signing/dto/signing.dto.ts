@@ -87,8 +87,18 @@ export class SigningFieldResponseDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(160)
+  label?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(64)
   assigned_role?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  assigned_recipient_email?: string;
 
   @IsOptional()
   @IsBoolean()

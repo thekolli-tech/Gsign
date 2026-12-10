@@ -5,6 +5,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
   Optional,
+  OnModuleInit,
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { AgreementsService } from '../agreements/agreements.service';
@@ -73,7 +74,7 @@ export interface StructuredAIResponse {
 const MAX_HISTORY_CHARS = 24000;
 
 @Injectable()
-export class AiService {
+export class AiService implements OnModuleInit {
   private readonly logger = new Logger(AiService.name);
   private readonly orchestrator: AiProviderOrchestrator;
 
@@ -84,6 +85,32 @@ export class AiService {
     @Optional() private readonly aiMemoryService?: AiMemoryService,
   ) {
     this.orchestrator = customOrchestrator || new AiProviderOrchestrator();
+  }
+
+  onModuleInit() {
+    const readiness = this.getReadiness();
+    if (!readiness.configured) {
+      if (readiness.geminiKeyPresentWithoutOpenAi) {
+        this.logger.warn(
+          'AI configuration mismatch: OPENAI_API_KEY is missing while GEMINI_API_KEY is set. GSIGN AI services require OPENAI_API_KEY; AI endpoints will return HTTP 503 until OPENAI_API_KEY is configured.',
+        );
+      } else {
+        this.logger.warn(
+          'OPENAI_API_KEY is not configured. AI Assistant endpoints will return HTTP 503 until configured.',
+        );
+      }
+    }
+  }
+
+  getReadiness() {
+    const configured = this.orchestrator.hasOpenAiCredentials();
+    const geminiPresent = Boolean((process.env.GEMINI_API_KEY || '').trim());
+    return {
+      provider: 'openai' as const,
+      configured,
+      model: this.orchestrator.getConfiguredModel(),
+      geminiKeyPresentWithoutOpenAi: !configured && geminiPresent,
+    };
   }
 
   private runWithTenant<T = any>(

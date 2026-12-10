@@ -573,6 +573,25 @@ export class PendingWorkService {
         userPrefsMap.set(row.user_id, row);
       }
 
+      // Batch-fetch all distinct owner users referenced by tasks to avoid N+1 queries inside the loop
+      const ownerIdsToFetch = Array.from(
+        new Set(
+          tasks
+            .filter((t) => t.owner_user_id && (t.category === 'agreement' || t.category === 'signature'))
+            .map((t) => t.owner_user_id as string),
+        ),
+      );
+      const ownerUserMap = new Map<string, { id: string; email: string; full_name: string | null }>();
+      if (ownerIdsToFetch.length > 0) {
+        const ownersRes = await client.query(
+          `SELECT id, email, full_name FROM users WHERE id = ANY($1::uuid[]) AND is_active = true`,
+          [ownerIdsToFetch],
+        );
+        for (const row of ownersRes.rows) {
+          ownerUserMap.set(row.id, row);
+        }
+      }
+
       // Build expected active (task_type, task_id, recipient_scope) tuples
       const activeKeys = new Set<string>();
       let sent = 0;
@@ -582,12 +601,8 @@ export class PendingWorkService {
         let targets: Array<{ scope: string; userId: string | null; email: string; name: string }> = [];
 
         if (task.owner_user_id && (task.category === 'agreement' || task.category === 'signature')) {
-          const ownerRes = await client.query(
-            `SELECT id, email, full_name FROM users WHERE id = $1::uuid AND is_active = true LIMIT 1`,
-            [task.owner_user_id],
-          );
-          if (ownerRes.rows.length > 0) {
-            const owner = ownerRes.rows[0];
+          const owner = ownerUserMap.get(task.owner_user_id);
+          if (owner) {
             targets = [{ scope: `user:${owner.id}`, userId: owner.id, email: owner.email, name: owner.full_name || 'Team Member' }];
           }
         }

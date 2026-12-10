@@ -423,6 +423,40 @@ export const AgreementDetailView: React.FC = () => {
   };
 
   const copyShareLink = async () => {
+    if (!agreementUuid) return;
+    if (agreement.status === 'Completed') {
+      try {
+        const created = await api.createAgreementShareLink(agreementUuid, {
+          label: `Share · ${agreement.id}`,
+          allow_download: true,
+        });
+        if (created?.share_url) {
+          await navigator.clipboard.writeText(created.share_url);
+          addToast('Share Link Copied', 'Read-only completed agreement share link copied to clipboard.', 'success');
+          return;
+        }
+      } catch (err: any) {
+        addToast('Share Link Failed', err?.message || 'Could not create completed agreement share link.', 'error');
+        return;
+      }
+    }
+    if (['Cancelled', 'Rejected', 'Expired'].includes(agreement.status)) {
+      addToast(
+        'Cannot Issue Signing Link',
+        `Agreement ${agreement.id} is ${agreement.status} and cannot accept new signatures.`,
+        'warning',
+      );
+      return;
+    }
+    const hasActiveRequest = signingRequests.some((r: any) => r.status === 'ACTIVE');
+    if (hasActiveRequest) {
+      addToast(
+        'Active Signing Request Exists',
+        'A signing link is already active. Use "Resend Invite" on a pending recipient below to issue a fresh link without revoking other signers.',
+        'info',
+      );
+      return;
+    }
     const issued = await issueSigningLink();
     if (!issued) return;
     await navigator.clipboard.writeText(issued.url);

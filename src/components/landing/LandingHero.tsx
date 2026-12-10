@@ -56,6 +56,11 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
   const activePreset = HERO_PRESETS[presetIndex];
 
   useEffect(() => {
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setTypedLength(activePreset.prompt.length);
+      return;
+    }
     setTypedLength(0);
     const fullLen = activePreset.prompt.length;
     const interval = window.setInterval(() => {

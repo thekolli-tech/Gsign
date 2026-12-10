@@ -58,6 +58,7 @@ export const NewAgreementModal: React.FC = () => {
     entitlements,
     refreshEntitlements,
     currentRole,
+    addToast,
   } = useApp();
 
   const isPlatformOwner = currentRole === 'platform_owner' || currentRole === 'super_admin';
@@ -90,8 +91,8 @@ export const NewAgreementModal: React.FC = () => {
   >([]);
   const [templateType, setTemplateType] = useState<TemplateType>('Offer Letter');
   const [department, setDepartment] = useState<Department>('HR');
-  const [feeAmount, setFeeAmount] = useState('50000');
-  const [period, setPeriod] = useState('12 months');
+  const [feeAmount] = useState('50000');
+  const [period] = useState('12 months');
   const [offerDetails, setOfferDetails] = useState<OfferDetails>({});
   const [rawContent, setRawContent] = useState(
     'This offer is made to {{recipient_name}} for a monthly salary of {{fee_amount}} for {{period}}. The recipient agrees to the terms and clauses set out in Schedule A.',
@@ -454,32 +455,50 @@ export const NewAgreementModal: React.FC = () => {
             doc_kind: 'original',
           });
         }
-        if (!asDraft && agreementUuid && (extraRecipients.length > 0 || !signingSequential || primaryRecipientRole !== 'SIGNER')) {
+        if (!asDraft && agreementUuid) {
           const validExtras = extraRecipients.filter(
             (r) => r.name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email.trim()),
           );
-          await api.createSigningRequest({
-            agreement_id: agreementUuid,
-            sequential: signingSequential,
-            recipients: [
-              {
-                name: recipientName.trim(),
-                email: recipientEmail.trim(),
-                signing_order: 1,
-                is_required: true,
-                sign_method: signMethod,
-                recipient_role: primaryRecipientRole,
-              },
-              ...validExtras.map((r, idx) => ({
-                name: r.name.trim(),
-                email: r.email.trim(),
-                signing_order: r.signing_order || idx + 2,
-                is_required: r.recipient_role === 'VIEWER' || r.recipient_role === 'CC' ? false : r.is_required,
-                sign_method: signMethod,
-                recipient_role: r.recipient_role,
-              })),
-            ],
-          }).catch(() => {});
+          try {
+            const signingRes = await api.createSigningRequest({
+              agreement_id: agreementUuid,
+              sequential: signingSequential,
+              recipients: [
+                {
+                  name: recipientName.trim(),
+                  email: recipientEmail.trim(),
+                  signing_order: 1,
+                  is_required: true,
+                  sign_method: signMethod,
+                  recipient_role: primaryRecipientRole,
+                },
+                ...validExtras.map((r, idx) => ({
+                  name: r.name.trim(),
+                  email: r.email.trim(),
+                  signing_order: r.signing_order || idx + 2,
+                  is_required: r.recipient_role === 'VIEWER' || r.recipient_role === 'CC' ? false : r.is_required,
+                  sign_method: signMethod,
+                  recipient_role: r.recipient_role,
+                })),
+              ],
+            });
+            const failedDeliveries = (signingRes?.email_delivery || []).filter(
+              (d: any) => d.status === 'failed',
+            );
+            if (failedDeliveries.length > 0) {
+              addToast(
+                'Email Delivery Warning',
+                `Agreement created, but signing email could not be delivered to ${failedDeliveries.map((d: any) => d.recipient_email).join(', ')}.`,
+                'warning',
+              );
+            }
+          } catch (signingErr: any) {
+            addToast(
+              'Signing Dispatch Warning',
+              signingErr?.message || 'Agreement was saved, but the signing request could not be dispatched.',
+              'warning',
+            );
+          }
         }
         if (originalPdfUrl) URL.revokeObjectURL(originalPdfUrl);
         setOriginalPdfFile(null);
@@ -510,7 +529,13 @@ export const NewAgreementModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="new-agreement-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/45 backdrop-blur-sm"
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !submitting) {
+          setNewAgreementModalOpen(false);
+        }
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/45 backdrop-blur-sm outline-none"
     >
       <div className="glass-panel-elevated rounded-3xl p-5 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto space-y-5">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">

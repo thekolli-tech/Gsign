@@ -26,7 +26,7 @@ const SANDBOX_TIMEOUT_MS = 10000;
 const BLOCKED_CODE_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
   { pattern: /\b(import|from)\s+(socket|urllib|http|requests|httpx|aiohttp|ftplib|smtplib|subprocess|shutil|ctypes|multiprocessing|pty)\b/i, reason: 'Network and system-process modules are disabled in the sandbox.' },
   { pattern: /\b(os\.system|os\.popen|os\.spawn|os\.exec|os\.fork|os\.remove|os\.unlink|os\.rmdir|os\.environ|__import__\s*\(|eval\s*\(|exec\s*\()/i, reason: 'Dynamic OS/environment/code execution calls are disabled in the sandbox.' },
-  { pattern: /\.\.[\/\\]/, reason: 'Parent directory path traversal is disabled in the sandbox.' },
+  { pattern: /\.\.[/\\]/, reason: 'Parent directory path traversal is disabled in the sandbox.' },
 ];
 
 export function validateSandboxPythonCode(code: string): string | null {

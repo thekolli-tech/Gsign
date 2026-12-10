@@ -6,7 +6,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { ToastContainer } from './components/layout/Toast';
 import { ViewSkeleton } from './components/layout/ViewSkeleton';
-import { WalkingRobotGuide } from './components/landing/WalkingRobotGuide';
+const WalkingRobotGuide = React.lazy(() => import('./components/landing/WalkingRobotGuide').then(m => ({ default: m.WalkingRobotGuide })));
 
 // Core synchronous views for instant first paint
 import { DashboardView } from './components/views/DashboardView';
@@ -58,9 +58,9 @@ const DemoAgreementView = React.lazy(() => import('./components/views/DemoAgreem
 const AcademyView = React.lazy(() => import('./components/views/AcademyView').then(m => ({ default: m.AcademyView })));
 const SupportDeskView = React.lazy(() => import('./components/views/SupportDeskView').then(m => ({ default: m.SupportDeskView })));
 
-// Modals
-import { RecipientPortalModal } from './components/modals/RecipientPortalModal';
-import { NewAgreementModal } from './components/modals/NewAgreementModal';
+// Lazy-loaded Modals
+const RecipientPortalModal = React.lazy(() => import('./components/modals/RecipientPortalModal').then(m => ({ default: m.RecipientPortalModal })));
+const NewAgreementModal = React.lazy(() => import('./components/modals/NewAgreementModal').then(m => ({ default: m.NewAgreementModal })));
 
 const AppContent: React.FC = () => {
   const { activeView, setActiveView, authLoading, currentRole, entitlements } = useApp();
@@ -212,9 +212,11 @@ const AppContent: React.FC = () => {
             {renderActiveView()}
           </div>
         </Suspense>
-        <RecipientPortalModal />
+        <Suspense fallback={null}>
+          <RecipientPortalModal />
+          <WalkingRobotGuide />
+        </Suspense>
         <ToastContainer />
-        <WalkingRobotGuide />
       </div>
     );
   }
@@ -260,8 +262,10 @@ const AppContent: React.FC = () => {
       )}
 
       {/* Modals & Overlays */}
-      <RecipientPortalModal />
-      <NewAgreementModal />
+      <Suspense fallback={null}>
+        <RecipientPortalModal />
+        <NewAgreementModal />
+      </Suspense>
       <ToastContainer />
     </div>
   );

@@ -372,7 +372,8 @@ export class OperationsService {
       const res = await client.query(
         `SELECT * FROM operational_notes
          WHERE ${where.join(' AND ')}
-         ORDER BY created_at DESC`,
+         ORDER BY created_at DESC
+         LIMIT 500`,
         params,
       );
       return res.rows;

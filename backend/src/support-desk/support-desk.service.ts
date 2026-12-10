@@ -390,7 +390,7 @@ export class SupportDeskService {
         );
       }
       const res = await client.query(
-        `SELECT * FROM support_tickets WHERE ${conditions.join(' AND ')} ORDER BY last_activity_at DESC`,
+        `SELECT * FROM support_tickets WHERE ${conditions.join(' AND ')} ORDER BY last_activity_at DESC LIMIT 200`,
         params,
       );
       return res.rows;
@@ -794,7 +794,7 @@ export class SupportDeskService {
         );
       }
       const res = await client.query(
-        `SELECT * FROM support_kb_articles WHERE ${conditions.join(' AND ')} ORDER BY updated_at DESC`,
+        `SELECT * FROM support_kb_articles WHERE ${conditions.join(' AND ')} ORDER BY updated_at DESC LIMIT 200`,
         params,
       );
       return res.rows;

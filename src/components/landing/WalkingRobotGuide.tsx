@@ -274,12 +274,18 @@ export const WalkingRobotGuide: React.FC = () => {
     const onResize = () => {
       const vw = window.innerWidth || 1024;
       const vh = window.innerHeight || 768;
-      const maxX = Math.max(12, vw - 104);
+      const maxX = Math.max(12, vw - (vw < 640 ? 104 : 122));
       const maxB = Math.max(16, vh - 160);
       const clampedX = Math.max(12, Math.min(maxX, posRef.current.x));
       const clampedB = Math.max(12, Math.min(maxB, posRef.current.bottom));
+      physRef.current.walkFromX = Math.max(12, Math.min(maxX, physRef.current.walkFromX));
+      physRef.current.walkToX = Math.max(12, Math.min(maxX, physRef.current.walkToX));
       posRef.current = { x: clampedX, bottom: clampedB };
       setPos({ x: clampedX, bottom: clampedB });
+      if (containerRef.current) {
+        containerRef.current.style.left = `${clampedX.toFixed(1)}px`;
+        containerRef.current.style.bottom = `${clampedB.toFixed(1)}px`;
+      }
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
@@ -359,7 +365,8 @@ export const WalkingRobotGuide: React.FC = () => {
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
-    const targetX = Math.max(12, vw - (vw < 640 ? 96 : 118));
+    const targetX = Math.max(12, vw - (vw < 640 ? 104 : 122));
+    const startX = Math.max(12, targetX - (vw < 640 ? 64 : 120));
     const defaultBottom = 16;
     setBubbleStep(getInitialBubbleStep(activeView, memory.name || firstName));
 
@@ -371,14 +378,14 @@ export const WalkingRobotGuide: React.FC = () => {
       return;
     }
 
-    posRef.current = { x: vw + 40, bottom: defaultBottom };
+    posRef.current = { x: startX, bottom: defaultBottom };
     setPos(posRef.current);
-    setDirection(-1);
+    setDirection(startX <= targetX ? 1 : -1);
     setPose('confident');
-    physRef.current.prevX = vw + 40;
-    physRef.current.walkFromX = vw + 40;
+    physRef.current.prevX = startX;
+    physRef.current.walkFromX = startX;
     physRef.current.walkToX = targetX;
-    physRef.current.walkDurMs = 2000;
+    physRef.current.walkDurMs = 1600;
     physRef.current.walkStartMs = performance.now();
     physRef.current.walkActive = true;
     setPhase('walking-in');

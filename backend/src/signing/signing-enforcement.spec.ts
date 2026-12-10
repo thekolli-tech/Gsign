@@ -276,4 +276,141 @@ describe('Phase 5B.1: Signing Method Accuracy & Recipient Field Enforcement (Moc
     expect(res.agreement_status).toBe('Partially signed');
     expect((res as any).next_signer).toEqual({ name: 'Signer Two', email: 'signer2@acme.in', signing_order: 2 });
   });
+
+  it('emits agreement.viewed webhook in getPortalByToken whether or not modificationRequestsService is injected', async () => {
+    const dbMock: any = {
+      executeAsSuperAdmin: jest.fn(async (fn: (client: any) => Promise<any>) =>
+        fn({
+          query: jest.fn().mockResolvedValue({
+            rows: [{
+              id: 'rec-1',
+              tenant_id: tenantId,
+              signing_request_id: 'req-1',
+              agreement_id: 'agr-1',
+              email: 'signer1@acme.in',
+              status: 'PENDING',
+              token_expires_at: new Date(Date.now() + 3600_000).toISOString(),
+            }],
+          }),
+        }),
+      ),
+      executeWithTenantContext: jest.fn(async (_tid: string, fn: (client: any) => Promise<any>) =>
+        fn({
+          query: jest.fn(async (sql: string) => {
+            if (sql.includes('UPDATE signing_recipients')) {
+              return {
+                rows: [{
+                  id: 'rec-1',
+                  tenant_id: tenantId,
+                  signing_request_id: 'req-1',
+                  agreement_id: 'agr-1',
+                  name: 'Signer One',
+                  email: 'signer1@acme.in',
+                  signing_order: 1,
+                  is_required: true,
+                  sign_method: 'basic_drawn',
+                  recipient_role: 'SIGNER',
+                  status: 'VIEWED',
+                  token_expires_at: new Date(Date.now() + 3600_000).toISOString(),
+                  last_reviewed_version: 1,
+                }],
+              };
+            }
+            if (sql.includes('FROM signing_requests')) {
+              return { rows: [{ id: 'req-1', status: 'ACTIVE', sequential: false }] };
+            }
+            if (sql.includes('FROM agreements')) {
+              return {
+                rows: [{
+                  id: 'agr-1',
+                  agreement_number: 'AGR-1',
+                  template_type: 'NDA',
+                  department: 'Legal',
+                  status: 'Sent',
+                  content: 'Sample NDA',
+                  document_hash: 'a'.repeat(64),
+                  current_version: 1,
+                }],
+              };
+            }
+            if (sql.includes('FROM signing_recipients')) {
+              return {
+                rows: [{
+                  id: 'rec-1',
+                  name: 'Signer One',
+                  email: 'signer1@acme.in',
+                  signing_order: 1,
+                  is_required: true,
+                  recipient_role: 'SIGNER',
+                  status: 'VIEWED',
+                }],
+              };
+            }
+            if (sql.includes('FROM tenants')) {
+              return { rows: [{ id: tenantId, name: 'Acme', slug: 'acme' }] };
+            }
+            return { rows: [] };
+          }),
+        }),
+      ),
+    };
+    const redisMock: any = {
+      incr: jest.fn().mockResolvedValue(1),
+      expire: jest.fn().mockResolvedValue(1),
+    };
+    const webhooksMock: any = {
+      emitEvent: jest.fn().mockResolvedValue(undefined),
+    };
+
+    const svcWithoutMod = new SigningService(
+      dbMock,
+      redisMock,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      webhooksMock,
+    );
+    const portal1 = await svcWithoutMod.getPortalByToken('raw-signing-token-123456', '127.0.0.1');
+    expect(portal1.modification_requests).toEqual([]);
+    expect(portal1.versions).toEqual([]);
+    expect(webhooksMock.emitEvent).toHaveBeenCalledWith(
+      tenantId,
+      'agreement.viewed',
+      expect.objectContaining({
+        agreement_id: 'agr-1',
+        agreement_number: 'AGR-1',
+        recipient_id: 'rec-1',
+        recipient_email: 'signer1@acme.in',
+      }),
+      'agreement.viewed:req-1:rec-1',
+    );
+
+    webhooksMock.emitEvent.mockClear();
+    const modMock: any = {
+      listForRecipient: jest.fn().mockResolvedValue({
+        modification_requests: [{ id: 'mod-1', status: 'OPEN' }],
+        versions: [{ version_number: 1 }],
+      }),
+    };
+    const svcWithMod = new SigningService(
+      dbMock,
+      redisMock,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      webhooksMock,
+      undefined,
+      modMock,
+    );
+    const portal2 = await svcWithMod.getPortalByToken('raw-signing-token-123456', '127.0.0.1');
+    expect(portal2.modification_requests).toHaveLength(1);
+    expect(portal2.versions).toHaveLength(1);
+    expect(webhooksMock.emitEvent).toHaveBeenCalledTimes(1);
+  });
 });

@@ -118,6 +118,7 @@ export const DashboardView: React.FC = () => {
 
   return (
     <div className="space-y-5">
+      <h1 className="sr-only">Workspace Dashboard</h1>
       {/* Row 1: 4 Floating Summary Metric Cards with Pastel Accent Bars */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <GlassStatCard

@@ -67,7 +67,8 @@ export class UsersController {
            JOIN users u ON tm.user_id = u.id
            JOIN roles r ON tm.role_id = r.id
            WHERE tm.tenant_id = $1
-           ORDER BY tm.created_at ASC`,
+           ORDER BY tm.created_at ASC
+           LIMIT 500`,
           [tenantId]
         );
         return res.rows;
@@ -78,7 +79,8 @@ export class UsersController {
       const res = await this.db.query(
         `SELECT id, email, full_name, phone_number, is_super_admin, is_active, created_at
          FROM users
-         ORDER BY created_at DESC`
+         ORDER BY created_at DESC
+         LIMIT 500`
       );
       return res.rows;
     }

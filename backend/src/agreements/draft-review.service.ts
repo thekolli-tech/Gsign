@@ -53,7 +53,8 @@ export class DraftReviewService {
          FROM draft_reviews r
          LEFT JOIN agreements a ON a.id = r.agreement_id
          WHERE ${where}
-         ORDER BY r.updated_at DESC`,
+         ORDER BY r.updated_at DESC
+         LIMIT 200`,
         params,
       );
       return res.rows;

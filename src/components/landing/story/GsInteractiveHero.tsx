@@ -74,9 +74,15 @@ export const GsInteractiveHero: React.FC<GsInteractiveHeroProps> = ({ onRegister
   const activeRole = ROLE_LENSES[roleIdx];
 
   useEffect(() => {
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const full = activeContract.prompt.length;
+    if (reduced) {
+      setTypedLength(full);
+      setSignedStamp(true);
+      return;
+    }
     setTypedLength(0);
     setSignedStamp(false);
-    const full = activeContract.prompt.length;
     const typeTimer = window.setInterval(() => {
       setTypedLength((prev) => {
         if (prev >= full) {

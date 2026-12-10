@@ -26,6 +26,9 @@ export async function runMigrations(connectionString?: string) {
         applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
     `);
+    await client
+      .query(`DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gsign_app') THEN GRANT SELECT ON TABLE schema_migrations TO gsign_app; END IF; END $$;`)
+      .catch(() => {});
     await client.query('COMMIT');
     console.log('Schema migration applied successfully.');
 

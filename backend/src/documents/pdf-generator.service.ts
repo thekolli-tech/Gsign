@@ -567,13 +567,21 @@ export class PdfGeneratorService {
     y -= 24;
 
     const totalRecipients = recipients.length;
-    const signedRecipients = recipients.filter((r) => r.status === 'signed').length;
-    const rejectedRecipients = recipients.filter((r) => r.status === 'rejected').length;
+    const signedRecipients = recipients.filter(
+      (r) => String(r.status || '').toUpperCase() === 'SIGNED',
+    ).length;
+    const rejectedRecipients = recipients.filter(
+      (r) => String(r.status || '').toUpperCase() === 'REJECTED',
+    ).length;
 
     let completionStatus = 'In Progress';
     if (agreement.status === 'Rejected' || rejectedRecipients > 0) {
       completionStatus = 'Rejected';
-    } else if (agreement.status === 'Completed' || (totalRecipients > 0 && signedRecipients === totalRecipients)) {
+    } else if (
+      agreement.status === 'Completed' ||
+      agreement.status === 'Finalizing' ||
+      (totalRecipients > 0 && signedRecipients === totalRecipients)
+    ) {
       completionStatus = 'Fully Signed';
     } else if (agreement.status === 'Partially signed' || signedRecipients > 0) {
       completionStatus = 'Partially Signed';

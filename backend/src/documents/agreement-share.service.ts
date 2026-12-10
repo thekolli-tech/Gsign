@@ -68,7 +68,7 @@ export class AgreementShareService {
 
     const link = await this.db.executeWithTenantContext(tenantId, async (client) => {
       const agRes = await client.query(
-        `SELECT id, title, agreement_number, status
+        `SELECT id, agreement_number, template_type, department, status
          FROM agreements
          WHERE tenant_id = $1::uuid AND id = $2::uuid
          LIMIT 1`,
@@ -222,7 +222,7 @@ export class AgreementShareService {
 
     const meta = await this.db.executeWithTenantContext(tenantId, async (client) => {
       const agRes = await client.query(
-        `SELECT a.title, a.agreement_number, t.name AS company_name
+        `SELECT a.template_type, a.department, a.agreement_number, t.name AS company_name
          FROM agreements a
          JOIN tenants t ON t.id = a.tenant_id
          WHERE a.tenant_id = $1::uuid AND a.id = $2::uuid
@@ -252,7 +252,9 @@ export class AgreementShareService {
         recipientName: input.recipient_name?.trim() || recipientEmail,
         senderName: user?.fullName || user?.email || 'GSIGN User',
         companyName: meta?.company_name || 'GSIGN Workspace',
-        agreementTitle: meta?.title || 'Completed Agreement',
+        agreementTitle: meta?.template_type
+          ? `${meta.template_type}${meta?.department ? ` (${meta.department})` : ''}`
+          : 'Completed Agreement',
         agreementNumber: meta?.agreement_number || '',
         shareUrl: created.share_url,
         message: input.message?.trim() || undefined,
@@ -322,7 +324,7 @@ export class AgreementShareService {
       );
 
       const agRes = await client.query(
-        `SELECT a.id, a.agreement_number, a.title, a.category, a.status, a.content,
+        `SELECT a.id, a.agreement_number, a.template_type, a.department, a.status, a.content,
                 a.offer_details, a.document_hash, a.completed_at, a.created_at,
                 t.name AS company_name
          FROM agreements a
@@ -334,12 +336,24 @@ export class AgreementShareService {
       if (agRes.rows.length === 0) {
         throw new NotFoundException('Shared agreement no longer exists.');
       }
+      const agRow = agRes.rows[0];
+      const agreementPayload = {
+        ...agRow,
+        title: `${agRow.template_type || 'Agreement'}${agRow.department ? ` (${agRow.department})` : ''}`,
+        category: agRow.department || 'General',
+      };
 
       const sigsRes = await client.query(
-        `SELECT signer_name, signer_email, signature_type, signed_at, certificate_id
-         FROM signatures
-         WHERE agreement_id = $1::uuid
-         ORDER BY signed_at ASC`,
+        `SELECT rec.name AS signer_name,
+                rec.email AS signer_email,
+                rec.sign_method AS signature_type,
+                sr.signed_at,
+                sc.certificate_number AS certificate_id
+         FROM signature_records sr
+         JOIN signing_recipients rec ON rec.id = sr.recipient_id
+         LEFT JOIN signing_certificates sc ON sc.agreement_id = sr.agreement_id
+         WHERE sr.agreement_id = $1::uuid
+         ORDER BY sr.signed_at ASC`,
         [link.agreement_id],
       ).catch(() => ({ rows: [] }));
 
@@ -356,7 +370,7 @@ export class AgreementShareService {
         passcode_required: false,
         allow_download: link.allow_download,
         expires_at: link.expires_at,
-        agreement: agRes.rows[0],
+        agreement: agreementPayload,
         signatures: sigsRes.rows,
         audit_trail: auditRes.rows,
       };

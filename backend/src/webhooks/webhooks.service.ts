@@ -174,7 +174,8 @@ export class WebhooksService {
                 created_at, updated_at
          FROM webhook_endpoints
          WHERE tenant_id = $1::uuid
-         ORDER BY created_at DESC`,
+         ORDER BY created_at DESC
+         LIMIT 100`,
         [tenantId],
       );
       return res.rows;
@@ -330,7 +331,11 @@ export class WebhooksService {
         return [];
       }
 
-      const rows: any[] = [];
+      const endpointIds: string[] = [];
+      const eventIds: string[] = [];
+      const payloads: string[] = [];
+      const endpointById = new Map<string, any>();
+
       for (const ep of epRes.rows) {
         const eventId = `evt_${crypto.randomBytes(12).toString('hex')}`;
         const envelope = {
@@ -340,31 +345,32 @@ export class WebhooksService {
           tenant_id: tenantId,
           data: sanitizedData,
         };
-        const insRes = await client.query(
-          `INSERT INTO webhook_deliveries (
-             tenant_id, endpoint_id, event_id, event_type, idempotency_key,
-             payload_json, status, attempt_count, max_attempts
-           ) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::jsonb, 'pending', 0, 5)
-           ON CONFLICT (endpoint_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
-           RETURNING id, tenant_id, endpoint_id, event_id, event_type, payload_json, attempt_count, max_attempts`,
-          [
-            tenantId,
-            ep.id,
-            eventId,
-            eventType,
-            idempotencyKey || null,
-            JSON.stringify(envelope),
-          ],
-        );
-        if (insRes.rows.length > 0) {
-          rows.push({
-            ...insRes.rows[0],
-            url: ep.url,
-            secret_ciphertext: ep.secret_ciphertext,
-          });
-        }
+        endpointIds.push(ep.id);
+        eventIds.push(eventId);
+        payloads.push(JSON.stringify(envelope));
+        endpointById.set(ep.id, ep);
       }
-      return rows;
+
+      const insRes = await client.query(
+        `INSERT INTO webhook_deliveries (
+           tenant_id, endpoint_id, event_id, event_type, idempotency_key,
+           payload_json, status, attempt_count, max_attempts
+         )
+         SELECT $1::uuid, u.endpoint_id, u.event_id, $2, $3, u.payload_json::jsonb, 'pending', 0, 5
+         FROM UNNEST($4::uuid[], $5::text[], $6::text[]) AS u(endpoint_id, event_id, payload_json)
+         ON CONFLICT (endpoint_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+         RETURNING id, tenant_id, endpoint_id, event_id, event_type, payload_json, attempt_count, max_attempts`,
+        [tenantId, eventType, idempotencyKey || null, endpointIds, eventIds, payloads],
+      );
+
+      return insRes.rows.map((row) => {
+        const ep = endpointById.get(row.endpoint_id);
+        return {
+          ...row,
+          url: ep?.url,
+          secret_ciphertext: ep?.secret_ciphertext,
+        };
+      });
     });
 
     let delivered = 0;

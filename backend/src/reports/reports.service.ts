@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import * as XLSX from 'xlsx';
+import { buildXlsxBuffer } from './xlsx-writer.util';
 import { DatabaseService } from '../database/database.service';
 
 export type ReportType =
@@ -458,7 +458,6 @@ export class ReportsService {
     }
 
     if (format === 'xlsx') {
-      const wb = XLSX.utils.book_new();
       const summaryRows = [
         { Metric: 'Report Type', Value: report.report_type.toUpperCase() },
         { Metric: 'Total Agreements Created', Value: dashboard.summary.total_created },
@@ -468,15 +467,15 @@ export class ReportsService {
         { Metric: 'Pending / Overdue', Value: `${dashboard.summary.pending_count} / ${dashboard.summary.overdue_count}` },
         { Metric: 'Credits Remaining', Value: dashboard.credits.credits_remaining },
       ];
-      const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
-      const wsData = XLSX.utils.json_to_sheet(
-        report.rows.length > 0 ? report.rows : [{ Notice: 'No records match the selected filters.' }],
-      );
-      XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
-      XLSX.utils.book_append_sheet(wb, wsData, 'Report Data');
-      const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+      const dataRows =
+        report.rows.length > 0 ? report.rows : [{ Notice: 'No records match the selected filters.' }];
+
+      const buf = buildXlsxBuffer([
+        { name: 'Summary', rows: summaryRows },
+        { name: 'Report Data', rows: dataRows },
+      ]);
       return {
-        buffer: Buffer.from(buf),
+        buffer: buf,
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         fileName: `${baseName}.xlsx`,
       };

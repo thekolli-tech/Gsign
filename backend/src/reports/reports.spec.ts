@@ -1,6 +1,6 @@
 import * as assert from 'node:assert/strict';
 import { BadRequestException } from '@nestjs/common';
-import * as XLSX from 'xlsx';
+import * as zlib from 'zlib';
 import { ReportsService } from './reports.service';
 import { ReportsController } from './reports.controller';
 
@@ -120,11 +120,22 @@ async function runTests() {
   );
   assert.equal(xlsxOut.buffer[0], 0x50); // P
   assert.equal(xlsxOut.buffer[1], 0x4b); // K
-  const parsedWb = XLSX.read(xlsxOut.buffer, { type: 'buffer' });
-  assert.ok(parsedWb.SheetNames.includes('Summary'));
-  assert.ok(parsedWb.SheetNames.includes('Report Data'));
-  const dataJson = XLSX.utils.sheet_to_json(parsedWb.Sheets['Report Data']) as any[];
-  assert.equal(dataJson[0]['Agreement #'], 'AGR-2026-0001');
+  // Verify genuine PKZIP entries (workbook.xml & sheet2.xml) using Node's zlib
+  const entries: Record<string, string> = {};
+  let pos = 0;
+  while (pos + 30 <= xlsxOut.buffer.length && xlsxOut.buffer.readUInt32LE(pos) === 0x04034b50) {
+    const compSize = xlsxOut.buffer.readUInt32LE(pos + 18);
+    const nameLen = xlsxOut.buffer.readUInt16LE(pos + 26);
+    const extraLen = xlsxOut.buffer.readUInt16LE(pos + 28);
+    const name = xlsxOut.buffer.subarray(pos + 30, pos + 30 + nameLen).toString('utf8');
+    const dataStart = pos + 30 + nameLen + extraLen;
+    const compressed = xlsxOut.buffer.subarray(dataStart, dataStart + compSize);
+    entries[name] = zlib.inflateRawSync(compressed).toString('utf8');
+    pos = dataStart + compSize;
+  }
+  assert.ok(entries['xl/workbook.xml']?.includes('Summary'));
+  assert.ok(entries['xl/workbook.xml']?.includes('Report Data'));
+  assert.ok(entries['xl/worksheets/sheet2.xml']?.includes('AGR-2026-0001'));
 
   // Genuine PDF Export (verify %PDF- magic header & non-empty buffer)
   const pdfOut = await svc.exportReport('tenant-1', 'pdf', { reportType: 'agreements' });

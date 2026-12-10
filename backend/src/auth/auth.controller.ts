@@ -53,7 +53,8 @@ export class AuthController {
     private readonly passkeysService: PasskeysService,
   ) {
     this.cookieName = this.configService.get<string>('SESSION_COOKIE_NAME', 'gsign_session');
-    this.cookieSecure = this.configService.get<string>('NODE_ENV') === 'production';
+    this.cookieSecure =
+      this.configService.get<string>('NODE_ENV') === 'production' || Boolean(process.env.VERCEL);
     this.cookieSameSite = (this.configService.get<string>('COOKIE_SAME_SITE', 'lax') as any);
     this.maxAgeMs = Number(this.configService.get<number>('SESSION_MAX_AGE_SECONDS', 86400)) * 1000;
   }

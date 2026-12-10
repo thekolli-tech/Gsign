@@ -1,0 +1,30 @@
+# Temporary / accidental files & local logs
+-w
+*.log
+
+# Internal audit & remediation reports
+AUDIT_REPORT.md
+ENVIRONMENT_AUDIT.md
+GSIGN_COMPLETE_MASTER_AUDIT.md
+GSIGN_CORE_WORKFLOW_INCIDENT.md
+GSIGN_MASTER_REMEDIATION_REPORT.md
+PHASE_2_INTEGRATION_REPORT.md
+PHASE_3_CONFIGURATION_REPORT.md
+PHASE_4_1_REMEDIATION_REPORT.md
+PHASE_4_FUNCTIONAL_AUDIT.md
+PHASE_5_PRODUCTION_READINESS_REPORT.md
+PHASE_6_STAGING_AND_RELEASE_REPORT.md
+
+# Local environment files (never upload local secrets)
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Local build/test artifacts & git metadata
+.git
+node_modules
+backend/node_modules
+backend/coverage

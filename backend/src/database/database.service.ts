@@ -1,6 +1,6 @@
 import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
+import { Client, Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 import { EMBEDDED_MIGRATIONS } from './embedded-migrations';
 
 @Injectable()
@@ -55,34 +55,57 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       // schema_migrations may not exist yet; fall through to locked initialization
     }
 
+    const adminUrl =
+      this.configService.get<string>('ADMIN_DATABASE_URL') ||
+      this.configService.get<string>('DIRECT_DATABASE_URL');
+    const primaryUrl = this.configService.get<string>('DATABASE_URL');
+
+    let ddlClient: PoolClient | Client = client;
+    let ownsDdlClient = false;
+    if (adminUrl && adminUrl !== primaryUrl) {
+      const adminConn = new Client({ connectionString: adminUrl });
+      await adminConn.connect();
+      ddlClient = adminConn;
+      ownsDdlClient = true;
+    }
+
     const lockId = 94827163;
-    await client.query('SELECT pg_advisory_lock($1)', [lockId]);
     try {
-      await client.query(`
-        CREATE TABLE IF NOT EXISTS schema_migrations (
-          version VARCHAR(128) PRIMARY KEY,
-          applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-      `);
-      const appliedRes = await client.query(`SELECT version FROM schema_migrations`);
-      const appliedSet = new Set(appliedRes.rows.map((r: any) => r.version));
+      await ddlClient.query('SELECT pg_advisory_lock($1)', [lockId]);
+      try {
+        await ddlClient.query(`
+          CREATE TABLE IF NOT EXISTS schema_migrations (
+            version VARCHAR(128) PRIMARY KEY,
+            applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+        `);
+        await ddlClient
+          .query(`DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gsign_app') THEN GRANT SELECT ON TABLE schema_migrations TO gsign_app; END IF; END $$;`)
+          .catch(() => {});
+        const appliedRes = await ddlClient.query(`SELECT version FROM schema_migrations`);
+        const appliedSet = new Set(appliedRes.rows.map((r: any) => r.version));
 
-      for (const migration of EMBEDDED_MIGRATIONS) {
-        if (appliedSet.has(migration.version)) continue;
+        for (const migration of EMBEDDED_MIGRATIONS) {
+          if (appliedSet.has(migration.version)) continue;
 
-        this.logger.log(`Applying pending migration: ${migration.version}`);
-        await client.query('BEGIN');
-        try {
-          await client.query(migration.sql);
-          await client.query(`INSERT INTO schema_migrations (version) VALUES ($1)`, [migration.version]);
-          await client.query('COMMIT');
-        } catch (err) {
-          await client.query('ROLLBACK').catch(() => {});
-          throw err;
+          this.logger.log(`Applying pending migration: ${migration.version}`);
+          await ddlClient.query('BEGIN');
+          try {
+            await ddlClient.query(migration.sql);
+            await ddlClient.query(`INSERT INTO schema_migrations (version) VALUES ($1)`, [migration.version]);
+            await ddlClient.query('COMMIT');
+          } catch (err) {
+            await ddlClient.query('ROLLBACK').catch(() => {});
+            throw err;
+          }
         }
+      } finally {
+        await ddlClient.query('SELECT pg_advisory_unlock($1)', [lockId]).catch(() => {});
       }
     } finally {
-      await client.query('SELECT pg_advisory_unlock($1)', [lockId]).catch(() => {});
+      if (ownsDdlClient) {
+        await (ddlClient as Client).end().catch(() => {});
+      }
     }
   }
 

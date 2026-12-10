@@ -494,6 +494,7 @@ export const InterviewFormsView: React.FC = () => {
                           addToast('Copied', 'Public application link copied.', 'info');
                         }}
                         title="Copy link"
+                        aria-label="Copy public application link"
                         className="p-1 text-slate-500 hover:text-violet-600"
                       >
                         <Copy size={13} />
@@ -553,6 +554,7 @@ export const InterviewFormsView: React.FC = () => {
                     await loadData();
                   }}
                   title="Delete form"
+                  aria-label={`Delete form ${f.title}`}
                   className="ml-auto p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg"
                 >
                   <Trash2 size={13} />

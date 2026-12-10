@@ -519,6 +519,7 @@ export const DocumentVaultView: React.FC = () => {
                         <button
                           type="button"
                           title="Preview"
+                          aria-label={`Preview ${doc.title}`}
                           disabled={isBusy}
                           onClick={() => runDocAction(doc.id, () => api.downloadVaultDocument(doc.id, doc.file_name, true))}
                           className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50"
@@ -528,6 +529,7 @@ export const DocumentVaultView: React.FC = () => {
                         <button
                           type="button"
                           title="Download"
+                          aria-label={`Download ${doc.title}`}
                           disabled={isBusy}
                           onClick={() => runDocAction(doc.id, () => api.downloadVaultDocument(doc.id, doc.file_name, false))}
                           className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50"
@@ -537,6 +539,7 @@ export const DocumentVaultView: React.FC = () => {
                         <button
                           type="button"
                           title="Verify"
+                          aria-label={`Verify ${doc.title}`}
                           disabled={isBusy}
                           onClick={() =>
                             runDocAction(doc.id, async () => {
@@ -552,6 +555,7 @@ export const DocumentVaultView: React.FC = () => {
                         <button
                           type="button"
                           title="Reject"
+                          aria-label={`Reject ${doc.title}`}
                           disabled={isBusy}
                           onClick={() => {
                             const reason = window.prompt('Rejection reason (optional):');
@@ -586,6 +590,7 @@ export const DocumentVaultView: React.FC = () => {
                           <button
                             type="button"
                             title="Delete"
+                            aria-label={`Delete ${doc.title}`}
                             disabled={isBusy}
                             onClick={() => setConfirmDeleteId(doc.id)}
                             className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer disabled:opacity-50"

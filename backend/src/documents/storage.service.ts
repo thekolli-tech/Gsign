@@ -8,6 +8,7 @@ import {
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadBucketCommand,
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -100,6 +101,66 @@ export class StorageService implements OnModuleInit {
       endpointConfigured: this.endpointConfigured,
       credentialsConfigured: this.credentialsConfigured,
     };
+  }
+
+  async checkOperationalAvailability(): Promise<{
+    driver: 's3' | 'local_private';
+    productionMode: boolean;
+    configured: boolean;
+    operational: boolean;
+    error?: string;
+  }> {
+    if (this.isS3Enabled() && this.s3Client) {
+      try {
+        await this.s3Client.send(
+          new HeadBucketCommand({ Bucket: this.s3Bucket }),
+          { abortSignal: AbortSignal.timeout(4000) },
+        );
+        return {
+          driver: 's3',
+          productionMode: this.isProduction,
+          configured: true,
+          operational: true,
+        };
+      } catch (err: any) {
+        return {
+          driver: 's3',
+          productionMode: this.isProduction,
+          configured: true,
+          operational: false,
+          error: err?.message || 'Storage bucket readiness check failed',
+        };
+      }
+    }
+
+    if (this.isProduction) {
+      return {
+        driver: 'local_private',
+        productionMode: true,
+        configured: false,
+        operational: false,
+        error: 'Production S3/R2 storage is not configured.',
+      };
+    }
+
+    try {
+      await fs.mkdir(this.localRoot, { recursive: true });
+      await fs.access(this.localRoot);
+      return {
+        driver: 'local_private',
+        productionMode: false,
+        configured: true,
+        operational: true,
+      };
+    } catch (err: any) {
+      return {
+        driver: 'local_private',
+        productionMode: false,
+        configured: true,
+        operational: false,
+        error: err?.message || 'Local private storage directory is not accessible',
+      };
+    }
   }
 
   private assertWriteAllowedInCurrentEnv() {

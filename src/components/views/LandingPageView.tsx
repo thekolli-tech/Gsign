@@ -21,7 +21,9 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
-import { PetalCloudCanvas } from '../landing/PetalCloudCanvas';
+const PetalCloudCanvas = React.lazy(() =>
+  import('../landing/PetalCloudCanvas').then((m) => ({ default: m.PetalCloudCanvas })),
+);
 import { LandingFooter } from '../landing/LandingFooter';
 import {
   AgreementMarquee,
@@ -287,7 +289,9 @@ export const LandingPageView: React.FC = () => {
       />
 
       {/* Live Three.js 3D Morphing Rose-Petal & Gold Sculpture */}
-      <PetalCloudCanvas getProgress={getScrollProgress} isDark={isDark} />
+      <React.Suspense fallback={null}>
+        <PetalCloudCanvas getProgress={getScrollProgress} isDark={isDark} />
+      </React.Suspense>
 
       {/* Floating Frosted Glass Navbar */}
       <header className="fixed inset-x-0 top-3 z-40 px-4 sm:px-6">
@@ -346,7 +350,7 @@ export const LandingPageView: React.FC = () => {
             </button>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={(e) => toggleTheme(e)}
@@ -358,14 +362,14 @@ export const LandingPageView: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveView('signin')}
-              className="hidden sm:inline-block cursor-pointer rounded-full border border-[#c86b82]/35 px-3.5 py-1.5 text-xs font-semibold hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors"
+              className="inline-block cursor-pointer rounded-full border border-[#c86b82]/35 px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold hover:border-[#7a1e33] dark:hover:border-[#e8a8b8] transition-colors whitespace-nowrap"
             >
               Sign in
             </button>
             <button
               type="button"
               onClick={goToRegister}
-              className="cursor-pointer rounded-full bg-gradient-to-r from-[#7a1e33] to-[#9e3f55] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity"
+              className="cursor-pointer rounded-full bg-gradient-to-r from-[#7a1e33] to-[#9e3f55] px-3 sm:px-4 py-1.5 text-[11px] sm:text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity whitespace-nowrap"
             >
               Get Started
             </button>

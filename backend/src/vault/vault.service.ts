@@ -391,7 +391,8 @@ export class VaultService {
          LEFT JOIN employee_records e ON e.id = v.employee_id
          LEFT JOIN agreements a ON a.id = v.agreement_id
          WHERE ${where.join(' AND ')}
-         ORDER BY v.created_at DESC`,
+         ORDER BY v.created_at DESC
+         LIMIT 500`,
         params,
       );
       return res.rows;
@@ -508,10 +509,46 @@ export class VaultService {
     if (!Array.isArray(ids) || ids.length === 0) {
       throw new BadRequestException('At least one document ID is required.');
     }
-    const updated: any[] = [];
-    for (const id of ids) {
-      updated.push(await this.verifyDocument(tenantId, user, id, { status, comment }, ip));
-    }
+    const uniqueIds = Array.from(new Set(ids));
+    const updated = await this.db.executeWithTenantContext(tenantId, async (client) => {
+      const res = await client.query(
+        `UPDATE vault_documents
+         SET verification_status = $3,
+             reviewer_user_id = $4::uuid,
+             reviewer_name = $5,
+             reviewer_comment = $6,
+             reviewed_at = NOW(),
+             updated_at = NOW()
+         WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[]) AND deleted_at IS NULL
+         RETURNING *`,
+        [
+          tenantId,
+          uniqueIds,
+          status,
+          user?.id || null,
+          user?.fullName || user?.email || 'Reviewer',
+          comment?.trim() || null,
+        ],
+      );
+      if (res.rows.length !== uniqueIds.length) {
+        throw new NotFoundException('One or more vault documents were not found.');
+      }
+      await client.query(
+        `INSERT INTO audit_logs (actor_id, actor_email, actor_role, action, target_type, target_id, tenant_id, metadata, ip_address)
+         SELECT $1::uuid, $2, $3, 'VAULT_DOCUMENT_VERIFIED', 'vault_document', u.target_id, $5::uuid, $6::jsonb, $7
+         FROM UNNEST($4::text[]) AS u(target_id)`,
+        [
+          user?.id || null,
+          user?.email || 'system@gsign.in',
+          user?.role || 'System',
+          uniqueIds,
+          tenantId,
+          JSON.stringify({ status, comment: comment || null, bulk: true }),
+          ip || null,
+        ],
+      );
+      return res.rows;
+    });
     return { updated_count: updated.length, documents: updated };
   }
 
@@ -554,7 +591,8 @@ export class VaultService {
         `SELECT id, action, actor_email, actor_role, metadata, ip_address, created_at
          FROM audit_logs
          WHERE tenant_id = $1::uuid AND target_type = 'vault_document' AND target_id = $2
-         ORDER BY created_at DESC`,
+         ORDER BY created_at DESC
+         LIMIT 500`,
         [tenantId, id],
       );
       return res.rows;

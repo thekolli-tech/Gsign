@@ -148,7 +148,7 @@ export class AgreementsService {
       }
 
       const agRes = await client.query(
-        `SELECT * FROM agreements a WHERE ${conditions.join(' AND ')} ORDER BY a.created_at DESC`,
+        `SELECT * FROM agreements a WHERE ${conditions.join(' AND ')} ORDER BY a.created_at DESC LIMIT 500`,
         params
       );
 
@@ -797,8 +797,8 @@ export class AgreementsService {
          JOIN signing_requests sreq ON sreq.id = sr.signing_request_id
          WHERE sr.tenant_id = $1::uuid
            AND sr.agreement_id = $2::uuid
-           AND sreq.status IN ('PENDING', 'IN_PROGRESS')
-           AND sr.status IN ('PENDING', 'OTP_VERIFIED')
+           AND sreq.status IN ('ACTIVE', 'PENDING', 'IN_PROGRESS')
+           AND sr.status IN ('PENDING', 'VIEWED', 'OTP_VERIFIED')
          ORDER BY sr.signing_order ASC`,
         [tenantId, existing.id],
       );

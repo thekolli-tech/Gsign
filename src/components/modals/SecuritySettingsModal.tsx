@@ -282,6 +282,7 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({ op
                         }}
                         className="p-1.5 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                         title="Copy setup key"
+                        aria-label="Copy MFA setup key"
                       >
                         <Copy size={12} />
                       </button>

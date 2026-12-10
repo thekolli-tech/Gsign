@@ -103,9 +103,16 @@ export class SigningService {
   }
 
   private async enforceRateLimit(key: string, limit: number, windowSeconds: number): Promise<void> {
-    const count = await this.redis.incr(key);
-    if (count === 1) {
-      await this.redis.expire(key, windowSeconds);
+    let count: number;
+    try {
+      count = await this.redis.incr(key);
+      if (count === 1) {
+        await this.redis.expire(key, windowSeconds);
+      }
+    } catch {
+      throw new ServiceUnavailableException(
+        'Signing security rate-limiting service is temporarily unavailable. Please try again shortly.',
+      );
     }
     if (count > limit) {
       throw new HttpException(
@@ -281,6 +288,7 @@ export class SigningService {
       );
       const signingRequest = reqRes.rows[0];
 
+      const cleanBase = await this.resolveSigningBaseUrl(tenantId, originUrl);
       const recipientsWithTokens: Array<{
         recipient: any;
         rawToken: string;
@@ -325,7 +333,6 @@ export class SigningService {
           ],
         );
 
-        const cleanBase = await this.resolveSigningBaseUrl(tenantId, originUrl);
         recipientsWithTokens.push({
           recipient: recRes.rows[0],
           rawToken,
@@ -752,23 +759,24 @@ export class SigningService {
       };
     });
 
-    if (this.modificationRequestsService) {
-      const modInfo = await this.modificationRequestsService.listForRecipient(
-        ctx.tenantId,
-        ctx.agreementId,
-        ctx.recipientId,
-      );
-      return {
-        ...portal,
-        modification_requests: modInfo.modification_requests,
-        versions: modInfo.versions,
-      };
-    }
-    return {
-      ...portal,
-      modification_requests: [],
-      versions: [],
-    };
+    const result = this.modificationRequestsService
+      ? await (async () => {
+          const modInfo = await this.modificationRequestsService!.listForRecipient(
+            ctx.tenantId,
+            ctx.agreementId,
+            ctx.recipientId,
+          );
+          return {
+            ...portal,
+            modification_requests: modInfo.modification_requests,
+            versions: modInfo.versions,
+          };
+        })()
+      : {
+          ...portal,
+          modification_requests: [],
+          versions: [],
+        };
 
     this.webhooksService
       ?.emitEvent(
@@ -784,7 +792,7 @@ export class SigningService {
       )
       .catch(() => {});
 
-    return portal;
+    return result;
   }
 
   async requestOtp(rawToken: string, ip?: string) {
@@ -794,7 +802,14 @@ export class SigningService {
     const ctx = await this.resolveRecipientContextByToken(rawToken);
     const cooldownKey = `signing:otp:cooldown:${ctx.recipientId}`;
 
-    const existingCooldown = await this.redis.get(cooldownKey);
+    let existingCooldown: string | null;
+    try {
+      existingCooldown = await this.redis.get(cooldownKey);
+    } catch {
+      throw new ServiceUnavailableException(
+        'Signing OTP cooldown service is temporarily unavailable. Please try again shortly.',
+      );
+    }
     if (existingCooldown) {
       throw new BadRequestException('Please wait 60 seconds before requesting another OTP.');
     }
@@ -874,7 +889,13 @@ export class SigningService {
       };
     });
 
-    await this.redis.setex(cooldownKey, 60, '1');
+    try {
+      await this.redis.setex(cooldownKey, 60, '1');
+    } catch {
+      throw new ServiceUnavailableException(
+        'Signing OTP cooldown service is temporarily unavailable. Please try again shortly.',
+      );
+    }
 
     const delivery = await this.getEmailService().sendNotification({
       template: 'signing_otp',

@@ -467,7 +467,8 @@ export class TenantsController {
          LEFT JOIN subscription_plans sp ON ts.plan_id = sp.id
          ${showArchived ? '' : "WHERE (to_jsonb(t)->>'deleted_at') IS NULL AND t.status <> 'Archived'"}
          GROUP BY t.id, sp.name, ts.status, ts.current_period_end
-         ORDER BY t.created_at DESC`,
+         ORDER BY t.created_at DESC
+         LIMIT 500`,
       );
     });
     return res.rows;

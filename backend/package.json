@@ -43,8 +43,7 @@
     "pg": "^8.11.5",
     "qrcode": "^1.5.3",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1",
-    "xlsx": "^0.18.5"
+    "rxjs": "^7.8.1"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.3.2",
@@ -83,5 +82,12 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
+  },
+  "overrides": {
+    "multer": "^2.5.0",
+    "body-parser": "^1.20.9",
+    "js-yaml": "^4.3.3",
+    "lodash": "^4.18.1",
+    "qs": "^6.17.2"
   }
 }

@@ -308,7 +308,7 @@ export const EmployeesView: React.FC = () => {
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">{selected.full_name}</h2>
                 <p className="text-slate-500 font-mono">{selected.employee_code} · {selected.email}</p>
               </div>
-              <button type="button" onClick={() => setSelected(null)} className="p-1 text-slate-400 hover:text-slate-600"><X size={16} /></button>
+              <button type="button" onClick={() => setSelected(null)} aria-label="Close employee details" title="Close" className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"><X size={16} /></button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60">
               <div><span className="text-slate-400 block">Department</span><span className="font-medium">{selected.department}</span></div>
