@@ -9,7 +9,7 @@ interface OfferDetailsCardProps {
 const OFFER_FIELD_LABELS: Array<{ key: keyof OfferDetails; label: string }> = [
   { key: 'candidate_name', label: 'Candidate Name' },
   { key: 'designation', label: 'Designation' },
-  { key: 'salary_compensation', label: 'Salary / Compensation' },
+  { key: 'salary_compensation', label: 'Annual Compensation (CTC)' },
   { key: 'employment_type', label: 'Employment Type' },
   { key: 'joining_date', label: 'Joining Date' },
   { key: 'probation_period', label: 'Probation Period' },

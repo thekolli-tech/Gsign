@@ -619,26 +619,67 @@ export const AgreementDetailView: React.FC = () => {
                   try {
                     const issued = await issueSigningLink();
                     if (!issued) return;
+                    const companyName =
+                      currentUser?.tenantName ||
+                      branding.emailDisplayName ||
+                      branding.logoText ||
+                      'GSIGN';
+                    const offer = (agreement as any).offer_details;
+                    const offerLines = offer
+                      ? [
+                          offer.candidate_name ? `Candidate: ${offer.candidate_name}` : '',
+                          offer.designation ? `Designation: ${offer.designation}` : '',
+                          offer.salary_compensation ? `Annual Compensation (CTC): ${offer.salary_compensation}` : '',
+                          offer.employment_type ? `Employment Type: ${offer.employment_type}` : '',
+                          offer.joining_date ? `Joining Date: ${offer.joining_date}` : '',
+                          offer.probation_period ? `Probation Period: ${offer.probation_period}` : '',
+                          offer.work_location ? `Work Location: ${offer.work_location}` : '',
+                          offer.reporting_manager ? `Reporting Manager: ${offer.reporting_manager}` : '',
+                          offer.offer_validity_date ? `Offer Validity: ${offer.offer_validity_date}` : '',
+                        ].filter(Boolean)
+                      : [];
+                    const fullWhatsAppText = [
+                      `*${companyName} — ${agreement.templateType} (${agreement.id})*`,
+                      `Hello ${agreement.recipientName},`,
+                      '',
+                      ...(offerLines.length > 0 ? ['*Offer Letter Summary:*', ...offerLines, ''] : []),
+                      '*Agreement Content:*',
+                      agreement.content || '',
+                      '',
+                      `Sign securely here: ${issued.url}`,
+                    ].join('\n');
+
                     const res = await api.sendWhatsAppAgreementMessage({
                       templateKey: 'agreement_invitation',
                       recipientPhone: agreement.recipientPhone,
                       agreementId: (agreement as any).uuid || agreement.id,
                       variables: {
                         recipient_name: agreement.recipientName,
-                        company_name: branding.emailDisplayName || branding.logoText || 'GSIGN',
+                        company_name: companyName,
                         agreement_title: `${agreement.templateType} (${agreement.department})`,
                         signing_url: issued.url,
+                        offer_letter_text: fullWhatsAppText,
                       },
                       idempotencyKey: `wa-detail:${agreement.id}:${Date.now()}`,
                     });
                     if (res.delivered) {
-                      addToast('WhatsApp Sent', `Signing link sent to ${agreement.recipientPhone}.`, 'success');
+                      addToast('WhatsApp Sent', `Offer letter & signing link sent to ${agreement.recipientPhone}.`, 'success');
                     } else {
-                      addToast(
-                        'WhatsApp Fallback',
-                        res.error_message || 'WhatsApp not configured/approved. Use Email reminder instead.',
-                        'warning',
-                      );
+                      const digits = agreement.recipientPhone.replace(/[^\d]/g, '');
+                      if (digits) {
+                        window.open(
+                          `https://wa.me/${digits}?text=${encodeURIComponent(fullWhatsAppText)}`,
+                          '_blank',
+                          'noopener,noreferrer',
+                        );
+                        addToast('WhatsApp Opened', 'Opened WhatsApp with the full offer letter & signing link.', 'info');
+                      } else {
+                        addToast(
+                          'WhatsApp Fallback',
+                          res.error_message || 'WhatsApp not configured/approved. Use Email reminder instead.',
+                          'warning',
+                        );
+                      }
                     }
                   } catch (err: any) {
                     addToast('WhatsApp Error', err?.message || 'Unable to send WhatsApp message.', 'error');

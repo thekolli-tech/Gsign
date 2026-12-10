@@ -394,28 +394,39 @@ export class SigningService {
     const emailDelivery = [];
     for (const r of result.recipients) {
       if (r.should_notify_now) {
-        const delivery = await this.getEmailService().sendNotification({
-          template: 'agreement_sent',
-          to: r.email,
-          tenantId,
-          idempotencyKey: `agreement_invite:${result.agreement_number}:${r.id}:${String(r.token_expires_at || '')}`,
-          payload: {
-            recipientName: r.name,
-            agreementTitle: result.agreement_title,
-            agreementNumber: result.agreement_number,
-            signingUrl: r.signing_url,
-            expiresAtText: new Date(r.token_expires_at).toUTCString(),
-          },
-          safeMetadata: { agreement_number: result.agreement_number },
-        });
-        emailDelivery.push({
-          recipient_email: r.email,
-          outbox_id: delivery.outboxId,
-          delivered: delivery.delivered,
-          status: delivery.deliveryStatus,
-          retryable: delivery.retryable,
-          error_code: delivery.errorCode,
-        });
+        try {
+          const delivery = await this.getEmailService().sendNotification({
+            template: 'agreement_sent',
+            to: r.email,
+            tenantId,
+            idempotencyKey: `agreement_invite:${result.agreement_number}:${r.id}:${String(r.token_expires_at || '')}`,
+            payload: {
+              recipientName: r.name,
+              agreementTitle: result.agreement_title,
+              agreementNumber: result.agreement_number,
+              signingUrl: r.signing_url,
+              expiresAtText: new Date(r.token_expires_at).toUTCString(),
+            },
+            safeMetadata: { agreement_number: result.agreement_number },
+          });
+          emailDelivery.push({
+            recipient_email: r.email,
+            outbox_id: delivery.outboxId,
+            delivered: delivery.delivered,
+            status: delivery.deliveryStatus,
+            retryable: delivery.retryable,
+            error_code: delivery.errorCode,
+          });
+        } catch (err: any) {
+          emailDelivery.push({
+            recipient_email: r.email,
+            outbox_id: null,
+            delivered: false,
+            status: 'failed',
+            retryable: true,
+            error_code: err?.code || 'EMAIL_DISPATCH_ERROR',
+          });
+        }
       } else {
         emailDelivery.push({
           recipient_email: r.email,

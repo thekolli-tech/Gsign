@@ -58,6 +58,7 @@ export const NewAgreementModal: React.FC = () => {
     entitlements,
     refreshEntitlements,
     currentRole,
+    currentUser,
     addToast,
   } = useApp();
 
@@ -91,11 +92,11 @@ export const NewAgreementModal: React.FC = () => {
   >([]);
   const [templateType, setTemplateType] = useState<TemplateType>('Offer Letter');
   const [department, setDepartment] = useState<Department>('HR');
-  const [feeAmount] = useState('50000');
+  const [feeAmount, setFeeAmount] = useState('50000');
   const [period] = useState('12 months');
   const [offerDetails, setOfferDetails] = useState<OfferDetails>({});
   const [rawContent, setRawContent] = useState(
-    'This offer is made to {{recipient_name}} for a monthly salary of {{fee_amount}} for {{period}}. The recipient agrees to the terms and clauses set out in Schedule A.',
+    'This offer is made to {{recipient_name}} for an annual compensation (CTC) of {{fee_amount}} per annum (Effective term: {{period}}). The recipient agrees to the terms and clauses set out in Schedule A.',
   );
   const [signMethod, setSignMethod] = useState<'basic_drawn' | 'otp_verified' | 'aadhaar_esign'>('basic_drawn');
   const [preparedFields, setPreparedFields] = useState<TemplateField[]>(DEFAULT_PREPARED_FIELDS);
@@ -221,6 +222,35 @@ export const NewAgreementModal: React.FC = () => {
     setValidationErrors([]);
     try {
       const today = new Date().toISOString().slice(0, 10);
+      const orgName =
+        currentUser?.tenantName?.trim() ||
+        (branding as any)?.companyName ||
+        (branding as any)?.brandName ||
+        branding?.logoText ||
+        'Organization';
+      const orgEmail = currentUser?.email?.trim() || 'legal@gsign.in';
+      const existingParties = Array.isArray(builderFormData.parties) ? builderFormData.parties : [];
+      const syncedParty1 = {
+        role: existingParties[0]?.role || 'First Party / Employer / Provider',
+        entity_type: existingParties[0]?.entity_type || 'Company',
+        legal_name:
+          existingParties[0]?.legal_name && existingParties[0].legal_name !== 'GSIGN Organisation'
+            ? existingParties[0].legal_name
+            : orgName,
+        email:
+          existingParties[0]?.email && existingParties[0].email !== 'legal@gsign.in'
+            ? existingParties[0].email
+            : orgEmail,
+        address: existingParties[0]?.address || offerDetails.work_location || 'Registered Office Address',
+      };
+      const syncedParty2 = {
+        role: existingParties[1]?.role || 'Second Party / Recipient',
+        entity_type: existingParties[1]?.entity_type || 'Individual',
+        legal_name: recipientName.trim() || offerDetails.candidate_name || existingParties[1]?.legal_name || 'Recipient Name',
+        email: recipientEmail.trim() || existingParties[1]?.email || 'recipient@example.com',
+        address: existingParties[1]?.address || offerDetails.work_location || 'Recipient Address',
+      };
+
       const mergedData: Record<string, any> = {
         ...builderFormData,
         document_title: builderFormData.document_title || templateType || 'Agreement',
@@ -231,24 +261,7 @@ export const NewAgreementModal: React.FC = () => {
         dispute_resolution: builderFormData.dispute_resolution || 'Courts of competent jurisdiction',
         dispute_city: builderFormData.dispute_city || offerDetails.work_location || 'Bengaluru',
         legal_review_confirmed: true,
-        parties: Array.isArray(builderFormData.parties) && builderFormData.parties.length >= 2
-          ? builderFormData.parties
-          : [
-              {
-                role: 'First Party / Employer / Provider',
-                entity_type: 'Company',
-                legal_name: (branding as any)?.companyName || (branding as any)?.brandName || 'GSIGN Organisation',
-                email: 'legal@gsign.in',
-                address: offerDetails.work_location || 'Registered Office Address',
-              },
-              {
-                role: 'Second Party / Recipient',
-                entity_type: 'Individual',
-                legal_name: recipientName || offerDetails.candidate_name || 'Recipient Name',
-                email: recipientEmail || 'recipient@example.com',
-                address: offerDetails.work_location || 'Recipient Address',
-              },
-            ],
+        parties: [syncedParty1, syncedParty2, ...existingParties.slice(2)],
       };
 
       // Map Offer Letter modal convenience fields if applicable
@@ -265,8 +278,11 @@ export const NewAgreementModal: React.FC = () => {
             .join(' | ');
         mergedData.offer_compensation_summary =
           mergedData.offer_compensation_summary ||
-          offerDetails.salary_compensation ||
-          (feeAmount ? `INR ${feeAmount} (${period || '12 months'})` : '');
+          (offerDetails.salary_compensation
+            ? `${offerDetails.salary_compensation} (Annual CTC)`
+            : feeAmount
+              ? `INR ${feeAmount} per annum (Annual CTC)`
+              : '');
         if (offerDetails.offer_validity_date) {
           mergedData.offer_acceptance_deadline = offerDetails.offer_validity_date;
         }
@@ -910,7 +926,7 @@ export const NewAgreementModal: React.FC = () => {
                       [
                         ['candidate_name', 'Candidate Name', 'text', 'e.g. Aarav Sharma'],
                         ['designation', 'Designation', 'text', 'e.g. Senior Engineer'],
-                        ['salary_compensation', 'Salary / Compensation', 'text', 'e.g. ₹18,00,000 LPA'],
+                        ['salary_compensation', 'Annual Compensation (CTC)', 'text', 'e.g. ₹6,00,000 per annum (Annual CTC)'],
                         ['employment_type', 'Employment Type', 'text', 'Full-time / Contract'],
                         ['joining_date', 'Joining Date', 'date', ''],
                         ['probation_period', 'Probation Period', 'text', 'e.g. 6 months'],
@@ -926,9 +942,14 @@ export const NewAgreementModal: React.FC = () => {
                         <input
                           type={inputType}
                           value={offerDetails[fieldKey] || ''}
-                          onChange={(e) =>
-                            setOfferDetails((prev) => ({ ...prev, [fieldKey]: e.target.value }))
-                          }
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setOfferDetails((prev) => ({ ...prev, [fieldKey]: val }));
+                            if (fieldKey === 'salary_compensation') {
+                              const digits = val.replace(/[^0-9]/g, '');
+                              if (digits) setFeeAmount(digits);
+                            }
+                          }}
                           placeholder={placeholder}
                           className="glass-input !py-1.5 !px-2.5 !text-xs !rounded-lg"
                         />

@@ -192,6 +192,34 @@ export class PdfGeneratorService {
     });
   }
 
+  private drawFooterWatermark(pdfDoc: PDFDocument, regularFont: PDFFont) {
+    const pages = pdfDoc.getPages();
+    const total = pages.length;
+    pages.forEach((p, idx) => {
+      const { width } = p.getSize();
+      p.drawLine({
+        start: { x: 48, y: 34 },
+        end: { x: width - 48, y: 34 },
+        thickness: 0.6,
+        color: rgb(0.86, 0.89, 0.93),
+      });
+      this.drawSafeText(p, 'GSIGN by Genemax  |  Verified Digital Agreement Platform', {
+        x: 48,
+        y: 20,
+        size: 8,
+        font: regularFont,
+        color: rgb(0.45, 0.5, 0.58),
+      });
+      this.drawSafeText(p, `Page ${idx + 1} of ${total}`, {
+        x: width - 96,
+        y: 20,
+        size: 8,
+        font: regularFont,
+        color: rgb(0.45, 0.5, 0.58),
+      });
+    });
+  }
+
   private drawOfferDetailsSection(
     pdfDoc: PDFDocument,
     page: PDFPage,
@@ -206,7 +234,7 @@ export class PdfGeneratorService {
     const labels: Array<[string, string]> = [
       ['candidate_name', 'Candidate Name'],
       ['designation', 'Designation'],
-      ['salary_compensation', 'Salary / Compensation'],
+      ['salary_compensation', 'Annual Compensation (CTC)'],
       ['employment_type', 'Employment Type'],
       ['joining_date', 'Joining Date'],
       ['probation_period', 'Probation Period'],
@@ -222,35 +250,70 @@ export class PdfGeneratorService {
     }
 
     let curPage = page;
-    let curY = y - 8;
-    if (curY < 130) {
+    let curY = y - 10;
+    const rowCount = Math.ceil(entries.length / 2);
+    const boxHeight = 28 + rowCount * 24 + 8;
+    if (curY - boxHeight < 64) {
       curPage = pdfDoc.addPage([595.28, 841.89]);
       curY = 790;
     }
-    this.drawSafeText(curPage, 'OFFER LETTER DETAILS', {
+
+    const boxBottom = curY - boxHeight;
+    curPage.drawRectangle({
       x: 48,
-      y: curY,
-      size: 10.5,
+      y: boxBottom,
+      width: 499,
+      height: boxHeight,
+      color: rgb(0.97, 0.98, 1),
+      borderColor: rgb(0.82, 0.86, 0.92),
+      borderWidth: 1,
+    });
+
+    this.drawSafeText(curPage, 'OFFER LETTER SUMMARY', {
+      x: 60,
+      y: curY - 18,
+      size: 9.5,
       font: boldFont,
       color: rgb(0.36, 0.07, 0.93),
     });
-    curY -= 16;
 
-    for (const [label, val] of entries) {
-      if (curY < 90) {
-        curPage = pdfDoc.addPage([595.28, 841.89]);
-        curY = 790;
-      }
-      this.drawSafeText(curPage, `${label}: ${val}`, {
-        x: 48,
-        y: curY,
-        size: 9.5,
-        font: regularFont,
-        color: rgb(0.15, 0.2, 0.28),
+    let gridY = curY - 36;
+    for (let i = 0; i < entries.length; i += 2) {
+      const left = entries[i];
+      const right = entries[i + 1];
+      this.drawSafeText(curPage, `${left[0]}:`, {
+        x: 60,
+        y: gridY,
+        size: 7.5,
+        font: boldFont,
+        color: rgb(0.42, 0.47, 0.55),
       });
-      curY -= 13;
+      this.drawSafeText(curPage, left[1].slice(0, 38), {
+        x: 60,
+        y: gridY - 10,
+        size: 9,
+        font: regularFont,
+        color: rgb(0.1, 0.14, 0.22),
+      });
+      if (right) {
+        this.drawSafeText(curPage, `${right[0]}:`, {
+          x: 310,
+          y: gridY,
+          size: 7.5,
+          font: boldFont,
+          color: rgb(0.42, 0.47, 0.55),
+        });
+        this.drawSafeText(curPage, right[1].slice(0, 38), {
+          x: 310,
+          y: gridY - 10,
+          size: 9,
+          font: regularFont,
+          color: rgb(0.1, 0.14, 0.22),
+        });
+      }
+      gridY -= 24;
     }
-    return { page: curPage, y: curY };
+    return { page: curPage, y: boxBottom - 8 };
   }
 
   async generateAgreementPdf(params: {
@@ -348,6 +411,7 @@ export class PdfGeneratorService {
 
     await this.renderPreparedFieldsOnPdf(pdfDoc, fields, boldFont, regularFont);
 
+    this.drawFooterWatermark(pdfDoc, regularFont);
     const bytes = await pdfDoc.save();
     return Buffer.from(bytes);
   }
@@ -526,6 +590,7 @@ export class PdfGeneratorService {
 
     await this.renderPreparedFieldsOnPdf(pdfDoc, fields, boldFont, regularFont);
 
+    this.drawFooterWatermark(pdfDoc, regularFont);
     const bytes = await pdfDoc.save();
     return Buffer.from(bytes);
   }

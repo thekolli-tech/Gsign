@@ -645,6 +645,13 @@ describe('GSIGN Core Workflow Incident Regression Suite', () => {
       expect(capturedSql).toContain("'ACTIVE'");
       expect(capturedSql).toContain("'VIEWED'");
       expect(res.recipients_notified).toBe(1);
+      expect(mockEmail.sendNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payload: expect.objectContaining({
+            signingUrl: expect.stringMatching(/^https:\/\/www\.gsign\.in\/\?token=[A-Za-z0-9_-]{20,}$/),
+          }),
+        }),
+      );
     });
   });
 

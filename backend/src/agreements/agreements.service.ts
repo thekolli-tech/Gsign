@@ -790,7 +790,7 @@ export class AgreementsService {
         }
       }
 
-      // Find pending signatories if signing_recipients exist; otherwise fall back to primary agreement recipient
+      // Find pending signatories if signing_recipients exist; otherwise auto-create an ACTIVE signing request
       const recRes = await client.query(
         `SELECT sr.id, sr.name, sr.email, sr.status, sr.token_expires_at
          FROM signing_recipients sr
@@ -803,21 +803,80 @@ export class AgreementsService {
         [tenantId, existing.id],
       );
 
-      const recipients: Array<{ name: string; email: string; expiresAtText?: string }> =
-        recRes.rows.length > 0
-          ? recRes.rows.map((r) => ({
-              name: r.name,
-              email: r.email,
-              expiresAtText: r.token_expires_at ? new Date(r.token_expires_at).toUTCString() : undefined,
-            }))
-          : [
-              {
-                name: existing.recipient_name,
-                email: existing.recipient_email,
-              },
-            ];
+      const recipientsWithTokens: Array<{
+        id: string;
+        name: string;
+        email: string;
+        rawToken: string;
+        expiresAtText?: string;
+      }> = [];
 
-      return { agreement: existing, recipients };
+      if (recRes.rows.length > 0) {
+        for (const r of recRes.rows) {
+          const rawToken = crypto.randomBytes(32).toString('base64url');
+          const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+          await client.query(
+            `UPDATE signing_recipients
+             SET token_hash = $2::varchar,
+                 last_reminded_at = NOW(),
+                 invite_sent_at = COALESCE(invite_sent_at, NOW()),
+                 updated_at = NOW()
+             WHERE id = $1::uuid`,
+            [r.id, tokenHash],
+          );
+          recipientsWithTokens.push({
+            id: r.id,
+            name: r.name,
+            email: r.email,
+            rawToken,
+            expiresAtText: r.token_expires_at ? new Date(r.token_expires_at).toUTCString() : undefined,
+          });
+        }
+      } else {
+        const expiresAt = new Date(Date.now() + 168 * 3600 * 1000);
+        const reqRes = await client.query(
+          `INSERT INTO signing_requests (tenant_id, agreement_id, created_by, sequential, status, expires_at)
+           VALUES ($1::uuid, $2::uuid, $3::uuid, TRUE, 'ACTIVE', $4::timestamptz)
+           RETURNING id`,
+          [tenantId, existing.id, user.id, expiresAt],
+        );
+        const rawToken = crypto.randomBytes(32).toString('base64url');
+        const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+        const insRec = await client.query(
+          `INSERT INTO signing_recipients (
+             tenant_id, signing_request_id, agreement_id, name, email,
+             signing_order, is_required, sign_method, recipient_role,
+             token_hash, token_expires_at, invite_sent_at, last_reminded_at, status
+           ) VALUES (
+             $1::uuid, $2::uuid, $3::uuid, $4::varchar, $5::varchar,
+             1, TRUE, $6::varchar, 'SIGNER',
+             $7::varchar, $8::timestamptz, NOW(), NOW(), 'PENDING'
+           )
+           RETURNING id, name, email, token_expires_at`,
+          [
+            tenantId,
+            reqRes.rows[0].id,
+            existing.id,
+            existing.recipient_name,
+            existing.recipient_email,
+            existing.sign_method || 'basic_drawn',
+            tokenHash,
+            expiresAt,
+          ],
+        );
+        const createdRec = insRec.rows[0];
+        recipientsWithTokens.push({
+          id: createdRec.id,
+          name: createdRec.name,
+          email: createdRec.email,
+          rawToken,
+          expiresAtText: createdRec.token_expires_at
+            ? new Date(createdRec.token_expires_at).toUTCString()
+            : undefined,
+        });
+      }
+
+      return { agreement: existing, recipients: recipientsWithTokens };
     });
 
     const emailSvc = this.emailService ?? new EmailService(this.db, this.redis);
@@ -836,7 +895,7 @@ export class AgreementsService {
           recipientName: r.name,
           agreementTitle,
           agreementNumber: context.agreement.agreement_number,
-          signingUrl: `${cleanOrigin}/`,
+          signingUrl: `${cleanOrigin}/?token=${r.rawToken}`,
           expiresAtText: r.expiresAtText,
           isReminder: true,
         },
