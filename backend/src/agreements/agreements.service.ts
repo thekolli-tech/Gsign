@@ -1,5 +1,8 @@
 import {
   Injectable,
+  Inject,
+  forwardRef,
+  Logger,
   NotFoundException,
   BadRequestException,
   ConflictException,
@@ -15,6 +18,7 @@ import { EmailService } from '../notifications/email.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { CreditsService } from '../credits/credits.service';
 import { CustomDomainsService } from '../tenants/custom-domains.service';
+import { SigningService } from '../signing/signing.service';
 import { computeBillingMonthWindow, resolvePlanAiAgreementLimit } from '../subscriptions/entitlement.service';
 import {
   AgreementStatusValue,
@@ -37,6 +41,8 @@ const ALLOWED_TRANSITIONS: Record<AgreementStatusValue, AgreementStatusValue[]> 
 
 @Injectable()
 export class AgreementsService {
+  private readonly logger = new Logger(AgreementsService.name);
+
   constructor(
     private readonly db: DatabaseService,
     @Optional() private readonly redis?: RedisService,
@@ -44,6 +50,7 @@ export class AgreementsService {
     @Optional() private readonly webhooksService?: WebhooksService,
     @Optional() private readonly creditsService?: CreditsService,
     @Optional() private readonly customDomains?: CustomDomainsService,
+    @Optional() @Inject(forwardRef(() => SigningService)) private readonly signingService?: SigningService,
   ) {}
 
   private computeHash(payload: {
@@ -534,6 +541,45 @@ export class AgreementsService {
       )
       .catch(() => {});
 
+    if (
+      (mapped.status === 'Awaiting OTP' || mapped.status === 'Awaiting signature') &&
+      !dto.defer_signing_request &&
+      this.signingService &&
+      mapped?.uuid
+    ) {
+      const originUrl = process.env.FRONTEND_URL || process.env.APP_URL || 'https://www.gsign.in';
+      try {
+        const signingRes = await this.signingService.createSigningRequest(
+          tenantId,
+          user,
+          {
+            agreement_id: mapped.uuid,
+            sequential: true,
+            recipients: [
+              {
+                name: mapped.recipientName,
+                email: mapped.recipientEmail,
+                signing_order: 1,
+                is_required: true,
+                sign_method: mapped.signMethod || 'basic_drawn',
+                recipient_role: 'SIGNER',
+              },
+            ],
+          },
+          originUrl,
+          ip,
+        );
+        return {
+          ...mapped,
+          email_delivery: signingRes?.email_delivery,
+        };
+      } catch (err: any) {
+        this.logger.warn(
+          `Auto signing dispatch failed for ${mapped.id}: ${err?.message || 'Unknown error'}`,
+        );
+      }
+    }
+
     return mapped;
   }
 
@@ -701,6 +747,43 @@ export class AgreementsService {
     });
 
     if (dto.status === 'Cancelled' || dto.status === 'Expired' || dto.status === 'Awaiting OTP' || dto.status === 'Awaiting signature') {
+      if ((dto.status === 'Awaiting OTP' || dto.status === 'Awaiting signature') && this.signingService && updated?.uuid) {
+        try {
+          const existingReq = await this.db.executeWithTenantContext(tenantId, async (client) => {
+            return client.query(
+              `SELECT id FROM signing_requests WHERE agreement_id = $1::uuid AND status = 'ACTIVE' LIMIT 1`,
+              [updated.uuid],
+            );
+          });
+          if (existingReq.rows.length === 0) {
+            const originUrl = process.env.FRONTEND_URL || process.env.APP_URL || 'https://www.gsign.in';
+            await this.signingService.createSigningRequest(
+              tenantId,
+              user,
+              {
+                agreement_id: updated.uuid,
+                sequential: true,
+                recipients: [
+                  {
+                    name: updated.recipientName,
+                    email: updated.recipientEmail,
+                    signing_order: 1,
+                    is_required: true,
+                    sign_method: updated.signMethod || 'basic_drawn',
+                    recipient_role: 'SIGNER',
+                  },
+                ],
+              },
+              originUrl,
+              ip,
+            );
+          }
+        } catch (err: any) {
+          this.logger.warn(
+            `Auto signing dispatch on transition failed for ${updated.id}: ${err?.message || 'Unknown error'}`,
+          );
+        }
+      }
       const whEvent =
         dto.status === 'Cancelled'
           ? 'agreement.cancelled'

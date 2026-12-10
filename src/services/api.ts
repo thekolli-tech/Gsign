@@ -533,6 +533,7 @@ export const api = {
     initial_status?: 'Draft' | 'Awaiting OTP' | 'Awaiting signature';
     fields?: any[];
     offer_details?: Record<string, any>;
+    defer_signing_request?: boolean;
   }) {
     const res = await fetch(`${API_BASE}/agreements`, {
       method: 'POST',

@@ -348,10 +348,28 @@ export class PdfGeneratorService {
     }
     y -= 22;
 
+    const lowerType = String(agreement.template_type || '').toLowerCase();
+    const numericFee = Number(agreement.fee_amount || 0);
+    const feeLabel = lowerType.includes('offer') || lowerType.includes('employ') || lowerType.includes('intern') || lowerType.includes('appoint')
+      ? 'Annual CTC'
+      : lowerType.includes('rent') || lowerType.includes('lease') || lowerType.includes('tenancy')
+        ? 'Monthly Rent'
+        : lowerType.includes('loan') || lowerType.includes('credit') || lowerType.includes('promissory')
+          ? 'Principal Amount'
+          : lowerType.includes('service') || lowerType.includes('consult') || lowerType.includes('vendor') || lowerType.includes('freelance') || lowerType.includes('retainer')
+            ? 'Service Fee'
+            : lowerType.includes('partner') || lowerType.includes('invest') || lowerType.includes('equity') || lowerType.includes('share')
+              ? 'Capital / Value'
+              : 'Consideration';
+    const isNoFeeNda = (lowerType.includes('nda') || lowerType.includes('non-disclosure') || lowerType.includes('confidential')) && numericFee <= 0;
+    const feePart = isNoFeeNda || (numericFee <= 0 && !lowerType.includes('offer'))
+      ? ''
+      : `   |   ${feeLabel}: INR ${numericFee.toFixed(2)}`;
+
     const metaLines = [
       `Department: ${agreement.department || 'General'}   |   Status: ${agreement.status}`,
       `Primary Recipient: ${agreement.recipient_name} <${agreement.recipient_email}>`,
-      `Effective Period: ${agreement.period || '12 months'}   |   Fee: INR ${Number(agreement.fee_amount || 0).toFixed(2)}`,
+      `Effective Period: ${agreement.period || '12 months'}${feePart}`,
     ];
     for (const line of metaLines) {
       this.drawSafeText(page, line, { x: 48, y, size: 10, font: regularFont, color: rgb(0.28, 0.33, 0.41) });

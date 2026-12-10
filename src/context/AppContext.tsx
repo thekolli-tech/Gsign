@@ -723,6 +723,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         initial_status: data.initialStatus,
         fields: data.fields,
         offer_details: data.offerDetails ?? data.offer_details,
+        defer_signing_request: (data as any).defer_signing_request,
       });
       const enriched = data.fields && !created.fields ? { ...created, fields: data.fields } : created;
       setAgreements(prev => [enriched, ...prev]);

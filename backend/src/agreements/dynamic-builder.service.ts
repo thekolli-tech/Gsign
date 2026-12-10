@@ -1,4 +1,4 @@
-import { BadRequestException, forwardRef, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, forwardRef, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { DatabaseService } from '../database/database.service';
 import { AgreementsService } from './agreements.service';
@@ -67,6 +67,8 @@ export function isFieldVisible(
 
 @Injectable()
 export class DynamicBuilderService {
+  private readonly logger = new Logger(DynamicBuilderService.name);
+
   constructor(
     private readonly db: DatabaseService,
     private readonly agreementsService: AgreementsService,
@@ -573,6 +575,7 @@ export class DynamicBuilderService {
         witness_name: Array.isArray(payload.formData?.witnesses)
           ? payload.formData.witnesses[0]?.witness_name
           : undefined,
+        defer_signing_request: Boolean(payload.initialStatus && payload.initialStatus !== 'Draft'),
       } as any,
       ip,
     );
@@ -612,8 +615,8 @@ export class DynamicBuilderService {
     }
 
     if (payload.initialStatus && payload.initialStatus !== 'Draft' && this.signingService && created?.uuid) {
-      await this.signingService
-        .createSigningRequest(
+      try {
+        await this.signingService.createSigningRequest(
           tenantId,
           user,
           {
@@ -632,8 +635,12 @@ export class DynamicBuilderService {
           },
           process.env.FRONTEND_URL || process.env.APP_URL || 'https://www.gsign.in',
           ip,
-        )
-        .catch(() => {});
+        );
+      } catch (err: any) {
+        this.logger?.warn?.(
+          `Dynamic builder auto signing dispatch failed for ${created.id}: ${err?.message || 'Unknown error'}`,
+        );
+      }
     }
 
     return created;

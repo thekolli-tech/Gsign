@@ -18,6 +18,7 @@ import {
   buildAgreementPreviewModel,
   validateOriginalPdfFile,
 } from '../../utils/documentPreparation';
+import { getAgreementFinancialProfile } from '../../utils/agreementFinancialConfig';
 
 const DEFAULT_PREPARED_FIELDS: TemplateField[] = [
   normalizeFieldCoordinates(
@@ -93,10 +94,10 @@ export const NewAgreementModal: React.FC = () => {
   const [templateType, setTemplateType] = useState<TemplateType>('Offer Letter');
   const [department, setDepartment] = useState<Department>('HR');
   const [feeAmount, setFeeAmount] = useState('50000');
-  const [period] = useState('12 months');
+  const [period, setPeriod] = useState('12 months');
   const [offerDetails, setOfferDetails] = useState<OfferDetails>({});
   const [rawContent, setRawContent] = useState(
-    'This offer is made to {{recipient_name}} for an annual compensation (CTC) of {{fee_amount}} per annum (Effective term: {{period}}). The recipient agrees to the terms and clauses set out in Schedule A.',
+    'This offer is made to {{recipient_name}} for an annual compensation (CTC) of {{fee_amount}} per annum (Probation / Effective term: {{period}}). The recipient agrees to the terms and clauses set out in Schedule A.',
   );
   const [signMethod, setSignMethod] = useState<'basic_drawn' | 'otp_verified' | 'aadhaar_esign'>('basic_drawn');
   const [preparedFields, setPreparedFields] = useState<TemplateField[]>(DEFAULT_PREPARED_FIELDS);
@@ -175,10 +176,16 @@ export const NewAgreementModal: React.FC = () => {
     setSelectedTemplateId(tplId);
     const tpl = templates.find((t) => t.id === tplId);
     if (!tpl) return;
-    setTemplateType((tpl.category as TemplateType) || 'Offer Letter');
+    const nextType = (tpl.category as TemplateType) || 'Offer Letter';
+    const profile = getAgreementFinancialProfile(nextType);
+    setTemplateType(nextType);
     setDepartment((tpl.department as Department) || 'HR');
+    setFeeAmount(profile.defaultFee);
+    setPeriod(profile.defaultPeriod);
     if (tpl.content) {
       setRawContent(tpl.content);
+    } else {
+      setRawContent(profile.defaultContent);
     }
     if (Array.isArray(tpl.fields) && tpl.fields.length > 0) {
       const normalized = tpl.fields.map((f, idx) => normalizeFieldCoordinates(f, idx));
@@ -211,8 +218,13 @@ export const NewAgreementModal: React.FC = () => {
     }
     const meta = builderTypes.find((t) => t.slug === slug);
     if (meta) {
-      setTemplateType(meta.name as TemplateType);
+      const nextType = meta.name as TemplateType;
+      const profile = getAgreementFinancialProfile(nextType, slug);
+      setTemplateType(nextType);
       setDepartment((meta.department as Department) || 'Legal');
+      setFeeAmount(profile.defaultFee);
+      setPeriod(profile.defaultPeriod);
+      setRawContent(profile.defaultContent);
     }
   };
 
@@ -461,7 +473,8 @@ export const NewAgreementModal: React.FC = () => {
         content: previewModel.renderedContent,
         fields: preparedFields,
         offerDetails: cleanedOfferDetails && Object.keys(cleanedOfferDetails).length > 0 ? cleanedOfferDetails : undefined,
-      });
+        defer_signing_request: !asDraft,
+      } as any);
       if (created) {
         const agreementUuid = (created as any).uuid;
         if (originalPdfFile && agreementUuid) {
@@ -916,6 +929,62 @@ export const NewAgreementModal: React.FC = () => {
                 </div>
               )}
 
+              {(() => {
+                const financialProfile = getAgreementFinancialProfile(templateType, selectedTypeSlug);
+                return (
+                  <div className="p-3.5 rounded-xl glass-surface-subtle space-y-2.5">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                      {financialProfile.sectionTitle}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400 block mb-1">
+                          {financialProfile.feeLabel}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={feeAmount}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setFeeAmount(val);
+                            if (financialProfile.key === 'offer') {
+                              setOfferDetails((prev) => ({
+                                ...prev,
+                                salary_compensation: val ? `₹${Number(val).toLocaleString('en-IN')} per annum (Annual CTC)` : '',
+                              }));
+                            }
+                          }}
+                          placeholder={financialProfile.feePlaceholder}
+                          className="glass-input !py-1.5 !px-2.5 !text-xs !rounded-lg"
+                        />
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                          {financialProfile.feeHelper}
+                        </p>
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400 block mb-1">
+                          {financialProfile.periodLabel}
+                        </label>
+                        <input
+                          type="text"
+                          value={period}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setPeriod(val);
+                            if (financialProfile.key === 'offer') {
+                              setOfferDetails((prev) => ({ ...prev, probation_period: val }));
+                            }
+                          }}
+                          placeholder={financialProfile.periodPlaceholder}
+                          className="glass-input !py-1.5 !px-2.5 !text-xs !rounded-lg"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
               {templateType.toLowerCase().includes('offer') && (
                 <div className="p-3.5 rounded-xl glass-surface-subtle space-y-2.5">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">
@@ -948,6 +1017,9 @@ export const NewAgreementModal: React.FC = () => {
                             if (fieldKey === 'salary_compensation') {
                               const digits = val.replace(/[^0-9]/g, '');
                               if (digits) setFeeAmount(digits);
+                            }
+                            if (fieldKey === 'probation_period') {
+                              setPeriod(val.trim() || '12 months');
                             }
                           }}
                           placeholder={placeholder}

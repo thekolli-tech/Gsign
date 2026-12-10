@@ -148,6 +148,11 @@ export class CreateAgreementDto {
   @Type(() => OfferDetailsDto)
   @IsOptional()
   offer_details?: OfferDetailsDto;
+
+  @ApiPropertyOptional({ description: 'When true, caller will invoke /signing/requests separately (e.g. multi-recipient modal)' })
+  @IsBoolean()
+  @IsOptional()
+  defer_signing_request?: boolean;
 }
 
 export class UpdateAgreementDto {
@@ -203,6 +208,11 @@ export class UpdateAgreementDto {
   @Type(() => OfferDetailsDto)
   @IsOptional()
   offer_details?: OfferDetailsDto;
+
+  @ApiPropertyOptional({ description: 'When true, caller will invoke /signing/requests separately (e.g. multi-recipient modal)' })
+  @IsBoolean()
+  @IsOptional()
+  defer_signing_request?: boolean;
 }
 
 export class TransitionAgreementDto {
