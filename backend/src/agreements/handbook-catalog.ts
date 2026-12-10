@@ -315,13 +315,59 @@ function slugifyFieldKey(text: string): string {
 
 function inferFieldType(bullet: string): DynamicFieldType {
   const b = bullet.toLowerCase();
-  if (b.includes('rent escalation') || b.includes('percentage') || b.includes('ratio') || b.includes('commission rate')) return 'percentage';
-  if (b.includes('amount') || b.includes('rent') || b.includes('fee') || b.includes('salary') || b.includes('price') || b.includes('deposit') || b.includes('stipend') || b.includes('budget') || b.includes('consideration') || b.includes('valuation')) return 'currency';
-  if (b.includes('date') || b.includes('timeline') || b.includes('deadline')) return 'date';
-  if (b.includes('address') || b.includes('premises') || b.includes('site') || b.includes('property schedule')) return 'address';
-  if (b.includes('interest')) return 'text';
-  if (b.includes('scope') || b.includes('duties') || b.includes('obligations') || b.includes('responsibilities') || b.includes('definition') || b.includes('exclusions') || b.includes('clauses') || b.includes('deliverables') || b.includes('rules') || b.includes('terms') || b.includes('conditions') || b.includes('statements') || b.includes('resolution text') || b.includes('description')) return 'textarea';
-  if (b.includes('count') || b.includes('hours') || b.includes('duration') || b.includes('odometer') || b.includes('limit')) return 'text';
+  const isCompositeClause =
+    b.includes(',') ||
+    b.includes('/') ||
+    b.includes(' and ') ||
+    b.includes('summary') ||
+    b.includes('structure') ||
+    b.includes('schedule') ||
+    b.includes('details') ||
+    b.includes('rules') ||
+    b.includes('terms') ||
+    b.includes('clauses') ||
+    b.includes('conditions') ||
+    b.includes('obligations');
+
+  if (b.includes('rent escalation') || b.includes('percentage') || b.includes('commission rate')) {
+    return isCompositeClause ? 'text' : 'percentage';
+  }
+  if (
+    !isCompositeClause &&
+    (/\bamount\b/.test(b) ||
+      /\brent\b/.test(b) ||
+      /\bfee\b/.test(b) ||
+      /\bsalary\b/.test(b) ||
+      /\bprice\b/.test(b) ||
+      /\bdeposit\b/.test(b) ||
+      /\bstipend\b/.test(b) ||
+      /\bbudget\b/.test(b) ||
+      /\bconsideration\b/.test(b) ||
+      /\bvaluation\b/.test(b))
+  ) {
+    return 'currency';
+  }
+  if (!isCompositeClause && (/\bdate\b/.test(b) || /\bdeadline\b/.test(b))) {
+    return 'date';
+  }
+  if (!isCompositeClause && (/\baddress\b/.test(b) || /\bpremises\b/.test(b) || /\bproperty schedule\b/.test(b))) {
+    return 'address';
+  }
+  if (
+    isCompositeClause ||
+    b.includes('scope') ||
+    b.includes('duties') ||
+    b.includes('obligations') ||
+    b.includes('responsibilities') ||
+    b.includes('definition') ||
+    b.includes('exclusions') ||
+    b.includes('deliverables') ||
+    b.includes('statements') ||
+    b.includes('resolution text') ||
+    b.includes('description')
+  ) {
+    return 'textarea';
+  }
   return 'text';
 }
 

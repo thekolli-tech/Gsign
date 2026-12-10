@@ -151,7 +151,27 @@ export const NewAgreementModal: React.FC = () => {
       .getAgreementBuilderSchema(selectedTypeSlug)
       .then((schema) => {
         if (cancelled) return;
-        setBuilderSections(Array.isArray(schema?.sections) ? schema.sections : []);
+        const sections: BuilderSectionSchema[] = Array.isArray(schema?.sections) ? schema.sections : [];
+        setBuilderSections(sections);
+        setBuilderFormData((prev) => {
+          const next: Record<string, any> = {
+            jurisdiction: prev.jurisdiction || 'India',
+            state_name: prev.state_name || 'Karnataka',
+            language: prev.language || 'English',
+            effective_date: prev.effective_date || new Date().toISOString().slice(0, 10),
+            dispute_resolution: prev.dispute_resolution || 'Courts of competent jurisdiction',
+            dispute_city: prev.dispute_city || 'Bengaluru',
+            legal_review_confirmed: true,
+          };
+          for (const sec of sections) {
+            for (const f of sec.fields || []) {
+              if (f.defaultValue !== undefined) {
+                next[f.key] = JSON.parse(JSON.stringify(f.defaultValue));
+              }
+            }
+          }
+          return next;
+        });
       })
       .catch(() => {});
     return () => {
@@ -317,7 +337,7 @@ export const NewAgreementModal: React.FC = () => {
             mergedData.properties = [{ property_address: '[TO BE COMPLETED: Property Address]' }];
           }
         }
-        if (sec.id === 'loan_terms') {
+        if (sec.id === 'loan_terms' || sec.id === 'loan_terms_conditional') {
           mergedData.principal_amount = mergedData.principal_amount ?? (feeAmount || 0);
           mergedData.disbursement_date = mergedData.disbursement_date || today;
         }

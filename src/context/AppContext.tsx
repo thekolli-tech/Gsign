@@ -92,6 +92,7 @@ interface AppContextType {
   setCurrentUser: (user: SessionUser | null) => void;
   entitlements: any | null;
   refreshEntitlements: () => Promise<void>;
+  refreshAgreements: () => Promise<void>;
   authLoading: boolean;
   loadLiveWorkspaceData: (session: {
     userId: string;
@@ -492,6 +493,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
+  const refreshAgreements = useCallback(async () => {
+    try {
+      const agRes = await api.getAgreements();
+      if (Array.isArray(agRes)) {
+        setAgreements(agRes);
+      }
+    } catch {
+      // ignore if unauthenticated
+    }
+  }, []);
+
   const clearWorkspaceState = useCallback(() => {
     setCurrentUser(null);
     setEntitlements(null);
@@ -823,7 +835,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         transitionAgreementStatus,
         deleteDraftAgreement,
         entitlements,
-        refreshEntitlements
+        refreshEntitlements,
+        refreshAgreements
       }}
     >
       {children}

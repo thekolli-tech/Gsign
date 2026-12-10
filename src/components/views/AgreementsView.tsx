@@ -6,6 +6,7 @@ import {
   Eye,
   PenTool,
   FileText,
+  RefreshCw,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AgreementStatus } from '../../types';
@@ -20,8 +21,11 @@ export const AgreementsView: React.FC = () => {
     setNewAgreementModalOpen,
     setRecipientModalOpen,
     setSigningAgreement,
+    refreshAgreements,
     addToast
   } = useApp();
+
+  const [refreshing, setRefreshing] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
@@ -81,6 +85,26 @@ export const AgreementsView: React.FC = () => {
         badge={<GlassBadge tone="brand">{filteredAgreements.length} shown</GlassBadge>}
         actions={
           <>
+            <button
+              type="button"
+              onClick={async () => {
+                if (refreshing) return;
+                setRefreshing(true);
+                try {
+                  await refreshAgreements();
+                  addToast('Refreshed', 'Agreements list updated.', 'success');
+                } finally {
+                  setRefreshing(false);
+                }
+              }}
+              disabled={refreshing}
+              title="Refresh agreements"
+              aria-label="Refresh agreements"
+              className="glass-btn-secondary px-3 py-2 rounded-xl text-xs"
+            >
+              <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+              <span>Refresh</span>
+            </button>
             <button
               onClick={handleExportCSV}
               className="glass-btn-secondary px-3.5 py-2 rounded-xl text-xs"

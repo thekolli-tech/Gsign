@@ -89,7 +89,7 @@ function buildInitialFormData(schema: TypeSchema): Record<string, any> {
 }
 
 export const DynamicAgreementBuilderView: React.FC = () => {
-  const { addToast, setActiveView, refreshEntitlements } = useApp();
+  const { addToast, setActiveView, refreshEntitlements, refreshAgreements } = useApp();
 
   const [step, setStep] = useState<number>(1);
   const [categories, setCategories] = useState<CategoryMeta[]>([]);
@@ -364,6 +364,7 @@ export const DynamicAgreementBuilderView: React.FC = () => {
         initialStatus,
       });
       await refreshEntitlements?.();
+      await refreshAgreements?.();
       addToast(
         initialStatus === 'Draft' ? 'Agreement Draft Created' : 'Agreement Created & Sent',
         `${formData.document_title || activeSchema.name} has been added to Agreements.`,

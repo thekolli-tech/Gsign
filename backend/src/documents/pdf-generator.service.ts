@@ -203,13 +203,6 @@ export class PdfGeneratorService {
         thickness: 0.6,
         color: rgb(0.86, 0.89, 0.93),
       });
-      this.drawSafeText(p, 'GSIGN by Genemax  |  Verified Digital Agreement Platform', {
-        x: 48,
-        y: 20,
-        size: 8,
-        font: regularFont,
-        color: rgb(0.45, 0.5, 0.58),
-      });
       this.drawSafeText(p, `Page ${idx + 1} of ${total}`, {
         x: width - 96,
         y: 20,
