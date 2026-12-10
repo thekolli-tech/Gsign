@@ -1,7 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, forwardRef, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { DatabaseService } from '../database/database.service';
 import { AgreementsService } from './agreements.service';
+import type { SigningService } from '../signing/signing.service';
 import {
   AGREEMENT_CATEGORIES,
   AgreementTypeDefinition,
@@ -69,6 +70,8 @@ export class DynamicBuilderService {
   constructor(
     private readonly db: DatabaseService,
     private readonly agreementsService: AgreementsService,
+    @Optional() @Inject(forwardRef(() => require('../signing/signing.service').SigningService))
+    private readonly signingService?: SigningService,
   ) {}
 
   getCatalog() {
@@ -606,6 +609,31 @@ export class DynamicBuilderService {
       }
     } catch {
       // Non-blocking if migration 025 not yet applied
+    }
+
+    if (payload.initialStatus && payload.initialStatus !== 'Draft' && this.signingService && created?.uuid) {
+      await this.signingService
+        .createSigningRequest(
+          tenantId,
+          user,
+          {
+            agreement_id: created.uuid,
+            sequential: true,
+            recipients: [
+              {
+                name: recipientName,
+                email: recipientEmail,
+                signing_order: 1,
+                is_required: true,
+                sign_method: 'otp_verified',
+                recipient_role: 'SIGNER',
+              },
+            ],
+          },
+          process.env.FRONTEND_URL || process.env.APP_URL || 'https://www.gsign.in',
+          ip,
+        )
+        .catch(() => {});
     }
 
     return created;

@@ -1751,6 +1751,7 @@ export class SigningService {
         owner_name: ownerRow?.full_name || null,
         document_hash: documentHash,
         signer_name: recipient.name,
+        signer_email: recipient.email,
         recipient_email: agreement.recipient_email,
         recipient_name: agreement.recipient_name,
         agreement_number: agreement.agreement_number,
@@ -1804,6 +1805,36 @@ export class SigningService {
                 }
               : {
                   recipientName: result.owner_name || 'Agreement Owner',
+                  agreementNumber: result.agreement_number,
+                  agreementTitle: result.agreement_title,
+                },
+          safeMetadata: { agreement_number: result.agreement_number },
+        })
+        .catch(() => {});
+    }
+
+    if (
+      this.emailService &&
+      result.signer_email &&
+      result.signer_email.toLowerCase() !== String(result.recipient_email || '').toLowerCase() &&
+      result.signer_email.toLowerCase() !== String(result.owner_email || '').toLowerCase()
+    ) {
+      await this.emailService
+        .sendNotification({
+          template: result.agreement_status === 'Partially signed' ? 'agreement_signed' : 'agreement_completed',
+          to: result.signer_email,
+          tenantId: ctx.tenantId,
+          idempotencyKey: `signer_status:${ctx.agreementId}:${result.agreement_status}:${ctx.recipientId}`,
+          payload:
+            result.agreement_status === 'Partially signed'
+              ? {
+                  recipientName: result.signer_name || 'Signatory',
+                  signerName: result.signer_name || 'Signatory',
+                  agreementNumber: result.agreement_number,
+                  agreementTitle: result.agreement_title,
+                }
+              : {
+                  recipientName: result.signer_name || 'Signatory',
                   agreementNumber: result.agreement_number,
                   agreementTitle: result.agreement_title,
                 },
