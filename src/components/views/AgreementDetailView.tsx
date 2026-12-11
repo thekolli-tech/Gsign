@@ -21,6 +21,7 @@ import {
 } from '../../utils/documentManagement';
 import { AgreementModificationsPanel } from '../agreements/AgreementModificationsPanel';
 import { OfferDetailsCard } from '../shared/OfferDetailsCard';
+import { LegalPaperDocument } from '../shared/LegalPaperDocument';
 import { CompletedAgreementSharePanel } from './CompletedAgreementSharePanel';
 
 export const AgreementDetailView: React.FC = () => {
@@ -738,16 +739,23 @@ export const AgreementDetailView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Document Text matching screenshot */}
-              <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-4">
-                <OfferDetailsCard offerDetails={agreement.offerDetails || agreement.offer_details} />
-                <p>
-                  This offer is made to <strong className="text-slate-900 dark:text-white font-semibold">{agreement.recipientName}</strong> for a {agreement.templateType.toLowerCase().includes('offer') ? 'monthly salary' : 'monthly fee'} of <strong className="text-slate-900 dark:text-white font-semibold">₹{agreement.feeAmount.toLocaleString('en-IN')}</strong> for {agreement.period}…
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-normal">
-                  The recipient agrees to the standard covenants, intellectual property assignment clauses, confidentiality protocols, and department guidelines as set out in Schedule A.
-                </p>
-              </div>
+              {/* Legal-Paper Document View */}
+              <LegalPaperDocument
+                companyName={branding?.logoText || 'Organization'}
+                logoUrl={branding?.logoUrl}
+                agreementNumber={agreement.id}
+                templateType={agreement.templateType}
+                department={agreement.department}
+                status={agreement.status}
+                recipientName={agreement.recipientName}
+                recipientEmail={agreement.recipientEmail}
+                feeAmount={agreement.feeAmount}
+                period={agreement.period}
+                content={agreement.content}
+                offerDetails={agreement.offerDetails || agreement.offer_details}
+                documentHash={agreement.documentHash}
+                signatureDataUrl={agreement.signatureDataUrl}
+              />
             </div>
 
             {/* Signature Box (matches screenshot dashed or solid box) */}

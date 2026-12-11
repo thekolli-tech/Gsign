@@ -37,6 +37,7 @@ import {
   getCompletionBannerState,
 } from '../../utils/recipientSigning';
 import { OfferDetailsCard } from '../shared/OfferDetailsCard';
+import { LegalPaperDocument } from '../shared/LegalPaperDocument';
 
 export const RecipientPortalModal: React.FC = () => {
   const {
@@ -573,7 +574,9 @@ export const RecipientPortalModal: React.FC = () => {
         className={`w-full max-h-[90vh] overflow-y-auto transition-all glass-panel-elevated ${
           deviceMode === 'mobile'
             ? 'max-w-[390px] rounded-3xl'
-            : 'max-w-xl rounded-3xl p-6 sm:p-8'
+            : step === 2
+              ? 'max-w-4xl rounded-3xl p-6 sm:p-8'
+              : 'max-w-xl rounded-3xl p-6 sm:p-8'
         }`}
       >
         <div className="p-6 sm:p-7 flex flex-col justify-between min-h-[500px]">
@@ -838,21 +841,26 @@ export const RecipientPortalModal: React.FC = () => {
                         <iframe
                           title="Original PDF Document"
                           src={api.getSigningPortalOriginalPdfUrl(signingToken)}
-                          className="w-full h-56 rounded-lg border border-slate-200 dark:border-slate-800 bg-white"
+                          className="w-full h-96 rounded-lg border border-slate-200 dark:border-slate-800 bg-white"
                         />
                       ) : (
-                        <div className="space-y-2.5">
-                          <OfferDetailsCard
-                            compact
-                            offerDetails={activeAgreement?.offerDetails || activeAgreement?.offer_details || portalData?.offer_details}
-                          />
-                          <div
-                            style={{ fontSize: `${Math.round((12 * zoomLevel) / 100)}px` }}
-                            className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 leading-relaxed max-h-36 overflow-y-auto whitespace-pre-wrap"
-                          >
-                            {pages[safePage - 1]}
-                          </div>
-                        </div>
+                        <LegalPaperDocument
+                          compact={deviceMode === 'mobile'}
+                          companyName={brandTitle}
+                          logoUrl={branding.logoUrl}
+                          agreementNumber={activeAgreement?.agreement_number || activeAgreement?.id}
+                          templateType={activeAgreement?.template_type || activeAgreement?.templateType || 'Agreement'}
+                          department={activeAgreement?.department}
+                          status={activeAgreement?.status}
+                          recipientName={activeRecipient?.name || activeAgreement?.recipient_name || activeAgreement?.recipientName}
+                          recipientEmail={activeRecipient?.email || activeAgreement?.recipient_email || activeAgreement?.recipientEmail}
+                          feeAmount={Number(activeAgreement?.fee_amount ?? activeAgreement?.feeAmount ?? 0)}
+                          period={activeAgreement?.period}
+                          content={activeAgreement?.content || ''}
+                          offerDetails={activeAgreement?.offerDetails || activeAgreement?.offer_details || portalData?.offer_details}
+                          documentHash={activeAgreement?.document_hash || activeAgreement?.documentHash}
+                          zoomLevel={zoomLevel}
+                        />
                       )}
                     </div>
                   );
