@@ -28,6 +28,7 @@ import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import {
   CreateSigningRequestDto,
+  RegisterBiometricCredentialDto,
   RejectSigningDto,
   SubmitSignatureDto,
   VerifyBiometricAssertionDto,
@@ -191,6 +192,30 @@ export class SigningController {
     const origin = originHeader || `${proto}://${hostHeader}`;
     const rpId = hostHeader.split(':')[0] || 'localhost';
     return this.signingService.createBiometricChallenge(token, origin, rpId, req.ip);
+  }
+
+  @Public()
+  @SkipSubscription()
+  @Post('portal/:token/biometric/register')
+  @HttpCode(HttpStatus.OK)
+  async registerBiometricCredential(
+    @Param('token') token: string,
+    @Body() dto: RegisterBiometricCredentialDto,
+    @Req() req: Request,
+  ) {
+    const originHeader = (req.headers.origin as string) || '';
+    const hostHeader = (req.headers.host as string) || 'localhost';
+    const proto = (req.headers['x-forwarded-proto'] as string) || 'https';
+    const origin = originHeader || `${proto}://${hostHeader}`;
+    const rpId = hostHeader.split(':')[0] || 'localhost';
+    return this.signingService.registerBiometricCredential(
+      token,
+      dto,
+      origin,
+      rpId,
+      req.ip,
+      req.headers['user-agent'],
+    );
   }
 
   @Public()

@@ -768,6 +768,26 @@ export const api = {
     return data;
   },
 
+  async registerBiometricCredential(
+    token: string,
+    payload: {
+      challenge_id: string;
+      credential_id: string;
+      client_data_json: string;
+      authenticator_data: string;
+      public_key_spki_der: string;
+    },
+  ) {
+    const res = await fetch(`${API_BASE}/signing/portal/${encodeURIComponent(token)}/biometric/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Biometric device registration failed.');
+    return data;
+  },
+
   async verifyBiometricAssertion(
     token: string,
     payload: {

@@ -290,12 +290,68 @@ export const RecipientPortalModal: React.FC = () => {
     try {
       const chal = await api.requestBiometricChallenge(signingToken);
       if (typeof window === 'undefined' || !window.PublicKeyCredential || !navigator.credentials?.get) {
-        throw new Error('Device Biometric / Passkey Verification is not supported in this browser.');
+        throw new Error('Device Biometric / Screen Lock Verification is not supported in this browser.');
       }
+
+      if (chal.mode === 'register' && navigator.credentials?.create) {
+        const userIdBytes = new TextEncoder().encode(String(chal.user?.id || activeRecipient?.id || 'gsign-recipient'));
+        const cred = (await navigator.credentials.create({
+          publicKey: {
+            challenge: base64UrlToUint8Array(chal.challenge) as BufferSource,
+            rp: { id: chal.rp_id, name: 'GSIGN' },
+            user: {
+              id: userIdBytes,
+              name: String(chal.user?.name || activeRecipient?.email || 'recipient@gsign.in'),
+              displayName: String(chal.user?.displayName || activeRecipient?.name || 'Signatory'),
+            },
+            pubKeyCredParams: [
+              { type: 'public-key', alg: -7 },
+              { type: 'public-key', alg: -257 },
+            ],
+            authenticatorSelection: {
+              userVerification: 'required',
+              residentKey: 'preferred',
+            },
+            timeout: chal.timeout || 60000,
+          },
+        })) as PublicKeyCredential | null;
+
+        if (!cred || !cred.response) {
+          throw new Error('Device biometric / screen lock verification was cancelled.');
+        }
+        const attResp = cred.response as AuthenticatorAttestationResponse & {
+          getPublicKey?: () => ArrayBuffer | null;
+          getAuthenticatorData?: () => ArrayBuffer;
+        };
+        const pubKeyBuf = typeof attResp.getPublicKey === 'function' ? attResp.getPublicKey() : null;
+        const authDataBuf = typeof attResp.getAuthenticatorData === 'function' ? attResp.getAuthenticatorData() : null;
+        if (!pubKeyBuf || !authDataBuf) {
+          throw new Error('Browser did not return WebAuthn public key data. Please update your browser or use Drawn Signature / Thumb Impression.');
+        }
+        const registered = await api.registerBiometricCredential(signingToken, {
+          challenge_id: chal.challenge_id,
+          credential_id: cred.id,
+          client_data_json: bufferToBase64Url(attResp.clientDataJSON),
+          authenticator_data: bufferToBase64Url(authDataBuf),
+          public_key_spki_der: bufferToBase64Url(pubKeyBuf),
+        });
+        setBiometricToken(registered.biometric_verification_token);
+        addToast('Device Verified', 'Device Biometric / Screen Lock verification succeeded.', 'success');
+        return;
+      }
+
+      const allowCredentials = Array.isArray(chal.registered_credential_ids) && chal.registered_credential_ids.length > 0
+        ? chal.registered_credential_ids.map((id: string) => ({
+            type: 'public-key' as const,
+            id: base64UrlToUint8Array(id) as BufferSource,
+          }))
+        : undefined;
+
       const assertion = (await navigator.credentials.get({
         publicKey: {
           challenge: base64UrlToUint8Array(chal.challenge) as BufferSource,
           rpId: chal.rp_id,
+          ...(allowCredentials ? { allowCredentials } : {}),
           userVerification: 'required',
           timeout: chal.timeout || 60000,
         },
@@ -313,7 +369,7 @@ export const RecipientPortalModal: React.FC = () => {
         signature: bufferToBase64Url(resp.signature),
       });
       setBiometricToken(verified.biometric_verification_token);
-      addToast('Device Verified', 'Device Biometric / Passkey Verification succeeded.', 'success');
+      addToast('Device Verified', 'Device Biometric / Screen Lock verification succeeded.', 'success');
     } catch (err: any) {
       const msg =
         err?.name === 'NotAllowedError'
@@ -361,7 +417,12 @@ export const RecipientPortalModal: React.FC = () => {
       addToast('Required Fields Missing', fieldCheck.errors[0], 'warning');
       return;
     }
-    if (selectedSigningMethod === 'digital_thumb_impression') {
+    if (selectedSigningMethod === 'device_biometric') {
+      if (!biometricToken) {
+        addToast('Verification Required', 'Please complete Device Biometric / Screen Lock Verification first.', 'warning');
+        return;
+      }
+    } else if (selectedSigningMethod === 'digital_thumb_impression') {
       if (!thumbImpression?.data_url) {
         addToast('Thumb Impression Required', 'Please capture or upload your thumb impression before submitting.', 'warning');
         return;
@@ -375,10 +436,6 @@ export const RecipientPortalModal: React.FC = () => {
       addToast('Signature Required', 'Please draw your signature before submitting', 'warning');
       return;
     }
-    if (selectedSigningMethod === 'device_biometric' && !biometricToken) {
-      addToast('Verification Required', 'Please complete Device Biometric / Passkey Verification first.', 'warning');
-      return;
-    }
     if (!consentChecked) {
       addToast('Consent Required', 'Please confirm acknowledgment checkbox', 'warning');
       return;
@@ -387,11 +444,13 @@ export const RecipientPortalModal: React.FC = () => {
     const sigData =
       selectedSigningMethod === 'digital_thumb_impression' && thumbImpression
         ? thumbImpression.data_url
-        : signatureCaptureMode === 'typed'
-          ? renderTypedSignatureDataUrl(typedSignatureText, typedSignatureFont)
-          : canvasRef.current
-            ? canvasRef.current.toDataURL('image/png')
-            : '';
+        : selectedSigningMethod === 'device_biometric' && !hasDrawn && !typedSignatureText.trim()
+          ? renderTypedSignatureDataUrl(activeRecipient?.name || 'Biometrically Verified', 'serif')
+          : signatureCaptureMode === 'typed'
+            ? renderTypedSignatureDataUrl(typedSignatureText, typedSignatureFont)
+            : canvasRef.current
+              ? canvasRef.current.toDataURL('image/png')
+              : '';
     const consentText =
       selectedSigningMethod === 'digital_thumb_impression'
         ? `I have read the full agreement and consent to include my captured ${thumbImpression?.thumb_type || 'right'} digital thumb impression in this agreement.`
@@ -965,7 +1024,7 @@ export const RecipientPortalModal: React.FC = () => {
                       )}
                     </div>
                     <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                      Uses your device passkey or OS user verification (Touch ID, Face ID, Windows Hello, or PIN). Verification alone does not sign until you consent and submit below.
+                      On mobile, this prompts your fingerprint, Face ID, or device screen lock. On desktop, it prompts Windows Hello, Touch ID, or a connected biometric authenticator.
                     </p>
                     {biometricError && (
                       <div className="text-[11px] text-rose-600 dark:text-rose-400">{biometricError}</div>
@@ -979,8 +1038,8 @@ export const RecipientPortalModal: React.FC = () => {
                       {biometricVerifying
                         ? 'Verifying Device...'
                         : biometricToken
-                          ? 'Re-verify Device'
-                          : 'Verify with Device Passkey'}
+                          ? 'Re-verify Device Biometric'
+                          : 'Verify with Fingerprint / Screen Lock / Biometric'}
                     </button>
                   </div>
                 )}
@@ -1122,13 +1181,43 @@ export const RecipientPortalModal: React.FC = () => {
 
                 <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px]">
                   <span className="text-slate-600 dark:text-slate-400">
-                    Required steps: {Number(selectedSigningMethod === 'digital_thumb_impression' ? Boolean(thumbImpression) : hasDrawn) + Number(consentChecked)} of 2 completed
+                    Required steps:{' '}
+                    {Number(
+                      selectedSigningMethod === 'digital_thumb_impression'
+                        ? Boolean(thumbImpression)
+                        : selectedSigningMethod === 'device_biometric'
+                          ? Boolean(biometricToken)
+                          : signatureCaptureMode === 'typed'
+                            ? Boolean(typedSignatureText.trim())
+                            : hasDrawn,
+                    ) + Number(consentChecked)}{' '}
+                    of 2 completed
                   </span>
                   <div className="flex items-center gap-2 font-medium">
-                    <span className={(selectedSigningMethod === 'digital_thumb_impression' ? Boolean(thumbImpression) : hasDrawn) ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
-                      {(selectedSigningMethod === 'digital_thumb_impression' ? Boolean(thumbImpression) : hasDrawn)
-                        ? selectedSigningMethod === 'digital_thumb_impression' ? '✓ Thumb Impression' : '✓ Signature'
-                        : selectedSigningMethod === 'digital_thumb_impression' ? '• Thumb Impression' : '• Signature'}
+                    <span
+                      className={
+                        (selectedSigningMethod === 'digital_thumb_impression'
+                          ? Boolean(thumbImpression)
+                          : selectedSigningMethod === 'device_biometric'
+                            ? Boolean(biometricToken)
+                            : signatureCaptureMode === 'typed'
+                              ? Boolean(typedSignatureText.trim())
+                              : hasDrawn)
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-amber-600 dark:text-amber-400'
+                      }
+                    >
+                      {selectedSigningMethod === 'digital_thumb_impression'
+                        ? Boolean(thumbImpression)
+                          ? '✓ Thumb Impression'
+                          : '• Thumb Impression'
+                        : selectedSigningMethod === 'device_biometric'
+                          ? Boolean(biometricToken)
+                            ? '✓ Device Biometric'
+                            : '• Device Biometric'
+                          : (signatureCaptureMode === 'typed' ? Boolean(typedSignatureText.trim()) : hasDrawn)
+                            ? '✓ Signature'
+                            : '• Signature'}
                     </span>
                     <span className={consentChecked ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
                       {consentChecked ? '✓ Consent' : '• Consent'}

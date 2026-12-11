@@ -21,6 +21,7 @@ import { CustomDomainsService } from '../tenants/custom-domains.service';
 import { ModificationRequestsService, ModificationUploadedFile } from '../agreements/modification-requests.service';
 import {
   CreateSigningRequestDto,
+  RegisterBiometricCredentialDto,
   RejectSigningDto,
   SubmitSignatureDto,
   VerifyBiometricAssertionDto,
@@ -1097,19 +1098,54 @@ export class SigningService {
     };
   }
 
+  private async getRecipientWebAuthnCredentials(subjectId: string) {
+    const store = this.getCredentialStore();
+    const creds: Array<{ credentialId: string; publicKeySpkiPem: string; signCount: number; revokedAt?: string | null }> = [];
+    try {
+      const raw = await this.redis.get(`signing:webauthn:creds:${subjectId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          for (const item of parsed) {
+            if (item?.credentialId && item?.publicKeySpkiPem) creds.push(item);
+          }
+        }
+      }
+    } catch {
+      // ignore redis read errors
+    }
+    return { creds, store };
+  }
+
+  private async saveRecipientWebAuthnCredential(
+    subjectId: string,
+    record: { credentialId: string; publicKeySpkiPem: string; signCount: number },
+  ) {
+    const { creds, store } = await this.getRecipientWebAuthnCredentials(subjectId);
+    const filtered = creds.filter((c) => c.credentialId !== record.credentialId);
+    filtered.push(record);
+    await this.redis
+      .setex(`signing:webauthn:creds:${subjectId}`, 7 * 24 * 3600, JSON.stringify(filtered))
+      .catch(() => {});
+    await store.registerCredential({
+      credentialId: record.credentialId,
+      subjectId,
+      publicKeySpkiPem: record.publicKeySpkiPem,
+      signCount: record.signCount,
+    });
+  }
+
   async getBiometricCapabilities(rawToken: string) {
     const ctx = await this.resolveRecipientContextByToken(rawToken);
-    const hasTrustedCredential = await this.getCredentialStore().hasActiveCredentialsForSubject(
-      ctx.recipientId,
-    );
+    const { creds, store } = await this.getRecipientWebAuthnCredentials(ctx.recipientId);
+    const hasStoreCred = await store.hasActiveCredentialsForSubject(ctx.recipientId);
+    const registered = creds.length > 0 || hasStoreCred;
     return {
       device_webauthn: {
-        available: hasTrustedCredential,
-        label: 'Device Biometric / Passkey Verification',
-        reason: hasTrustedCredential
-          ? undefined
-          : 'No registered trusted passkey/device credential exists for this recipient. Use Drawn Signature, OTP, or Digital Thumb Impression.',
-        note: 'Uses browser WebAuthn user verification (platform passkey, Touch ID, Face ID, Windows Hello, or device PIN).',
+        available: true,
+        registered,
+        label: 'Device Biometric / Screen Lock',
+        note: 'Uses mobile fingerprint / Face ID / screen lock or desktop biometric authentication (Windows Hello, Touch ID, security key) via WebAuthn.',
       },
       dedicated_scanner: this.getScannerAdapter().getStatus(),
       approved_service: this.getApprovedBiometricAdapter().getStatus(),
@@ -1135,14 +1171,15 @@ export class SigningService {
     const tokenHash = this.hashValue(rawToken || '');
     await this.enforceRateLimit(`rate:signing:bio_chal:ip:${ip || 'unknown'}`, 20, 900);
     const ctx = await this.resolveRecipientContextByToken(rawToken);
-    const hasTrustedCredential = await this.getCredentialStore().hasActiveCredentialsForSubject(
-      ctx.recipientId,
-    );
-    if (!hasTrustedCredential) {
-      throw new ForbiddenException(
-        'No registered trusted passkey/device credential found for this recipient.',
+    const { creds } = await this.getRecipientWebAuthnCredentials(ctx.recipientId);
+    const recipientRow = await this.db.executeWithTenantContext(ctx.tenantId, async (client) => {
+      const r = await client.query(
+        `SELECT id, name, email FROM signing_recipients WHERE id = $1::uuid LIMIT 1`,
+        [ctx.recipientId],
       );
-    }
+      return r.rows[0] || { id: ctx.recipientId, name: 'Signatory', email: 'recipient@gsign.in' };
+    });
+
     const verifier = this.getWebAuthnVerifier();
     const { challengeId, challenge } = verifier.generateChallenge();
 
@@ -1166,7 +1203,7 @@ export class SigningService {
         [
           ctx.tenantId,
           ctx.agreementId,
-          'Recipient initiated Device Biometric / Passkey verification challenge',
+          'Recipient initiated Device Biometric / Screen Lock verification challenge',
           ip || null,
         ],
       );
@@ -1189,6 +1226,101 @@ export class SigningService {
       timeout: 60000,
       user_verification: 'required',
       provider_category: 'device_webauthn',
+      mode: creds.length > 0 ? 'authenticate' : 'register',
+      registered_credential_ids: creds.map((c) => c.credentialId),
+      user: {
+        id: ctx.recipientId,
+        name: recipientRow.email || 'recipient@gsign.in',
+        displayName: recipientRow.name || 'Signatory',
+      },
+    };
+  }
+
+  async registerBiometricCredential(
+    rawToken: string,
+    dto: RegisterBiometricCredentialDto,
+    origin: string,
+    rpId: string,
+    ip?: string,
+    userAgent?: string,
+  ) {
+    const tokenHash = this.hashValue(rawToken || '');
+    const ctx = await this.resolveRecipientContextByToken(rawToken);
+    const redisKey = `signing:webauthn:challenge:${tokenHash}:${dto.challenge_id}`;
+    const storedRaw = await this.atomicConsumeRedisKey(redisKey);
+    if (!storedRaw) {
+      throw new ForbiddenException('Biometric challenge expired, invalid, or already used.');
+    }
+    let stored: { recipientId: string; agreementId: string; challenge: string; origin: string; rpId: string };
+    try {
+      stored = JSON.parse(storedRaw);
+    } catch {
+      throw new ForbiddenException('Malformed stored biometric challenge.');
+    }
+    if (stored.recipientId !== ctx.recipientId || stored.agreementId !== ctx.agreementId) {
+      throw new ForbiddenException('Biometric challenge does not match this recipient session.');
+    }
+
+    const verifier = this.getWebAuthnVerifier();
+    const reg = verifier.verifyRegistration({
+      credential_id: dto.credential_id,
+      client_data_json: dto.client_data_json,
+      authenticator_data: dto.authenticator_data,
+      public_key_spki_der: dto.public_key_spki_der,
+      expected_rp_id: stored.rpId || rpId,
+      expected_origin: stored.origin || origin,
+      expected_challenge: stored.challenge,
+    });
+
+    await this.saveRecipientWebAuthnCredential(ctx.recipientId, {
+      credentialId: reg.credentialId,
+      publicKeySpkiPem: reg.publicKeySpkiPem,
+      signCount: reg.signCount,
+    });
+
+    const issued = verifier.issueVerificationToken({
+      recipientId: ctx.recipientId,
+      agreementId: ctx.agreementId,
+      signingRequestId: ctx.signingRequestId,
+      providerCategory: 'device_webauthn',
+      referenceId: dto.challenge_id,
+    });
+    await this.redis.setex(`signing:biometric:jti:${issued.jti}`, issued.ttlSeconds, '1');
+
+    await this.db.executeWithTenantContext(ctx.tenantId, async (client) => {
+      await client.query(
+        `INSERT INTO agreement_events (tenant_id, agreement_id, title, description, event_type, ip_address, device_info)
+         VALUES ($1::uuid, $2::uuid, 'Device Biometric / Screen Lock Verified', $3::text, 'consent', $4::varchar, $5::text)`,
+        [
+          ctx.tenantId,
+          ctx.agreementId,
+          `Device Biometric / Screen Lock verification succeeded (ref: ${dto.challenge_id.slice(0, 12)})`,
+          ip || null,
+          userAgent || null,
+        ],
+      );
+      await client.query(
+        `INSERT INTO audit_logs (actor_role, action, target_type, target_id, tenant_id, metadata, ip_address, user_agent)
+         VALUES ('Recipient', 'BIOMETRIC_AUTH_VERIFIED', 'agreement', $1::varchar, $2::uuid, $3::jsonb, $4::varchar, $5::text)`,
+        [
+          ctx.agreementId,
+          ctx.tenantId,
+          JSON.stringify({
+            provider_category: 'device_webauthn',
+            reference_id: dto.challenge_id,
+            enrolled: true,
+          }),
+          ip || null,
+          userAgent || null,
+        ],
+      );
+    });
+
+    return {
+      verified: true,
+      provider_category: 'device_webauthn',
+      biometric_verification_token: issued.token,
+      expires_in_seconds: issued.ttlSeconds,
     };
   }
 
@@ -1220,8 +1352,10 @@ export class SigningService {
       throw new ForbiddenException('Biometric challenge does not match this recipient session.');
     }
 
-    const store = this.getCredentialStore();
-    const trustedCred = await store.findCredentialForSubject(ctx.recipientId, dto.credential_id);
+    const { creds, store } = await this.getRecipientWebAuthnCredentials(ctx.recipientId);
+    const trustedCred =
+      creds.find((c) => c.credentialId === dto.credential_id) ||
+      (await store.findCredentialForSubject(ctx.recipientId, dto.credential_id));
     if (!trustedCred) {
       throw new ForbiddenException('Credential is not registered or trusted for this recipient.');
     }

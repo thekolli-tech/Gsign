@@ -130,6 +130,33 @@ export class ThumbImpressionInputDto {
   mime_type!: 'image/png' | 'image/jpeg';
 }
 
+export class RegisterBiometricCredentialDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  challenge_id!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(512)
+  credential_id!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(4096)
+  client_data_json!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(4096)
+  authenticator_data!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(4096)
+  public_key_spki_der!: string;
+}
+
 export class VerifyBiometricAssertionDto {
   @IsString()
   @IsNotEmpty()
