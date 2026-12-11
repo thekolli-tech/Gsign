@@ -187,7 +187,10 @@ export const RecipientPortalModal: React.FC = () => {
   };
 
   const handleRequestOtp = async () => {
-    if (!signingToken) return;
+    if (!signingToken) {
+      addToast('Signing Link Missing', 'Please open this agreement via its signing link or click Sign again.', 'error');
+      return;
+    }
     setSubmitting(true);
     try {
       await api.requestSigningOtp(signingToken);
@@ -591,54 +594,56 @@ export const RecipientPortalModal: React.FC = () => {
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !submitting) handleClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/60"
     >
-      {/* Top Device switcher & Close button bar */}
-      <div className="absolute top-4 right-4 flex items-center gap-2.5 z-50">
-        <div className="flex items-center bg-slate-900 border border-slate-700 rounded-lg p-0.5 text-slate-300 text-xs">
-          <button
-            type="button"
-            onClick={() => setDeviceMode('mobile')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded font-medium transition-colors ${
-              deviceMode === 'mobile' ? 'bg-slate-700 text-white' : 'hover:text-white'
-            }`}
-          >
-            <Smartphone size={13} />
-            <span>Mobile</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setDeviceMode('desktop')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded font-medium transition-colors ${
-              deviceMode === 'desktop' ? 'bg-slate-700 text-white' : 'hover:text-white'
-            }`}
-          >
-            <Monitor size={13} />
-            <span>Desktop</span>
-          </button>
-        </div>
-
-        <button
-          type="button"
-          aria-label="Close signing portal"
-          onClick={handleClose}
-          className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-400 hover:text-white transition-colors"
-        >
-          <X size={16} />
-        </button>
-      </div>
-
       {/* Main Container: Mobile Frame vs Desktop */}
       <div
-        className={`w-full max-h-[90vh] overflow-y-auto transition-all glass-panel-elevated ${
+        className={`w-full max-h-[88vh] overflow-y-auto transition-all glass-panel-elevated ${
           deviceMode === 'mobile'
             ? 'max-w-[390px] rounded-3xl'
             : step === 2
-              ? 'max-w-4xl rounded-3xl p-6 sm:p-8'
-              : 'max-w-xl rounded-3xl p-6 sm:p-8'
+              ? 'max-w-4xl rounded-3xl p-4 sm:p-6'
+              : 'max-w-xl rounded-3xl p-4 sm:p-6'
         }`}
       >
-        <div className="p-6 sm:p-7 flex flex-col justify-between min-h-[500px]">
+        {/* Clean In-Modal Top Controls (never overlaps device status bar) */}
+        <div className="px-5 pt-4 pb-2 flex items-center justify-between gap-2 border-b border-slate-200/50 dark:border-slate-800/60">
+          <div className="hidden sm:flex items-center bg-slate-900/90 border border-slate-700 rounded-lg p-0.5 text-slate-300 text-xs">
+            <button
+              type="button"
+              onClick={() => setDeviceMode('mobile')}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded font-medium transition-colors ${
+                deviceMode === 'mobile' ? 'bg-slate-700 text-white' : 'hover:text-white'
+              }`}
+            >
+              <Smartphone size={13} />
+              <span>Mobile</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setDeviceMode('desktop')}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded font-medium transition-colors ${
+                deviceMode === 'desktop' ? 'bg-slate-700 text-white' : 'hover:text-white'
+              }`}
+            >
+              <Monitor size={13} />
+              <span>Desktop</span>
+            </button>
+          </div>
+          <span className="sm:hidden text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Secure Signing Portal
+          </span>
+          <button
+            type="button"
+            aria-label="Close signing portal"
+            onClick={handleClose}
+            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="p-5 sm:p-6 flex flex-col justify-between min-h-[460px]">
           {loadingPortal && (
             <div className="flex-1 flex flex-col items-center justify-center text-xs text-slate-500 space-y-2">
               <div className="w-6 h-6 border-2 border-brand-600 border-t-transparent rounded-full animate-spin" />

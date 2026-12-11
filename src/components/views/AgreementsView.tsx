@@ -9,7 +9,8 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { AgreementStatus } from '../../types';
+import { api } from '../../services/api';
+import { Agreement, AgreementStatus } from '../../types';
 import { canSignAgreementStatus } from '../../utils/agreementUi';
 import { GlassBadge, GlassCard, GlassEmptyState, GlassPageHeader } from '../ui/GlassPrimitives';
 
@@ -21,11 +22,65 @@ export const AgreementsView: React.FC = () => {
     setNewAgreementModalOpen,
     setRecipientModalOpen,
     setSigningAgreement,
+    setSigningToken,
     refreshAgreements,
     addToast
   } = useApp();
 
   const [refreshing, setRefreshing] = useState(false);
+  const [openingSignId, setOpeningSignId] = useState<string | null>(null);
+
+  const handleOpenSign = async (ag: Agreement) => {
+    const agUuid = (ag as any).uuid || ag.id;
+    setOpeningSignId(ag.id);
+    try {
+      const existing = await api.getSigningRequestsForAgreement(agUuid).catch(() => ({ requests: [], recipients: [] }));
+      const activeReq = Array.isArray(existing?.requests)
+        ? existing.requests.find((r: any) => r.status === 'ACTIVE')
+        : null;
+      const pendingRec = activeReq && Array.isArray(existing?.recipients)
+        ? existing.recipients.find(
+            (rec: any) =>
+              rec.signing_request_id === activeReq.id &&
+              ['PENDING', 'VIEWED', 'OTP_VERIFIED', 'EXPIRED'].includes(String(rec.status || '').toUpperCase()),
+          )
+        : null;
+
+      let token: string | null = null;
+      if (activeReq && pendingRec) {
+        const resent = await api.resendSigningRecipientInvite(activeReq.id, pendingRec.id);
+        token = resent?.recipient?.signing_token || null;
+      } else {
+        const created = await api.createSigningRequest({
+          agreement_id: agUuid,
+          sequential: true,
+          recipients: [
+            {
+              name: ag.recipientName,
+              email: ag.recipientEmail,
+              signing_order: 1,
+              is_required: true,
+              sign_method: ag.signMethod || 'basic_drawn',
+              recipient_role: 'SIGNER',
+            },
+          ],
+        });
+        token = created?.recipients?.[0]?.signing_token || null;
+      }
+
+      if (!token) {
+        addToast('Signing Link Unavailable', 'Could not open signing portal for this agreement.', 'error');
+        return;
+      }
+      setSigningAgreement(ag);
+      setSigningToken(token);
+      setRecipientModalOpen(true);
+    } catch (err: any) {
+      addToast('Signing Error', err?.message || 'Unable to open signing portal.', 'error');
+    } finally {
+      setOpeningSignId(null);
+    }
+  };
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
@@ -270,14 +325,12 @@ export const AgreementsView: React.FC = () => {
                         {canSignAgreementStatus(ag.status) && (
                           <button
                             type="button"
-                            onClick={() => {
-                              setSigningAgreement(ag);
-                              setRecipientModalOpen(true);
-                            }}
-                            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-500/10 text-brand-700 dark:text-brand-300 hover:bg-brand-500/20 border border-brand-500/20 flex items-center gap-1 transition-colors cursor-pointer"
+                            disabled={openingSignId === ag.id}
+                            onClick={() => void handleOpenSign(ag)}
+                            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-500/10 text-brand-700 dark:text-brand-300 hover:bg-brand-500/20 border border-brand-500/20 flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                           >
                             <PenTool size={11} />
-                            Sign
+                            {openingSignId === ag.id ? 'Opening...' : 'Sign'}
                           </button>
                         )}
                         <button
