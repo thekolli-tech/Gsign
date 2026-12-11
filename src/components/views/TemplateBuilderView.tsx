@@ -15,7 +15,8 @@ import {
   Save,
   Copy,
   Archive,
-  Trash2
+  Trash2,
+  FileText,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
@@ -24,6 +25,7 @@ import {
   normalizeFieldCoordinates,
   renderTemplateContent,
 } from '../../utils/documentPreparation';
+import { DynamicAgreementBuilderView } from './DynamicAgreementBuilderView';
 
 const DEFAULT_FIELDS: TemplateField[] = [
   {
@@ -88,6 +90,9 @@ const DEFAULT_CONTENT = DOCUMENT_TYPE_PRESETS['Offer Letter'].content;
 export const TemplateBuilderView: React.FC = () => {
   const { templates, setTemplates, addToast, currentRole, setNewAgreementModalOpen } = useApp();
   const isSuperAdmin = currentRole === 'super_admin' || currentRole === 'platform_owner';
+  const [templateMode, setTemplateMode] = useState<'legal_paper' | 'custom_fields'>(
+    isSuperAdmin ? 'custom_fields' : 'legal_paper',
+  );
 
   const [activeTemplateId, setActiveTemplateId] = useState<string | null>(null);
   const [name, setName] = useState('Employment Offer Letter');
@@ -324,6 +329,38 @@ export const TemplateBuilderView: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Mode Switcher: Legal-Paper Templates vs Custom Field Templates */}
+      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl glass-surface-subtle w-fit">
+        <button
+          type="button"
+          onClick={() => setTemplateMode('legal_paper')}
+          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+            templateMode === 'legal_paper'
+              ? 'bg-brand-600 text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800/60'
+          }`}
+        >
+          <FileText size={14} />
+          <span>Legal-Paper Templates (94 Types)</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTemplateMode('custom_fields')}
+          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+            templateMode === 'custom_fields'
+              ? 'bg-brand-600 text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800/60'
+          }`}
+        >
+          <PenTool size={14} />
+          <span>Saved &amp; Custom Field Templates</span>
+        </button>
+      </div>
+
+      {templateMode === 'legal_paper' ? (
+        <DynamicAgreementBuilderView />
+      ) : (
+      <>
       {/* Header bar */}
       <div className="flex flex-col gap-4">
         <div className="space-y-1 min-w-0">
@@ -794,6 +831,8 @@ export const TemplateBuilderView: React.FC = () => {
         </div>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 };
