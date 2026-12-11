@@ -208,7 +208,7 @@ const AppContent: React.FC = () => {
 
   if (isStandaloneView) {
     return (
-      <div className="min-h-screen glass-canvas text-slate-900 dark:text-slate-100 transition-colors duration-200">
+      <div className="min-h-screen glass-canvas text-slate-900 dark:text-slate-100 transition-colors duration-200 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <Suspense fallback={<ViewSkeleton />}>
           <div key={activeView} className="glass-page-enter">
             {renderActiveView()}
@@ -223,7 +223,7 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen glass-canvas text-slate-900 dark:text-slate-100 antialiased selection:bg-violet-500 selection:text-white transition-colors duration-200 overflow-x-hidden p-0 sm:p-3 lg:p-5">
+    <div className="min-h-screen glass-canvas text-slate-900 dark:text-slate-100 antialiased selection:bg-violet-500 selection:text-white transition-colors duration-200 overflow-x-hidden p-2 sm:p-3 lg:p-5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-violet-600 focus:text-white focus:text-xs focus:font-medium"
@@ -256,7 +256,7 @@ const AppContent: React.FC = () => {
           onClick={() => setActiveView('support_desk')}
           title="Support Desk"
           aria-label="Open Support Desk"
-          className="fixed bottom-5 right-5 z-30 h-12 w-12 rounded-2xl glass-btn-primary shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+          className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-30 h-12 w-12 rounded-2xl glass-btn-primary shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer"
         >
           <LifeBuoy size={22} />
         </button>

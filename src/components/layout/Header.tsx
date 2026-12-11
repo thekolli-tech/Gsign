@@ -99,18 +99,18 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
   const firstName = currentUser?.fullName?.split(' ')[0] || 'there';
 
   return (
-    <header className="w-full py-2 px-1 sm:px-2 flex flex-wrap items-center justify-between gap-3 transition-colors duration-200">
+    <header className="w-full py-2 px-1 sm:px-2 flex items-center justify-between gap-2.5 sm:gap-3 transition-colors duration-200">
       {/* Mobile Menu + Welcome / View Title */}
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
         <button
           type="button"
           onClick={onOpenMenu}
           aria-label="Open navigation menu"
-          className="lg:hidden p-2.5 rounded-full glass-btn-secondary flex-shrink-0"
+          className="lg:hidden p-2 rounded-xl glass-btn-secondary flex-shrink-0"
         >
           <Menu size={17} />
         </button>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight truncate">
             {activeView === 'dashboard' ? `Welcome back, ${firstName}!` : titleInfo.main}
           </h2>
@@ -122,6 +122,16 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu }) => {
 
       {/* Center Pill Search with embedded "Use AI help" + Circular Frosted Actions */}
       <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+        {!isRootAdmin && (
+          <button
+            type="button"
+            onClick={() => setActiveView('ai_assistant')}
+            className="md:hidden glass-ai-pill px-2.5 py-1.5 text-[11px] shrink-0"
+          >
+            <Sparkles size={11} />
+            <span>AI Help</span>
+          </button>
+        )}
         {/* Search Pill matching reference */}
         <div className="hidden md:block relative w-64 lg:w-80">
           <div className="flex items-center glass-panel rounded-full pl-3.5 pr-1.5 py-1 text-sm focus-within:ring-2 focus-within:ring-violet-400/30 transition-all">
