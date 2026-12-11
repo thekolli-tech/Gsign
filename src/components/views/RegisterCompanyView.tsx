@@ -5,6 +5,7 @@ import { api } from '../../services/api';
 import { RazorpayCheckoutController } from '../../utils/razorpayCheckout';
 import { calculatePlanPricing } from '../../utils/pricing';
 import { ThemeLogo } from '../shared/ThemeLogo';
+import { PublicTopNav } from '../shared/PublicTopNav';
 
 export const RegisterCompanyView: React.FC = () => {
   const { branding, setActiveView, addToast, preselectedPlan, setPreselectedPlan } = useApp();
@@ -353,32 +354,7 @@ export const RegisterCompanyView: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col justify-between glass-canvas text-slate-900 dark:text-slate-100 p-4 transition-colors duration-200">
-      {/* Header */}
-      <div className="max-w-4xl w-full mx-auto flex items-center justify-between py-3">
-        <div className="flex items-center gap-3">
-          <ThemeLogo
-            customLogoUrl={branding.logoUrl}
-            alt="GSIGN"
-            className="h-8 w-auto max-w-[160px] object-contain cursor-pointer"
-            onClick={() => setActiveView('landing')}
-          />
-        </div>
-        <div className="flex items-center gap-4 text-xs font-medium">
-          <button
-            onClick={() => setActiveView('landing')}
-            className="text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
-          >
-            Home
-          </button>
-          <span className="text-slate-500">Already registered?</span>
-          <button
-            onClick={() => setActiveView('signin')}
-            className="text-brand-600 dark:text-brand-400 hover:underline font-semibold"
-          >
-            Sign in
-          </button>
-        </div>
-      </div>
+      <PublicTopNav active="register_company" />
 
       {/* Main Container */}
       <div className="flex-1 flex items-center justify-center p-4">

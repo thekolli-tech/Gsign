@@ -3,6 +3,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { ThemeLogo } from '../shared/ThemeLogo';
+import { PublicTopNav } from '../shared/PublicTopNav';
 
 export const SignInView: React.FC = () => {
   const { branding, setActiveView, setCurrentRole, loadLiveWorkspaceData, addToast } = useApp();
@@ -152,43 +153,7 @@ export const SignInView: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col justify-between glass-canvas text-slate-900 dark:text-slate-100 p-4 transition-colors duration-200">
-      {/* Top Header Navigation */}
-      <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-2.5 px-4 rounded-2xl glass-panel">
-        <div className="flex items-center gap-3">
-          <ThemeLogo
-            customLogoUrl={branding.logoUrl}
-            alt="GSIGN"
-            className="h-8 w-auto max-w-[160px] object-contain cursor-pointer"
-            onClick={() => setActiveView('landing')}
-          />
-        </div>
-        <div className="flex items-center gap-2.5 sm:gap-4 text-xs font-medium shrink-0">
-          <button
-            onClick={() => setActiveView('landing')}
-            className="whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer"
-          >
-            Home
-          </button>
-          <button
-            onClick={() => setActiveView('pricing')}
-            className="whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer"
-          >
-            Pricing
-          </button>
-          <button
-            onClick={() => setActiveView('contact_sales')}
-            className="hidden sm:inline whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer"
-          >
-            Contact Sales
-          </button>
-          <button
-            onClick={() => setActiveView('register_company')}
-            className="glass-btn-primary whitespace-nowrap shrink-0 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs"
-          >
-            Register Company
-          </button>
-        </div>
-      </div>
+      <PublicTopNav active="signin" />
 
       {/* Main Login Card */}
       <div className="flex-1 flex items-center justify-center p-4">

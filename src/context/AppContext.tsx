@@ -214,11 +214,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const saved = sessionStorage.getItem('gsign_active_view') as ActiveView | null;
     if (
       saved &&
-      ['landing', 'signin', 'register_company', 'pricing', 'contact_sales', 'privacy_policy', 'terms_conditions'].includes(saved)
+      ['signin', 'register_company', 'pricing', 'contact_sales', 'privacy_policy', 'terms_conditions'].includes(saved)
     ) {
       return saved;
     }
-    return 'landing';
+    return 'signin';
   });
   const [currentRole, setCurrentRole] = useState<UserRole>('company_admin');
   const [currentUser, setCurrentUser] = useState<SessionUser | null>(null);
@@ -293,7 +293,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isPublicView: (view) => PUBLIC_VIEWS.has(view),
         getViewFromPath,
         defaultAuthenticatedView: 'dashboard',
-        defaultPublicView: 'landing',
+        defaultPublicView: 'signin',
         blockedAuthenticatedViews: ['signin', 'register_company', 'accept_invite'],
       });
 

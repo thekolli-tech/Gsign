@@ -1,17 +1,16 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { LifeBuoy } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
+import { initAutoUpdateWatcher } from './utils/autoUpdate';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { ToastContainer } from './components/layout/Toast';
 import { ViewSkeleton } from './components/layout/ViewSkeleton';
-const WalkingRobotGuide = React.lazy(() => import('./components/landing/WalkingRobotGuide').then(m => ({ default: m.WalkingRobotGuide })));
 
 // Core synchronous views for instant first paint
 import { DashboardView } from './components/views/DashboardView';
 import { SignInView } from './components/views/SignInView';
-import { LandingPageView } from './components/views/LandingPageView';
 
 // Lazy-loaded views for ultra-fast bundle size and instant navigation
 const AgreementsView = React.lazy(() => import('./components/views/AgreementsView').then(m => ({ default: m.AgreementsView })));
@@ -66,6 +65,10 @@ const AppContent: React.FC = () => {
   const { activeView, setActiveView, authLoading, currentRole, entitlements } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const isRootAdmin = currentRole === 'platform_owner' || currentRole === 'super_admin';
+
+  useEffect(() => {
+    return initAutoUpdateWatcher();
+  }, []);
 
   if (authLoading) {
     return (
@@ -165,7 +168,6 @@ const AppContent: React.FC = () => {
       case 'superadmin_sales_inquiries':
         return isRootAdmin ? <SuperAdminSalesInquiriesView /> : <DashboardView />;
       case 'landing':
-        return <LandingPageView />;
       case 'signin':
         return <SignInView />;
       case 'register_company':
@@ -214,7 +216,6 @@ const AppContent: React.FC = () => {
         </Suspense>
         <Suspense fallback={null}>
           <RecipientPortalModal />
-          <WalkingRobotGuide />
         </Suspense>
         <ToastContainer />
       </div>

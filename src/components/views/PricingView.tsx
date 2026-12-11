@@ -12,10 +12,10 @@ import {
   formatInrAmount,
   getPricingViewState,
 } from '../../utils/pricing';
-import { ThemeLogo } from '../shared/ThemeLogo';
+import { PublicTopNav } from '../shared/PublicTopNav';
 
 export const PricingView: React.FC = () => {
-  const { branding, setActiveView, setPreselectedPlan } = useApp();
+  const { setActiveView, setPreselectedPlan } = useApp();
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const [plans, setPlans] = useState<PublicSubscriptionPlan[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -57,46 +57,7 @@ export const PricingView: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col justify-between glass-canvas text-slate-900 dark:text-slate-100 p-4 transition-colors duration-200">
-      {/* Top Header */}
-      <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-3">
-        <div className="flex items-center gap-3">
-          <ThemeLogo
-            customLogoUrl={branding.logoUrl}
-            alt="GSIGN"
-            className="h-8 w-auto max-w-[160px] object-contain cursor-pointer"
-            onClick={() => setActiveView('landing')}
-          />
-        </div>
-        <div className="flex items-center gap-2.5 sm:gap-4 text-xs font-medium shrink-0">
-          <button
-            onClick={() => setActiveView('landing')}
-            className="whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
-          >
-            Home
-          </button>
-          <button
-            onClick={() => setActiveView('signin')}
-            className="whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
-          >
-            Sign in
-          </button>
-          <button
-            onClick={() => setActiveView('contact_sales')}
-            className="hidden sm:inline whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
-          >
-            Contact Sales
-          </button>
-          <button
-            onClick={() => {
-              setPreselectedPlan(null);
-              setActiveView('register_company');
-            }}
-            className="whitespace-nowrap shrink-0 px-2.5 sm:px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium transition-colors shadow-subtle"
-          >
-            Register Company
-          </button>
-        </div>
-      </div>
+      <PublicTopNav active="pricing" />
 
       {/* Main Content */}
       <div className="max-w-5xl w-full mx-auto py-12 px-4 space-y-8 flex-1">
