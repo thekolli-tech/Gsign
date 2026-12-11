@@ -267,27 +267,41 @@ export class ModificationRequestsService {
     });
   }
 
+  private async resolveAgreement(client: PoolClient, tenantId: string, identifier: string, forUpdate = false): Promise<any> {
+    const clean = String(identifier || '').trim();
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean);
+    const lockClause = forUpdate ? 'FOR UPDATE' : 'LIMIT 1';
+    const res = isUuid
+      ? await client.query(
+          `SELECT * FROM agreements WHERE id = $1::uuid AND tenant_id = $2::uuid ${lockClause}`,
+          [clean, tenantId],
+        )
+      : await client.query(
+          `SELECT * FROM agreements WHERE agreement_number = $1 AND tenant_id = $2::uuid ${lockClause}`,
+          [clean, tenantId],
+        );
+    if (res.rows.length === 0) {
+      throw new NotFoundException('Agreement not found.');
+    }
+    return res.rows[0];
+  }
+
   async listForAgreement(tenantId: string, agreementId: string) {
     return this.db.executeWithTenantContext(tenantId, async (client) => {
-      const agrRes = await client.query(
-        `SELECT id, current_version FROM agreements WHERE id = $1::uuid AND tenant_id = $2::uuid LIMIT 1`,
-        [agreementId, tenantId],
-      );
-      if (agrRes.rows.length === 0) {
-        throw new NotFoundException('Agreement not found.');
-      }
+      const agreement = await this.resolveAgreement(client, tenantId, agreementId, false);
+      const resolvedId = agreement.id;
       const [reqRes, verRes] = await Promise.all([
         client.query(
           `SELECT * FROM agreement_modification_requests WHERE agreement_id = $1::uuid ORDER BY created_at DESC`,
-          [agreementId],
+          [resolvedId],
         ),
         client.query(
           `SELECT * FROM agreement_versions WHERE agreement_id = $1::uuid ORDER BY version_number DESC`,
-          [agreementId],
+          [resolvedId],
         ),
       ]);
       return {
-        current_version: Number(agrRes.rows[0].current_version || 1),
+        current_version: Number(agreement.current_version || 1),
         modification_requests: reqRes.rows,
         versions: verRes.rows,
       };
@@ -407,17 +421,13 @@ export class ModificationRequestsService {
     ip?: string,
   ) {
     const result = await this.db.executeWithTenantContext(tenantId, async (client) => {
-      const agrRes = await client.query(
-        `SELECT * FROM agreements WHERE id = $1::uuid AND tenant_id = $2::uuid FOR UPDATE`,
-        [agreementId, tenantId],
-      );
-      if (agrRes.rows.length === 0) throw new NotFoundException('Agreement not found.');
-      const agreement = agrRes.rows[0];
-      await this.ensureNoExistingSignatures(client, agreementId, agreement.status);
+      const agreement = await this.resolveAgreement(client, tenantId, agreementId, true);
+      const resolvedId = agreement.id;
+      await this.ensureNoExistingSignatures(client, resolvedId, agreement.status);
 
       const reqRes = await client.query(
         `SELECT * FROM agreement_modification_requests WHERE id = $1::uuid AND agreement_id = $2::uuid FOR UPDATE`,
-        [requestId, agreementId],
+        [requestId, resolvedId],
       );
       if (reqRes.rows.length === 0) throw new NotFoundException('Modification request not found.');
       const modReq = reqRes.rows[0];
@@ -529,17 +539,13 @@ export class ModificationRequestsService {
     }
 
     const result = await this.db.executeWithTenantContext(tenantId, async (client) => {
-      const agrRes = await client.query(
-        `SELECT * FROM agreements WHERE id = $1::uuid AND tenant_id = $2::uuid FOR UPDATE`,
-        [agreementId, tenantId],
-      );
-      if (agrRes.rows.length === 0) throw new NotFoundException('Agreement not found.');
-      const agreement = agrRes.rows[0];
-      await this.ensureNoExistingSignatures(client, agreementId, agreement.status);
+      const agreement = await this.resolveAgreement(client, tenantId, agreementId, true);
+      const resolvedId = agreement.id;
+      await this.ensureNoExistingSignatures(client, resolvedId, agreement.status);
 
       const existingReq = await client.query(
         `SELECT * FROM agreement_modification_requests WHERE id = $1::uuid AND agreement_id = $2::uuid FOR UPDATE`,
-        [requestId, agreementId],
+        [requestId, resolvedId],
       );
       if (existingReq.rows.length === 0) throw new NotFoundException('Modification request not found.');
       if (existingReq.rows[0].status !== 'pending') {
@@ -648,12 +654,13 @@ export class ModificationRequestsService {
     recipientId?: string,
   ) {
     const meta = await this.db.executeWithTenantContext(tenantId, async (client) => {
+      const agreement = await this.resolveAgreement(client, tenantId, agreementId, false);
       const res = await client.query(
         `SELECT attachment_name, attachment_mime_type, attachment_storage_key, recipient_id
          FROM agreement_modification_requests
          WHERE id = $1::uuid AND agreement_id = $2::uuid AND tenant_id = $3::uuid
          LIMIT 1`,
-        [requestId, agreementId, tenantId],
+        [requestId, agreement.id, tenantId],
       );
       if (res.rows.length === 0 || !res.rows[0].attachment_storage_key) {
         throw new NotFoundException('Modification attachment not found.');

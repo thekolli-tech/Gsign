@@ -1096,7 +1096,7 @@ export const AgreementDetailView: React.FC = () => {
       </div>
 
       <AgreementModificationsPanel
-        agreementId={agreement.id}
+        agreementId={agreementUuid}
         agreementStatus={agreement.status}
         agreementContent={agreement.content}
         onAgreementUpdated={async () => {
