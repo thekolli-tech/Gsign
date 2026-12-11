@@ -343,7 +343,7 @@ export const DashboardView: React.FC = () => {
               action={
                 <button
                   type="button"
-                  onClick={() => setNewAgreementModalOpen(true)}
+                  onClick={() => setActiveView('agreement_builder')}
                   className="glass-btn-primary px-3.5 py-1.5 rounded-xl text-xs"
                 >
                   <Plus size={13} />

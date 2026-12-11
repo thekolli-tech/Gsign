@@ -341,7 +341,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
             <button
               type="button"
               onClick={() => {
-                setNewAgreementModalOpen(true);
+                setActiveView('agreement_builder');
                 onClose?.();
               }}
               title="New agreement"

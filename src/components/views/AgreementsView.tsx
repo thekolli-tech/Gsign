@@ -120,7 +120,7 @@ export const AgreementsView: React.FC = () => {
               <span>Dynamic Builder</span>
             </button>
             <button
-              onClick={() => setNewAgreementModalOpen(true)}
+              onClick={() => setActiveView('agreement_builder')}
               className="glass-btn-primary px-4 py-2 rounded-xl text-xs"
             >
               <Plus size={14} />
@@ -204,7 +204,7 @@ export const AgreementsView: React.FC = () => {
                 agreements.length === 0 ? (
                   <button
                     type="button"
-                    onClick={() => setNewAgreementModalOpen(true)}
+                    onClick={() => setActiveView('agreement_builder')}
                     className="glass-btn-primary px-4 py-2 rounded-xl text-xs"
                   >
                     <Plus size={14} />
