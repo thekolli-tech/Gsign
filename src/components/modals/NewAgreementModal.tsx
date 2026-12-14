@@ -532,7 +532,7 @@ export const NewAgreementModal: React.FC = () => {
               ],
             });
             const failedDeliveries = (signingRes?.email_delivery || []).filter(
-              (d: any) => d.status === 'failed',
+              (d: any) => d.status === 'failed' || (d.status === 'disabled' && !d.delivered),
             );
             if (failedDeliveries.length > 0) {
               addToast(

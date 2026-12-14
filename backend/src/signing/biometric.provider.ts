@@ -165,6 +165,15 @@ export class InMemoryTrustedCredentialStore implements TrustedWebAuthnCredential
     }
   }
 
+  async hasRevokedCredentialsForSubject(subjectId: string): Promise<boolean> {
+    for (const rec of this.records.values()) {
+      if (rec.subjectId === subjectId && rec.revokedAt) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   async revokeCredential(subjectId: string, credentialId: string, reason: string): Promise<boolean> {
     const rec = this.records.get(credentialId);
     if (!rec || rec.subjectId !== subjectId || rec.revokedAt) {

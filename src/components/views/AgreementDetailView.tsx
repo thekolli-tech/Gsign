@@ -591,6 +591,17 @@ export const AgreementDetailView: React.FC = () => {
               <button
                 disabled={creatingSigningLink}
                 onClick={async () => {
+                  const activeReq = signingRequests.find((r: any) => r.status === 'ACTIVE');
+                  const pendingRec = activeReq?.recipients?.find((r: any) => r.status !== 'SIGNED');
+                  if (activeReq && pendingRec) {
+                    const resent = await api.resendSigningRecipientInvite(activeReq.id, pendingRec.id);
+                    if (resent?.signing_token) {
+                      setSigningAgreement(agreement);
+                      setSigningToken(resent.signing_token);
+                      setRecipientModalOpen(true);
+                      return;
+                    }
+                  }
                   const issued = await issueSigningLink();
                   if (issued) {
                     setSigningAgreement(agreement);

@@ -8,10 +8,19 @@ export class CryptoService {
   private readonly mfaEncryptionKey: Buffer;
 
   constructor(private readonly configService: ConfigService) {
-    const rawKey = this.configService.get<string>(
-      'MFA_ENCRYPTION_KEY',
-      '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
-    );
+    const isProd =
+      process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+    const rawKey = this.configService.get<string>('MFA_ENCRYPTION_KEY')?.trim();
+    if (!rawKey) {
+      if (isProd) {
+        throw new Error(
+          'CRITICAL SECURITY MISCONFIGURATION: MFA_ENCRYPTION_KEY must be configured in production.',
+        );
+      }
+      // Ephemeral non-production key so tests/dev never rely on a static hardcoded literal
+      this.mfaEncryptionKey = crypto.randomBytes(32);
+      return;
+    }
     // Ensure 32 bytes (256 bits)
     this.mfaEncryptionKey = Buffer.from(rawKey.padEnd(64, '0').slice(0, 64), 'hex');
   }

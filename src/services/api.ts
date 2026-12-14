@@ -850,13 +850,45 @@ export const api = {
     };
   },
 
+  async uploadPortalSignaturePng(token: string, file: File): Promise<{
+    storage_key: string;
+    width: number;
+    height: number;
+    has_alpha: boolean;
+    byte_size: number;
+    preview_data_url: string;
+  }> {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch(`${API_BASE}/signing/portal/${encodeURIComponent(token)}/signature-image`, {
+      method: 'POST',
+      body: fd,
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to upload PNG signature.');
+    return data;
+  },
+
+  async removePortalSignaturePng(token: string, key: string): Promise<{ removed: boolean }> {
+    const res = await fetch(`${API_BASE}/signing/portal/${encodeURIComponent(token)}/signature-image/remove`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to remove uploaded signature.');
+    return data;
+  },
+
   async submitSigningSignature(
     token: string,
     payload: {
       signature_data_url: string;
       consent_accepted: boolean;
       consent_text: string;
-      signing_method?: 'basic_drawn' | 'otp_verified' | 'digital_thumb_impression' | 'device_biometric';
+      signing_method?: 'basic_drawn' | 'typed_signature' | 'uploaded_png' | 'otp_verified' | 'digital_thumb_impression' | 'device_biometric';
+      uploaded_signature_key?: string;
+      signature_placement?: { page?: number; x?: number; y?: number; width?: number; height?: number };
       thumb_impression?: {
         data_url: string;
         thumb_type: 'left' | 'right';
@@ -3734,5 +3766,147 @@ export const api = {
 
   getPublicDraftReviewFileUrl(token: string, kind: 'draft' | 'scanned') {
     return `${API_BASE}/agreements/draft-reviews/public/${encodeURIComponent(token)}/files/${kind}`;
+  },
+
+  // --- BUSINESS GST & PAYMENT INVOICES ---
+
+  async listBusinessInvoices(params?: { kind?: string; status?: string; search?: string }) {
+    const qs = new URLSearchParams();
+    if (params?.kind) qs.set('kind', params.kind);
+    if (params?.status) qs.set('status', params.status);
+    if (params?.search) qs.set('search', params.search);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${API_BASE}/invoices${suffix}`);
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load invoices.');
+    return data;
+  },
+
+  async getBusinessInvoice(id: string) {
+    const res = await fetch(`${API_BASE}/invoices/${encodeURIComponent(id)}`);
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load invoice.');
+    return data;
+  },
+
+  async createBusinessInvoice(payload: any) {
+    const res = await fetch(`${API_BASE}/invoices`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to create invoice.');
+    return data;
+  },
+
+  async finalizeBusinessInvoice(id: string) {
+    const res = await fetch(`${API_BASE}/invoices/${encodeURIComponent(id)}/finalize`, {
+      method: 'POST',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to finalize invoice.');
+    return data;
+  },
+
+  async cancelBusinessInvoice(id: string) {
+    const res = await fetch(`${API_BASE}/invoices/${encodeURIComponent(id)}/cancel`, {
+      method: 'POST',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to cancel invoice.');
+    return data;
+  },
+
+  async issueInvoiceCreditNote(id: string, reason?: string) {
+    const res = await fetch(`${API_BASE}/invoices/${encodeURIComponent(id)}/credit-note`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to issue credit note.');
+    return data;
+  },
+
+  async recordBusinessInvoicePayment(id: string, payload: any) {
+    const res = await fetch(`${API_BASE}/invoices/${encodeURIComponent(id)}/payments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to record payment.');
+    return data;
+  },
+
+  getBusinessInvoicePdfUrl(id: string) {
+    return `${API_BASE}/invoices/${encodeURIComponent(id)}/pdf`;
+  },
+
+  async shareBusinessInvoice(id: string) {
+    const res = await fetch(`${API_BASE}/invoices/${encodeURIComponent(id)}/share`, {
+      method: 'POST',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to create share link.');
+    return data;
+  },
+
+  async shareBusinessInvoiceEmail(id: string, payload: { recipient_email: string; recipient_name?: string; message?: string }) {
+    const res = await fetch(`${API_BASE}/invoices/${encodeURIComponent(id)}/share-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to email invoice.');
+    return data;
+  },
+
+  async listInvoiceCustomers(search?: string) {
+    const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+    const res = await fetch(`${API_BASE}/invoices/customers${qs}`);
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load customers.');
+    return data;
+  },
+
+  async createInvoiceCustomer(payload: any) {
+    const res = await fetch(`${API_BASE}/invoices/customers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to create customer.');
+    return data;
+  },
+
+  async updateInvoiceCustomer(customerId: string, payload: any) {
+    const res = await fetch(`${API_BASE}/invoices/customers/${encodeURIComponent(customerId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to update customer.');
+    return data;
+  },
+
+  async deleteInvoiceCustomer(customerId: string) {
+    const res = await fetch(`${API_BASE}/invoices/customers/${encodeURIComponent(customerId)}`, {
+      method: 'DELETE',
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to delete customer.');
+    return data;
+  },
+
+  async getGstSummary() {
+    const res = await fetch(`${API_BASE}/invoices/reports/gst-summary`);
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.message || 'Failed to load GST summary.');
+    return data;
   },
 };

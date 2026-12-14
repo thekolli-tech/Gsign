@@ -26,6 +26,7 @@ export type ActiveView =
   | 'public_draft_review'
   | 'templates' 
   | 'documents_receipts' 
+  | 'invoices'
   | 'reports' 
   | 'team_roles' 
   | 'branding_domain' 
@@ -181,6 +182,8 @@ const PUBLIC_VIEWS = new Set<ActiveView>([
   'accept_invite',
   'public_interview_form',
   'public_onboarding',
+  'public_shared_agreement',
+  'public_draft_review',
 ]);
 
 function getViewFromPath(pathname: string): ActiveView | null {
@@ -241,7 +244,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         (isLegalView && pathname.startsWith('/legal')) ||
         params.has('token') ||
         params.has('verify_token') ||
-        params.has('invite_token');
+        params.has('invite_token') ||
+        params.has('shared_agreement') ||
+        params.has('draft_review') ||
+        params.has('onboarding_token') ||
+        params.has('invoice_share');
       const nextUrl = preserveCurrentUrl
         ? `${window.location.pathname}${window.location.search}`
         : (PUBLIC_VIEW_PATHS[view] ?? '/');

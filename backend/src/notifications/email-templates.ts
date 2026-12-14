@@ -17,7 +17,8 @@ export type NotificationTemplateKey =
   | 'agreement_modification_update'
   | 'interview_appointment_update'
   | 'completed_agreement_shared'
-  | 'draft_review_invitation';
+  | 'draft_review_invitation'
+  | 'business_invoice_shared';
 
 export type NotificationPayloadMap = {
   email_verification: {
@@ -33,6 +34,10 @@ export type NotificationPayloadMap = {
     agreementTitle: string;
     agreementNumber: string;
     signingUrl: string;
+    senderName?: string;
+    companyName?: string;
+    recipientRole?: string;
+    actionInstructions?: string;
     expiresAtText?: string;
     isReminder?: boolean;
   };
@@ -111,6 +116,16 @@ export type NotificationPayloadMap = {
     revisionNumber: number;
     reviewUrl: string;
     hasScannedCopy: boolean;
+    message?: string;
+  };
+  business_invoice_shared: {
+    recipientName: string;
+    sellerName: string;
+    invoiceKindLabel: string;
+    invoiceNumber: string;
+    totalAmountInr: number;
+    balanceDueInr: number;
+    shareUrl: string;
     message?: string;
   };
 };
@@ -213,19 +228,31 @@ export function renderEmailTemplate<K extends NotificationTemplateKey>(
 
     case 'agreement_sent': {
       const p = data as NotificationPayloadMap['agreement_sent'];
+      const role = String(p.recipientRole || 'SIGNER').toUpperCase();
+      const isPassive = role === 'VIEWER' || role === 'CC';
+      const senderLabel = [p.senderName, p.companyName].filter(Boolean).join(' from ');
+      const sharedByText = senderLabel ? ` by <strong>${escapeHtml(senderLabel)}</strong>` : '';
+      const sharedByPlain = senderLabel ? ` by ${senderLabel}` : '';
+      const defaultInstruction = isPassive
+        ? 'Please open the secure link below to review the agreement details and track its progress.'
+        : role === 'APPROVER'
+          ? 'Please open the secure link below to review the agreement, verify your identity if prompted, and record your approval.'
+          : 'Please open the secure link below to review the full agreement, verify your identity if prompted, and submit your signature.';
+      const instructions = p.actionInstructions || defaultInstruction;
       const subject = p.isReminder
-        ? `Reminder — Signature Requested: ${p.agreementTitle} (${p.agreementNumber})`
-        : `Signature Requested: ${p.agreementTitle} (${p.agreementNumber})`;
+        ? `Reminder — ${isPassive ? 'Agreement Shared' : 'Signature Requested'}: ${p.agreementTitle} (${p.agreementNumber})`
+        : `${isPassive ? 'Agreement Shared' : 'Signature Requested'}: ${p.agreementTitle} (${p.agreementNumber})`;
       return {
         subject,
         html: wrapLayout(
-          p.isReminder ? 'Signature Reminder' : 'Signature Requested',
+          p.isReminder ? 'Agreement Reminder' : isPassive ? 'Agreement Shared for Review' : 'Signature Requested',
           `<p>Hello ${escapeHtml(p.recipientName)},</p>
-           <p>${p.isReminder ? 'This is a reminder to review and sign' : 'You have been invited to review and sign'} <strong>${escapeHtml(p.agreementTitle)}</strong> (${escapeHtml(p.agreementNumber)}).</p>
-           <p style="margin:20px 0;"><a href="${escapeHtml(p.signingUrl)}" style="display:inline-block;padding:10px 18px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">Open Secure Signing Portal</a></p>
+           <p>${p.isReminder ? 'This is a reminder regarding' : 'An agreement has been shared with you'}${sharedByText}: <strong>${escapeHtml(p.agreementTitle)}</strong> (${escapeHtml(p.agreementNumber)}).</p>
+           <p>${escapeHtml(instructions)}</p>
+           <p style="margin:20px 0;"><a href="${escapeHtml(p.signingUrl)}" style="display:inline-block;padding:10px 18px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">${isPassive ? 'View Agreement' : 'Open Secure Signing Portal'}</a></p>
            ${p.expiresAtText ? `<p style="font-size:12px;color:#64748b;">This link expires at ${escapeHtml(p.expiresAtText)}.</p>` : ''}`,
         ),
-        text: `Hello ${p.recipientName}, please review and sign ${p.agreementTitle} (${p.agreementNumber}): ${p.signingUrl}`,
+        text: `Hello ${p.recipientName}, an agreement has been shared with you${sharedByPlain}: ${p.agreementTitle} (${p.agreementNumber}). ${instructions} Link: ${p.signingUrl}`,
       };
     }
 
@@ -489,6 +516,23 @@ export function renderEmailTemplate<K extends NotificationTemplateKey>(
            <p style="margin:20px 0;"><a href="${escapeHtml(p.reviewUrl)}" style="display:inline-block;padding:10px 20px;background:#6d28d9;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">Review Draft &amp; Add Comments</a></p>`,
         ),
         text: `${subject}\nReview here: ${p.reviewUrl}`,
+      };
+    }
+
+    case 'business_invoice_shared': {
+      const p = data as NotificationPayloadMap['business_invoice_shared'];
+      const subject = `${p.invoiceKindLabel} ${p.invoiceNumber} from ${p.sellerName}`;
+      return {
+        subject,
+        html: wrapLayout(
+          `${p.invoiceKindLabel} · ${p.sellerName}`,
+          `<p>Hello ${escapeHtml(p.recipientName)},</p>
+           <p><strong>${escapeHtml(p.sellerName)}</strong> has shared <strong>${escapeHtml(p.invoiceKindLabel)} ${escapeHtml(p.invoiceNumber)}</strong> with you.</p>
+           <p>Total Amount: <strong>INR ${Number(p.totalAmountInr || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong> · Balance Due: <strong>INR ${Number(p.balanceDueInr || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></p>
+           ${p.message ? `<div style="margin:12px 0;padding:12px;background:#f8fafc;border-radius:8px;">${escapeHtml(p.message).replace(/\n/g, '<br/>')}</div>` : ''}
+           <p style="margin:20px 0;"><a href="${escapeHtml(p.shareUrl)}" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">View &amp; Download PDF</a></p>`,
+        ),
+        text: `${subject}\nTotal: INR ${p.totalAmountInr}\nView: ${p.shareUrl}`,
       };
     }
   }

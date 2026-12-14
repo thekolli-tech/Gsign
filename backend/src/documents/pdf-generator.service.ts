@@ -534,7 +534,17 @@ export class PdfGeneratorService {
         font: boldFont,
         color: rgb(0.06, 0.09, 0.16),
       });
-      this.drawSafeText(page, `Status: ${rec.status}   |   Method: ${rec.sign_method} (Basic electronic signature)`, {
+      const methodLabel =
+        rec.sign_method === 'uploaded_png'
+          ? 'Uploaded PNG signature (transparency preserved)'
+          : rec.sign_method === 'typed_signature'
+            ? 'Typed electronic signature'
+            : rec.sign_method === 'device_biometric'
+              ? 'Device biometric (WebAuthn)'
+              : rec.sign_method === 'digital_thumb_impression'
+                ? 'Digital thumb impression'
+                : 'Basic electronic signature';
+      this.drawSafeText(page, `Status: ${rec.status}   |   Method: ${rec.sign_method} (${methodLabel})`, {
         x: 60,
         y: y - 31,
         size: 8.5,

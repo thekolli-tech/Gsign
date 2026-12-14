@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
@@ -104,11 +105,20 @@ export class WhatsAppService {
     return fn({ query: this.db.query.bind(this.db) });
   }
 
+  private readonly devEphemeralKey = crypto.randomBytes(32);
+
   private getEncKey(): Buffer {
     const raw =
       process.env.NOTIFICATION_ENCRYPTION_KEY?.trim() ||
-      process.env.JWT_SECRET?.trim() ||
-      'gsign-whatsapp-fallback-key';
+      process.env.JWT_SECRET?.trim();
+    if (!raw) {
+      if (process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL)) {
+        throw new ServiceUnavailableException(
+          'NOTIFICATION_ENCRYPTION_KEY must be configured in production.',
+        );
+      }
+      return this.devEphemeralKey;
+    }
     return crypto.createHash('sha256').update(raw).digest();
   }
 

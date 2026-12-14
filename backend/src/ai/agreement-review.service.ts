@@ -3,9 +3,11 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import OpenAI from 'openai';
 import { DatabaseService } from '../database/database.service';
+import { EntitlementService } from '../subscriptions/entitlement.service';
 
 export type ReviewSeverity = 'Informational' | 'Low' | 'Medium' | 'High' | 'Critical';
 
@@ -33,7 +35,10 @@ const LEGAL_DISCLAIMER =
 export class AgreementReviewService {
   private readonly logger = new Logger(AgreementReviewService.name);
 
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() private readonly entitlementService?: EntitlementService,
+  ) {}
 
   private normalizeSeverity(val?: string): ReviewSeverity {
     const s = String(val || '').trim().toLowerCase();

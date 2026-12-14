@@ -158,6 +158,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
       icon: <BarChart3 size={17} />,
       items: [
         { id: 'reports', label: 'Reports', icon: <BarChart3 size={15} />, onClick: () => setActiveView('reports') },
+        { id: 'invoices', label: 'Invoices & GST', icon: <Receipt size={15} />, onClick: () => setActiveView('invoices') },
       ],
     },
     {

@@ -614,9 +614,11 @@ export class DynamicBuilderService {
       // Non-blocking if migration 025 not yet applied
     }
 
+    let emailDelivery: any[] | undefined;
+    let signingDispatchWarning: string | undefined;
     if (payload.initialStatus && payload.initialStatus !== 'Draft' && this.signingService && created?.uuid) {
       try {
-        await this.signingService.createSigningRequest(
+        const signingRes = await this.signingService.createSigningRequest(
           tenantId,
           user,
           {
@@ -636,13 +638,19 @@ export class DynamicBuilderService {
           process.env.FRONTEND_URL || process.env.APP_URL || 'https://www.gsign.in',
           ip,
         );
+        emailDelivery = signingRes?.email_delivery;
       } catch (err: any) {
+        signingDispatchWarning = err?.message || 'Signing invitation dispatch failed.';
         this.logger?.warn?.(
-          `Dynamic builder auto signing dispatch failed for ${created.id}: ${err?.message || 'Unknown error'}`,
+          `Dynamic builder auto signing dispatch failed for ${created.id}: ${signingDispatchWarning}`,
         );
       }
     }
 
-    return created;
+    return {
+      ...created,
+      ...(emailDelivery ? { email_delivery: emailDelivery } : {}),
+      ...(signingDispatchWarning ? { signing_dispatch_warning: signingDispatchWarning } : {}),
+    };
   }
 }

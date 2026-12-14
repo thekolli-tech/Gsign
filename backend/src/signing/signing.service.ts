@@ -14,11 +14,13 @@ import {
 import * as crypto from 'crypto';
 import { DatabaseService } from '../database/database.service';
 import { DocumentsService } from '../documents/documents.service';
+import { StorageService } from '../documents/storage.service';
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../notifications/email.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { CustomDomainsService } from '../tenants/custom-domains.service';
 import { ModificationRequestsService, ModificationUploadedFile } from '../agreements/modification-requests.service';
+import { extractPngDataUrlBuffer, validateSignaturePngBuffer } from './signature-png.util';
 import {
   CreateSigningRequestDto,
   RegisterBiometricCredentialDto,
@@ -57,6 +59,7 @@ export class SigningService {
     @Optional() private readonly webhooksService?: WebhooksService,
     @Optional() private readonly customDomains?: CustomDomainsService,
     @Optional() private readonly modificationRequestsService?: ModificationRequestsService,
+    @Optional() private readonly storageService?: StorageService,
   ) {}
 
   private async resolveSigningBaseUrl(tenantId: string, fallbackOrigin?: string): Promise<string> {
@@ -243,21 +246,30 @@ export class SigningService {
          WHERE agreement_id = $1::uuid AND status = 'ACTIVE'`,
         [agreement.id],
       );
-      const normalizedRecipients = dto.recipients.map((input, i) => {
-        const recipientRole = String(input.recipient_role || 'SIGNER').toUpperCase() as
-          | 'SIGNER'
-          | 'APPROVER'
-          | 'VIEWER'
-          | 'CC';
-        const isPassiveRole = recipientRole === 'VIEWER' || recipientRole === 'CC';
-        return {
-          ...input,
-          recipient_role: recipientRole,
-          is_required: isPassiveRole ? false : (input.is_required ?? true),
-          signing_order: input.signing_order ?? i + 1,
-          sign_method: input.sign_method || 'basic_drawn',
-        };
-      });
+      const seenEmails = new Set<string>();
+      const normalizedRecipients = dto.recipients
+        .map((input, i) => {
+          const recipientRole = String(input.recipient_role || 'SIGNER').toUpperCase() as
+            | 'SIGNER'
+            | 'APPROVER'
+            | 'VIEWER'
+            | 'CC';
+          const isPassiveRole = recipientRole === 'VIEWER' || recipientRole === 'CC';
+          const normalizedEmail = String(input.email || '').trim().toLowerCase();
+          return {
+            ...input,
+            email: normalizedEmail,
+            recipient_role: recipientRole,
+            is_required: isPassiveRole ? false : (input.is_required ?? true),
+            signing_order: input.signing_order ?? i + 1,
+            sign_method: input.sign_method || 'basic_drawn',
+          };
+        })
+        .filter((r) => {
+          if (!r.email || seenEmails.has(r.email)) return false;
+          seenEmails.add(r.email);
+          return true;
+        });
 
       const hasActionableSigner = normalizedRecipients.some(
         (r) => r.recipient_role === 'SIGNER' || r.recipient_role === 'APPROVER',
@@ -379,10 +391,31 @@ export class SigningService {
         ],
       );
 
+      let senderName: string | undefined = (user as any)?.fullName || undefined;
+      let companyName: string | undefined;
+      try {
+        const tenantMetaRes = await client.query(
+          `SELECT name FROM tenants WHERE id = $1::uuid LIMIT 1`,
+          [tenantId],
+        );
+        companyName = tenantMetaRes?.rows?.[0]?.name || undefined;
+        if (!senderName && user?.id) {
+          const senderRes = await client.query(
+            `SELECT full_name FROM users WHERE id = $1::uuid LIMIT 1`,
+            [user.id],
+          );
+          senderName = senderRes?.rows?.[0]?.full_name || undefined;
+        }
+      } catch {
+        // Non-blocking fallback for mocked DB tests
+      }
+
       return {
         signing_request: signingRequest,
         agreement_title: `${agreement.template_type} (${agreement.department})`,
         agreement_number: agreement.agreement_number,
+        sender_name: senderName || user?.email?.split('@')[0] || undefined,
+        company_name: companyName,
         recipients: recipientsWithTokens.map((item) => ({
           ...item.recipient,
           signing_token: item.rawToken,
@@ -406,10 +439,16 @@ export class SigningService {
               agreementTitle: result.agreement_title,
               agreementNumber: result.agreement_number,
               signingUrl: r.signing_url,
+              senderName: result.sender_name,
+              companyName: result.company_name,
+              recipientRole: r.recipient_role,
               expiresAtText: new Date(r.token_expires_at).toUTCString(),
             },
-            safeMetadata: { agreement_number: result.agreement_number },
+            safeMetadata: { agreement_number: result.agreement_number, recipient_role: r.recipient_role },
           });
+          this.logger.log(
+            `Signing invite processed (${result.agreement_number}, status=${delivery.deliveryStatus}, outbox=${delivery.outboxId || 'none'})`,
+          );
           emailDelivery.push({
             recipient_email: r.email,
             outbox_id: delivery.outboxId,
@@ -1171,7 +1210,18 @@ export class SigningService {
     const tokenHash = this.hashValue(rawToken || '');
     await this.enforceRateLimit(`rate:signing:bio_chal:ip:${ip || 'unknown'}`, 20, 900);
     const ctx = await this.resolveRecipientContextByToken(rawToken);
-    const { creds } = await this.getRecipientWebAuthnCredentials(ctx.recipientId);
+    const { creds, store } = await this.getRecipientWebAuthnCredentials(ctx.recipientId);
+    const hasRevoked =
+      creds.some((c) => Boolean(c.revokedAt)) ||
+      (typeof (store as any).hasRevokedCredentialsForSubject === 'function' &&
+        (await (store as any).hasRevokedCredentialsForSubject(ctx.recipientId)));
+    const hasActiveStoreCred = await store.hasActiveCredentialsForSubject(ctx.recipientId);
+    const activeCreds = creds.filter((c) => !c.revokedAt);
+    if (hasRevoked && !hasActiveStoreCred) {
+      throw new ForbiddenException(
+        'Trusted biometric credential for this recipient has been revoked.',
+      );
+    }
     const recipientRow = await this.db.executeWithTenantContext(ctx.tenantId, async (client) => {
       const r = await client.query(
         `SELECT id, name, email FROM signing_recipients WHERE id = $1::uuid LIMIT 1`,
@@ -1226,8 +1276,8 @@ export class SigningService {
       timeout: 60000,
       user_verification: 'required',
       provider_category: 'device_webauthn',
-      mode: creds.length > 0 ? 'authenticate' : 'register',
-      registered_credential_ids: creds.map((c) => c.credentialId),
+      mode: activeCreds.length > 0 ? 'authenticate' : 'register',
+      registered_credential_ids: activeCreds.map((c) => c.credentialId),
       user: {
         id: ctx.recipientId,
         name: recipientRow.email || 'recipient@gsign.in',
@@ -1447,6 +1497,76 @@ export class SigningService {
     }
   }
 
+  async uploadPortalSignaturePng(
+    rawToken: string,
+    file: { buffer?: Buffer; mimetype?: string; originalname?: string; size?: number } | undefined,
+    ip?: string,
+  ) {
+    const tokenHash = this.hashValue(rawToken || '');
+    await this.enforceRateLimit(`rate:signing:sigpng:ip:${ip || 'unknown'}`, 20, 900);
+    await this.enforceRateLimit(`rate:signing:sigpng:tok:${tokenHash}`, 15, 900);
+    const ctx = await this.resolveRecipientContextByToken(rawToken);
+
+    if (!file || !Buffer.isBuffer(file.buffer) || file.buffer.length === 0) {
+      throw new BadRequestException('Please upload a valid PNG signature file.');
+    }
+    if (file.mimetype && file.mimetype.toLowerCase() !== 'image/png') {
+      throw new BadRequestException('Only PNG images (image/png) are supported for signature upload.');
+    }
+
+    const meta = validateSignaturePngBuffer(file.buffer);
+    const storageKey = `${ctx.tenantId}/signatures/${ctx.agreementId}/${ctx.recipientId}/${crypto.randomUUID()}.png`;
+
+    if (this.storageService) {
+      await this.storageService.putPrivateObject(storageKey, file.buffer, 'image/png', {
+        tenant_id: ctx.tenantId,
+        agreement_id: ctx.agreementId,
+        recipient_id: ctx.recipientId,
+      });
+    }
+
+    return {
+      storage_key: storageKey,
+      width: meta.width,
+      height: meta.height,
+      has_alpha: meta.hasAlpha,
+      byte_size: meta.byteSize,
+      preview_data_url: `data:image/png;base64,${file.buffer.toString('base64')}`,
+    };
+  }
+
+  async getPortalSignaturePng(rawToken: string, key: string): Promise<Buffer> {
+    const ctx = await this.resolveRecipientContextByToken(rawToken);
+    const expectedPrefix = `${ctx.tenantId}/signatures/${ctx.agreementId}/${ctx.recipientId}/`;
+    if (!key || !key.startsWith(expectedPrefix) || key.includes('..')) {
+      throw new ForbiddenException('Signature image key does not belong to this recipient.');
+    }
+    if (!this.storageService) {
+      throw new ServiceUnavailableException('Private signature storage is unavailable.');
+    }
+    const provider = this.storageService.isS3Enabled() ? 's3' : 'local_private';
+    const bucket = process.env.S3_BUCKET?.trim() || 'local-private-vault';
+    const buf = await this.storageService.getPrivateObjectBuffer(provider, bucket, key);
+    validateSignaturePngBuffer(buf);
+    return buf;
+  }
+
+  async removePortalSignaturePng(rawToken: string, key: string, ip?: string) {
+    const tokenHash = this.hashValue(rawToken || '');
+    await this.enforceRateLimit(`rate:signing:sigpng:del:${tokenHash}:${ip || 'unknown'}`, 20, 900);
+    const ctx = await this.resolveRecipientContextByToken(rawToken);
+    const expectedPrefix = `${ctx.tenantId}/signatures/${ctx.agreementId}/${ctx.recipientId}/`;
+    if (!key || !key.startsWith(expectedPrefix) || key.includes('..')) {
+      throw new ForbiddenException('Signature image key does not belong to this recipient.');
+    }
+    if (this.storageService) {
+      const provider = this.storageService.isS3Enabled() ? 's3' : 'local_private';
+      const bucket = process.env.S3_BUCKET?.trim() || 'local-private-vault';
+      await this.storageService.deletePrivateObject(provider, bucket, key).catch(() => {});
+    }
+    return { removed: true };
+  }
+
   async submitSignature(
     rawToken: string,
     dto: SubmitSignatureDto,
@@ -1590,6 +1710,42 @@ export class SigningService {
       let effectiveSignatureDataUrl = dto.signature_data_url;
       const effectiveSigningMethod = dto.signing_method || 'basic_drawn';
       let biometricRef: { providerCategory: string; referenceId: string } | null = null;
+      let uploadedStorageMeta: { storageKey: string; width: number; height: number; hasAlpha: boolean } | null = null;
+
+      if (effectiveSigningMethod === 'uploaded_png') {
+        let pngBuffer: Buffer;
+        if (dto.uploaded_signature_key) {
+          const expectedPrefix = `${ctx.tenantId}/signatures/${agreement.id}/${recipient.id}/`;
+          if (!dto.uploaded_signature_key.startsWith(expectedPrefix) || dto.uploaded_signature_key.includes('..')) {
+            throw new ForbiddenException('Signature image key does not belong to this recipient.');
+          }
+          if (!this.storageService) {
+            throw new ServiceUnavailableException('Private signature storage is unavailable.');
+          }
+          const provider = this.storageService.isS3Enabled() ? 's3' : 'local_private';
+          const bucket = process.env.S3_BUCKET?.trim() || 'local-private-vault';
+          pngBuffer = await this.storageService.getPrivateObjectBuffer(provider, bucket, dto.uploaded_signature_key);
+        } else {
+          pngBuffer = extractPngDataUrlBuffer(dto.signature_data_url);
+        }
+        const pngMeta = validateSignaturePngBuffer(pngBuffer);
+        let storageKey = dto.uploaded_signature_key || '';
+        if (!storageKey && this.storageService) {
+          storageKey = `${ctx.tenantId}/signatures/${agreement.id}/${recipient.id}/${crypto.randomUUID()}.png`;
+          await this.storageService.putPrivateObject(storageKey, pngBuffer, 'image/png', {
+            tenant_id: ctx.tenantId,
+            agreement_id: agreement.id,
+            recipient_id: recipient.id,
+          });
+        }
+        uploadedStorageMeta = {
+          storageKey,
+          width: pngMeta.width,
+          height: pngMeta.height,
+          hasAlpha: pngMeta.hasAlpha,
+        };
+        effectiveSignatureDataUrl = `data:image/png;base64,${pngBuffer.toString('base64')}`;
+      }
 
       if (effectiveSigningMethod === 'digital_thumb_impression') {
         if (!dto.thumb_impression?.data_url) {
@@ -1666,10 +1822,49 @@ export class SigningService {
 
       await client.query(
         `UPDATE signing_recipients
-         SET status = 'SIGNED', signed_at = NOW(), updated_at = NOW()
+         SET status = 'SIGNED', sign_method = $2::varchar, signed_at = NOW(), updated_at = NOW()
          WHERE id = $1::uuid`,
-        [recipient.id],
+        [recipient.id, effectiveSigningMethod],
       );
+
+      if (dto.signature_placement) {
+        const existingFields = Array.isArray(agreement.fields) ? agreement.fields : [];
+        let matched = false;
+        const nextFields = existingFields.map((f: any) => {
+          const isSig = String(f?.type || '').toLowerCase() === 'signature';
+          if (!isSig) return f;
+          const assignedEmail = String(f?.assigned_recipient_email || f?.assignedRecipientEmail || f?.assignedTo || '').trim().toLowerCase();
+          if (assignedEmail && assignedEmail !== String(recipient.email || '').trim().toLowerCase()) {
+            return f;
+          }
+          matched = true;
+          return {
+            ...f,
+            page: dto.signature_placement?.page ?? f.page ?? 1,
+            x: dto.signature_placement?.x ?? f.x,
+            y: dto.signature_placement?.y ?? f.y,
+            width: dto.signature_placement?.width ?? f.width,
+            height: dto.signature_placement?.height ?? f.height,
+          };
+        });
+        if (!matched) {
+          nextFields.push({
+            id: `sig-${recipient.id}`,
+            type: 'Signature',
+            label: `${recipient.name || 'Recipient'} Signature`,
+            assignedRecipientEmail: recipient.email,
+            page: dto.signature_placement.page ?? 1,
+            x: dto.signature_placement.x ?? 64,
+            y: dto.signature_placement.y ?? 78,
+            width: dto.signature_placement.width ?? 24,
+            height: dto.signature_placement.height ?? 8,
+          });
+        }
+        await client.query(
+          `UPDATE agreements SET fields = $2::jsonb, updated_at = NOW() WHERE id = $1::uuid`,
+          [agreement.id, JSON.stringify(nextFields)],
+        );
+      }
 
       await client.query(
         `INSERT INTO agreement_events (tenant_id, agreement_id, title, description, event_type, ip_address, device_info, document_hash)
@@ -1695,6 +1890,10 @@ export class SigningService {
             recipient_id: recipient.id,
             document_hash: documentHash,
             signing_method: effectiveSigningMethod,
+            uploaded_signature_key: uploadedStorageMeta?.storageKey,
+            uploaded_png_dimensions: uploadedStorageMeta
+              ? `${uploadedStorageMeta.width}x${uploadedStorageMeta.height}`
+              : undefined,
             thumb_type: dto.thumb_impression?.thumb_type,
             capture_mode: dto.thumb_impression?.capture_mode,
             biometric_provider_category: biometricRef?.providerCategory,
@@ -1737,13 +1936,14 @@ export class SigningService {
         name: string;
         email: string;
         signing_order: number;
+        recipient_role?: string;
         signing_url: string;
         token_expires_at: string;
       }> = [];
 
       if (!allCompleted && request.sequential && nextSigner) {
         const nextOrderRows = await client.query(
-          `SELECT id, name, email, signing_order, token_expires_at, invite_sent_at
+          `SELECT id, name, email, signing_order, recipient_role, token_expires_at, invite_sent_at
            FROM signing_recipients
            WHERE signing_request_id = $1::uuid
              AND signing_order = $2::integer
@@ -1770,6 +1970,7 @@ export class SigningService {
             name: nr.name,
             email: nr.email,
             signing_order: Number(nr.signing_order),
+            recipient_role: nr.recipient_role || 'SIGNER',
             signing_url: `${baseAppUrl}/?token=${freshToken}`,
             token_expires_at: nr.token_expires_at,
           });
@@ -1777,11 +1978,12 @@ export class SigningService {
       }
 
       const ownerRes = await client.query(
-        `SELECT u.email, u.full_name
+        `SELECT u.email, u.full_name, t.name AS tenant_name
          FROM users u
+         LEFT JOIN tenants t ON t.id = $2::uuid
          WHERE u.id = $1::uuid
          LIMIT 1`,
-        [agreement.created_by],
+        [agreement.created_by, ctx.tenantId],
       );
       const ownerRow = ownerRes.rows[0] || null;
 
@@ -1883,6 +2085,7 @@ export class SigningService {
         next_signers_to_notify: nextSignersToNotify,
         owner_email: ownerRow?.email || null,
         owner_name: ownerRow?.full_name || null,
+        company_name: ownerRow?.tenant_name || null,
         document_hash: documentHash,
         signer_name: recipient.name,
         signer_email: recipient.email,
@@ -1991,6 +2194,9 @@ export class SigningService {
               agreementTitle: result.agreement_title,
               agreementNumber: result.agreement_number,
               signingUrl: nextRec.signing_url,
+              senderName: result.owner_name || undefined,
+              companyName: result.company_name || undefined,
+              recipientRole: nextRec.recipient_role || 'SIGNER',
               expiresAtText: nextRec.token_expires_at
                 ? new Date(nextRec.token_expires_at).toUTCString()
                 : '7 days',

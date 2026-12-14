@@ -73,9 +73,26 @@ export const RecipientPortalModal: React.FC = () => {
 
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(false);
-  const [signatureCaptureMode, setSignatureCaptureMode] = useState<'draw' | 'typed'>('draw');
+  const [signatureCaptureMode, setSignatureCaptureMode] = useState<'draw' | 'typed' | 'upload'>('draw');
   const [typedSignatureText, setTypedSignatureText] = useState('');
   const [typedSignatureFont, setTypedSignatureFont] = useState<'script' | 'serif' | 'cursive' | 'mono'>('script');
+  const [uploadedPngSig, setUploadedPngSig] = useState<{
+    storage_key: string;
+    preview_data_url: string;
+    width: number;
+    height: number;
+    has_alpha: boolean;
+    byte_size: number;
+  } | null>(null);
+  const [uploadingPng, setUploadingPng] = useState(false);
+  const [sigPlacement, setSigPlacement] = useState<{
+    page: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }>({ page: 1, x: 64, y: 78, width: 24, height: 8 });
+  const sigUploadInputRef = useRef<HTMLInputElement | null>(null);
   const [consentChecked, setConsentChecked] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [zoomLevel, setZoomLevel] = useState(100);
@@ -430,6 +447,11 @@ export const RecipientPortalModal: React.FC = () => {
         addToast('Thumb Impression Required', 'Please capture or upload your thumb impression before submitting.', 'warning');
         return;
       }
+    } else if (signatureCaptureMode === 'upload') {
+      if (!uploadedPngSig?.storage_key || !uploadedPngSig?.preview_data_url) {
+        addToast('PNG Signature Required', 'Please upload a valid PNG signature image before submitting', 'warning');
+        return;
+      }
     } else if (signatureCaptureMode === 'typed') {
       if (!typedSignatureText.trim()) {
         addToast('Signature Required', 'Please type your signature before submitting', 'warning');
@@ -447,19 +469,23 @@ export const RecipientPortalModal: React.FC = () => {
     const sigData =
       selectedSigningMethod === 'digital_thumb_impression' && thumbImpression
         ? thumbImpression.data_url
-        : selectedSigningMethod === 'device_biometric' && !hasDrawn && !typedSignatureText.trim()
+        : selectedSigningMethod === 'device_biometric' && !hasDrawn && !typedSignatureText.trim() && !uploadedPngSig
           ? renderTypedSignatureDataUrl(activeRecipient?.name || 'Biometrically Verified', 'serif')
-          : signatureCaptureMode === 'typed'
-            ? renderTypedSignatureDataUrl(typedSignatureText, typedSignatureFont)
-            : canvasRef.current
-              ? canvasRef.current.toDataURL('image/png')
-              : '';
+          : signatureCaptureMode === 'upload' && uploadedPngSig
+            ? uploadedPngSig.preview_data_url
+            : signatureCaptureMode === 'typed'
+              ? renderTypedSignatureDataUrl(typedSignatureText, typedSignatureFont)
+              : canvasRef.current
+                ? canvasRef.current.toDataURL('image/png')
+                : '';
     const consentText =
       selectedSigningMethod === 'digital_thumb_impression'
         ? `I have read the full agreement and consent to include my captured ${thumbImpression?.thumb_type || 'right'} digital thumb impression in this agreement.`
-        : signatureCaptureMode === 'typed'
-          ? `I have read the full agreement and consent to sign it electronically using my typed signature (${TYPED_FONT_STYLES[typedSignatureFont].label}).`
-          : 'I have read the full agreement and consent to sign it electronically.';
+        : signatureCaptureMode === 'upload'
+          ? 'I have read the full agreement and consent to sign it electronically using my uploaded PNG signature image.'
+          : signatureCaptureMode === 'typed'
+            ? `I have read the full agreement and consent to sign it electronically using my typed signature (${TYPED_FONT_STYLES[typedSignatureFont].label}).`
+            : 'I have read the full agreement and consent to sign it electronically.';
 
     setSubmitting(true);
     try {
@@ -469,12 +495,18 @@ export const RecipientPortalModal: React.FC = () => {
         consent_text: consentText,
         signing_method:
           selectedSigningMethod === 'digital_thumb_impression' ||
-          selectedSigningMethod === 'device_biometric' ||
-          selectedSigningMethod === 'otp_verified'
+          selectedSigningMethod === 'device_biometric'
             ? selectedSigningMethod
-            : signatureCaptureMode === 'typed'
-              ? ('typed_signature' as any)
-              : 'basic_drawn',
+            : signatureCaptureMode === 'upload'
+              ? 'uploaded_png'
+              : selectedSigningMethod === 'otp_verified'
+                ? 'otp_verified'
+                : signatureCaptureMode === 'typed'
+                  ? 'typed_signature'
+                  : 'basic_drawn',
+        uploaded_signature_key:
+          signatureCaptureMode === 'upload' && uploadedPngSig ? uploadedPngSig.storage_key : undefined,
+        signature_placement: signatureCaptureMode === 'upload' ? sigPlacement : undefined,
         thumb_impression:
           selectedSigningMethod === 'digital_thumb_impression' && thumbImpression
             ? thumbImpression
@@ -1082,6 +1114,17 @@ export const RecipientPortalModal: React.FC = () => {
                       >
                         Type Signature
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => setSignatureCaptureMode('upload')}
+                        className={`px-2.5 py-1 rounded-md font-medium ${
+                          signatureCaptureMode === 'upload'
+                            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                            : 'text-slate-500'
+                        }`}
+                      >
+                        Upload Signature
+                      </button>
                     </div>
                     {signatureCaptureMode === 'draw' && (
                       <button
@@ -1095,7 +1138,141 @@ export const RecipientPortalModal: React.FC = () => {
                     )}
                   </div>
 
-                  {signatureCaptureMode === 'typed' ? (
+                  {signatureCaptureMode === 'upload' ? (
+                    <div className="space-y-2.5">
+                      <input
+                        ref={sigUploadInputRef}
+                        type="file"
+                        accept="image/png"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file || !signingToken) return;
+                          if (file.type !== 'image/png' && !file.name.toLowerCase().endsWith('.png')) {
+                            addToast('Unsupported Format', 'Please upload a valid PNG (.png) image with transparent or clean background.', 'error');
+                            return;
+                          }
+                          setUploadingPng(true);
+                          try {
+                            const uploaded = await api.uploadPortalSignaturePng(signingToken, file);
+                            setUploadedPngSig(uploaded);
+                            addToast('Signature Uploaded', `PNG verified (${uploaded.width}×${uploaded.height}${uploaded.has_alpha ? ', transparent' : ''}).`, 'success');
+                          } catch (err: any) {
+                            addToast('Upload Failed', err?.message || 'Failed to upload PNG signature.', 'error');
+                          } finally {
+                            setUploadingPng(false);
+                          }
+                        }}
+                      />
+                      {!uploadedPngSig ? (
+                        <button
+                          type="button"
+                          disabled={uploadingPng}
+                          onClick={() => sigUploadInputRef.current?.click()}
+                          className="w-full py-5 px-4 border border-dashed border-brand-500 rounded-lg bg-white dark:bg-slate-900 hover:bg-brand-50/40 dark:hover:bg-brand-950/20 text-center transition-colors"
+                        >
+                          <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            {uploadingPng ? 'Validating & storing PNG securely...' : 'Click to Upload Handwritten Signature (PNG)'}
+                          </div>
+                          <div className="text-[10px] text-slate-400 mt-1">
+                            Transparent PNG supported · Max 2 MB · Validated &amp; stored privately
+                          </div>
+                        </button>
+                      ) : (
+                        <div className="space-y-2">
+                          <div
+                            className="relative h-24 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center p-2 overflow-hidden"
+                            style={{
+                              backgroundImage:
+                                'linear-gradient(45deg, #f1f5f9 25%, transparent 25%), linear-gradient(-45deg, #f1f5f9 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f1f5f9 75%), linear-gradient(-45deg, transparent 75%, #f1f5f9 75%)',
+                              backgroundSize: '12px 12px',
+                              backgroundPosition: '0 0, 0 6px, 6px -6px, -6px 0',
+                            }}
+                          >
+                            <img
+                              src={uploadedPngSig.preview_data_url}
+                              alt="Uploaded PNG signature preview"
+                              className="max-h-full max-w-full object-contain"
+                            />
+                          </div>
+                          <div className="flex items-center justify-between text-[10px] text-slate-500">
+                            <span>
+                              {uploadedPngSig.width}×{uploadedPngSig.height}px · {uploadedPngSig.has_alpha ? 'Transparent PNG' : 'PNG'}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => sigUploadInputRef.current?.click()}
+                                className="text-brand-600 dark:text-brand-400 font-semibold hover:underline"
+                              >
+                                Replace
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (signingToken && uploadedPngSig.storage_key) {
+                                    await api.removePortalSignaturePng(signingToken, uploadedPngSig.storage_key).catch(() => {});
+                                  }
+                                  setUploadedPngSig(null);
+                                }}
+                                className="text-rose-600 dark:text-rose-400 font-semibold hover:underline"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                          <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                            <div className="text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                              Signature Field Position &amp; Size
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 text-[10px]">
+                              <label className="flex flex-col gap-0.5 text-slate-500">
+                                <span>X Position ({sigPlacement.x}%)</span>
+                                <input
+                                  type="range"
+                                  min={5}
+                                  max={85}
+                                  value={sigPlacement.x}
+                                  onChange={(e) => setSigPlacement((p) => ({ ...p, x: Number(e.target.value) }))}
+                                />
+                              </label>
+                              <label className="flex flex-col gap-0.5 text-slate-500">
+                                <span>Y Position ({sigPlacement.y}%)</span>
+                                <input
+                                  type="range"
+                                  min={10}
+                                  max={90}
+                                  value={sigPlacement.y}
+                                  onChange={(e) => setSigPlacement((p) => ({ ...p, y: Number(e.target.value) }))}
+                                />
+                              </label>
+                              <label className="flex flex-col gap-0.5 text-slate-500">
+                                <span>Width ({sigPlacement.width}%)</span>
+                                <input
+                                  type="range"
+                                  min={10}
+                                  max={50}
+                                  value={sigPlacement.width}
+                                  onChange={(e) => setSigPlacement((p) => ({ ...p, width: Number(e.target.value) }))}
+                                />
+                              </label>
+                              <label className="flex flex-col gap-0.5 text-slate-500">
+                                <span>Height ({sigPlacement.height}%)</span>
+                                <input
+                                  type="range"
+                                  min={4}
+                                  max={24}
+                                  value={sigPlacement.height}
+                                  onChange={(e) => setSigPlacement((p) => ({ ...p, height: Number(e.target.value) }))}
+                                />
+                              </label>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : signatureCaptureMode === 'typed' ? (
                     <div className="space-y-2">
                       <input
                         type="text"
@@ -1192,9 +1369,11 @@ export const RecipientPortalModal: React.FC = () => {
                         ? Boolean(thumbImpression)
                         : selectedSigningMethod === 'device_biometric'
                           ? Boolean(biometricToken)
-                          : signatureCaptureMode === 'typed'
-                            ? Boolean(typedSignatureText.trim())
-                            : hasDrawn,
+                          : signatureCaptureMode === 'upload'
+                            ? Boolean(uploadedPngSig)
+                            : signatureCaptureMode === 'typed'
+                              ? Boolean(typedSignatureText.trim())
+                              : hasDrawn,
                     ) + Number(consentChecked)}{' '}
                     of 2 completed
                   </span>
@@ -1205,9 +1384,11 @@ export const RecipientPortalModal: React.FC = () => {
                           ? Boolean(thumbImpression)
                           : selectedSigningMethod === 'device_biometric'
                             ? Boolean(biometricToken)
-                            : signatureCaptureMode === 'typed'
-                              ? Boolean(typedSignatureText.trim())
-                              : hasDrawn)
+                            : signatureCaptureMode === 'upload'
+                              ? Boolean(uploadedPngSig)
+                              : signatureCaptureMode === 'typed'
+                                ? Boolean(typedSignatureText.trim())
+                                : hasDrawn)
                           ? 'text-emerald-600 dark:text-emerald-400'
                           : 'text-amber-600 dark:text-amber-400'
                       }
@@ -1220,7 +1401,11 @@ export const RecipientPortalModal: React.FC = () => {
                           ? Boolean(biometricToken)
                             ? '✓ Device Biometric'
                             : '• Device Biometric'
-                          : (signatureCaptureMode === 'typed' ? Boolean(typedSignatureText.trim()) : hasDrawn)
+                          : (signatureCaptureMode === 'upload'
+                              ? Boolean(uploadedPngSig)
+                              : signatureCaptureMode === 'typed'
+                                ? Boolean(typedSignatureText.trim())
+                                : hasDrawn)
                             ? '✓ Signature'
                             : '• Signature'}
                     </span>

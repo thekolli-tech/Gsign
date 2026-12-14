@@ -1,6 +1,7 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, Optional } from '@nestjs/common';
 import OpenAI from 'openai';
 import { DatabaseService } from '../database/database.service';
+import { EntitlementService } from '../subscriptions/entitlement.service';
 
 export interface ScanDocumentDto {
   fileName: string;
@@ -19,7 +20,10 @@ export interface ExtractedAgreementField {
 
 @Injectable()
 export class ScanAgreementService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() private readonly entitlementService?: EntitlementService,
+  ) {}
 
   private runWithTenant<T = any>(
     tenantId: string,
@@ -32,6 +36,25 @@ export class ScanAgreementService {
   }
 
   async processScannedDocument(tenantId: string, user: any, dto: ScanDocumentDto) {
+    if (this.entitlementService && tenantId) {
+      const ent = await this.entitlementService.getTenantEntitlements(tenantId, user);
+      if (ent && !ent.exempt_from_quotas && !ent.can_access_paid_services) {
+        throw new BadRequestException(
+          'Your workspace subscription is inactive. Please renew or upgrade to use Scan-to-Agreement.',
+        );
+      }
+      if (
+        ent &&
+        !ent.exempt_from_quotas &&
+        typeof ent.remaining_agreements === 'number' &&
+        ent.remaining_agreements <= 0 &&
+        Number(ent.credits_remaining || 0) <= 0
+      ) {
+        throw new BadRequestException(
+          'Monthly quota and document credits exhausted for your current plan. Upgrade or purchase additional credits to continue.',
+        );
+      }
+    }
     if (!dto.fileName?.trim()) {
       throw new BadRequestException('File name is required.');
     }

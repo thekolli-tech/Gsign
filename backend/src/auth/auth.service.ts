@@ -6,6 +6,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   NotFoundException,
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
@@ -73,32 +75,38 @@ export class AuthService {
     normalizedEmail: string,
     attemptedPassword?: string,
   ): Promise<boolean> {
-    const defaultTeamEmail = (
-      process.env.GSIGN_TEAM_ADMIN_EMAIL || 'genemaxit@gmail.com'
-    ).trim().toLowerCase();
-    const defaultTeamPassword =
-      process.env.GSIGN_TEAM_ADMIN_PASSWORD ||
-      process.env.GSIGN_COMPANY_ADMIN_PASSWORD ||
-      'Gmax@2026';
+    const teamEmail = process.env.GSIGN_TEAM_ADMIN_EMAIL?.trim().toLowerCase();
+    const teamPassword =
+      process.env.GSIGN_TEAM_ADMIN_PASSWORD?.trim() ||
+      process.env.GSIGN_COMPANY_ADMIN_PASSWORD?.trim();
+    const companyEmail = process.env.GSIGN_COMPANY_ADMIN_EMAIL?.trim().toLowerCase();
+    const companyPassword =
+      process.env.GSIGN_COMPANY_ADMIN_PASSWORD?.trim() || teamPassword;
 
-    const candidates = [
-      {
-        email: defaultTeamEmail,
-        password: defaultTeamPassword,
+    const candidates: Array<{
+      email: string;
+      password: string;
+      fullName: string;
+      phone: string;
+    }> = [];
+    if (teamEmail && teamPassword) {
+      candidates.push({
+        email: teamEmail,
+        password: teamPassword,
         fullName: 'Genemax IT Solution Team',
         phone: '+91 99000 00001',
-      },
-      {
-        email: process.env.GSIGN_COMPANY_ADMIN_EMAIL?.trim().toLowerCase(),
-        password: process.env.GSIGN_COMPANY_ADMIN_PASSWORD || defaultTeamPassword,
+      });
+    }
+    if (companyEmail && companyPassword) {
+      candidates.push({
+        email: companyEmail,
+        password: companyPassword,
         fullName: 'Genemax IT Solution Workspace Admin',
         phone: '+91 99000 00002',
-      },
-    ];
+      });
+    }
 
-    const match = candidates.find(
-      (c) => c.email && c.email === normalizedEmail,
-    );
+    const match = candidates.find((c) => c.email === normalizedEmail);
     if (!match) {
       return false;
     }
@@ -880,6 +888,28 @@ export class AuthService {
    */
   async requestPasswordResetOtp(emailInput: string) {
     const email = emailInput.trim().toLowerCase();
+
+    // Enforce 60s cooldown and 15-minute request cap per email
+    const cooldownKey = `pwd_reset_cooldown:${email}`;
+    const inCooldown = await this.redis.get(cooldownKey).catch(() => null);
+    if (inCooldown) {
+      throw new HttpException(
+        'Please wait 60 seconds before requesting another password reset code.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    const rateKey = `rate:pwd_reset:${email}`;
+    const count = await this.redis.incr(rateKey).catch(() => 1);
+    if (count === 1) {
+      await this.redis.expire(rateKey, 900).catch(() => {});
+    }
+    if (count > 5) {
+      throw new HttpException(
+        'Too many password reset requests. Please try again in 15 minutes.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    await this.redis.setex(cooldownKey, 60, '1').catch(() => {});
 
     // Check active user by email (or company_registrations admin_user_id)
     const userRes = await this.db.query(

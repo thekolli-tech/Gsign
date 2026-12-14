@@ -22,6 +22,7 @@ const PublicSharedAgreementView = React.lazy(() => import('./components/views/Pu
 const PublicDraftReviewView = React.lazy(() => import('./components/views/PublicDraftReviewView').then(m => ({ default: m.PublicDraftReviewView })));
 const TemplateBuilderView = React.lazy(() => import('./components/views/TemplateBuilderView').then(m => ({ default: m.TemplateBuilderView })));
 const DocumentsReceiptsView = React.lazy(() => import('./components/views/DocumentsReceiptsView').then(m => ({ default: m.DocumentsReceiptsView })));
+const InvoicesView = React.lazy(() => import('./components/views/InvoicesView').then(m => ({ default: m.InvoicesView })));
 const ReportsAnalyticsView = React.lazy(() => import('./components/views/ReportsAnalyticsView').then(m => ({ default: m.ReportsAnalyticsView })));
 const TeamRolesView = React.lazy(() => import('./components/views/TeamRolesView').then(m => ({ default: m.TeamRolesView })));
 const BrandingDomainView = React.lazy(() => import('./components/views/BrandingDomainView').then(m => ({ default: m.BrandingDomainView })));
@@ -103,6 +104,8 @@ const AppContent: React.FC = () => {
         return <TemplateBuilderView />;
       case 'documents_receipts':
         return <DocumentsReceiptsView />;
+      case 'invoices':
+        return <InvoicesView />;
       case 'reports':
         return <ReportsAnalyticsView />;
       case 'superadmin_analytics':

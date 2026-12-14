@@ -6,6 +6,7 @@ import {
   IsIn,
   IsInt,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
   IsString,
   Length,
@@ -184,6 +185,38 @@ export class VerifyBiometricAssertionDto {
   signature!: string;
 }
 
+export class SignaturePlacementDto {
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  page?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(95)
+  x?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(95)
+  y?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(5)
+  @Max(90)
+  width?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(3)
+  @Max(60)
+  height?: number;
+}
+
 export class SubmitSignatureDto {
   @IsString()
   @IsNotEmpty()
@@ -199,8 +232,18 @@ export class SubmitSignatureDto {
   consent_text!: string;
 
   @IsOptional()
-  @IsIn(['basic_drawn', 'typed_signature', 'otp_verified', 'digital_thumb_impression', 'device_biometric'])
-  signing_method?: 'basic_drawn' | 'typed_signature' | 'otp_verified' | 'digital_thumb_impression' | 'device_biometric';
+  @IsIn(['basic_drawn', 'typed_signature', 'uploaded_png', 'otp_verified', 'digital_thumb_impression', 'device_biometric'])
+  signing_method?: 'basic_drawn' | 'typed_signature' | 'uploaded_png' | 'otp_verified' | 'digital_thumb_impression' | 'device_biometric';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  uploaded_signature_key?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SignaturePlacementDto)
+  signature_placement?: SignaturePlacementDto;
 
   @IsOptional()
   @ValidateNested()

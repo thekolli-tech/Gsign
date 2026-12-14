@@ -419,7 +419,7 @@ export const DynamicAgreementBuilderView: React.FC = () => {
     try {
       setFinalizing(true);
       const payloadData = enrichFormDataForGeneration(activeSchema, formData, true);
-      await api.finalizeAgreementBuilderDraft({
+      const finalized: any = await api.finalizeAgreementBuilderDraft({
         draftId,
         typeSlug: activeSchema.slug,
         formData: payloadData,
@@ -429,11 +429,23 @@ export const DynamicAgreementBuilderView: React.FC = () => {
       });
       await refreshEntitlements?.();
       await refreshAgreements?.();
-      addToast(
-        initialStatus === 'Draft' ? 'Agreement Draft Created' : 'Agreement Sent for Signing',
-        `${formData.document_title || activeSchema.name} has been created and dispatched.`,
-        'success',
+      const failedDeliveries = (finalized?.email_delivery || []).filter(
+        (d: any) => d.status === 'failed' || (d.status === 'disabled' && !d.delivered),
       );
+      if (finalized?.signing_dispatch_warning || failedDeliveries.length > 0) {
+        addToast(
+          'Email Delivery Warning',
+          finalized?.signing_dispatch_warning ||
+            `Agreement created, but signing email could not be delivered to ${failedDeliveries.map((d: any) => d.recipient_email).join(', ')}.`,
+          'warning',
+        );
+      } else {
+        addToast(
+          initialStatus === 'Draft' ? 'Agreement Draft Created' : 'Agreement Sent for Signing',
+          `${formData.document_title || activeSchema.name} has been created and dispatched.`,
+          'success',
+        );
+      }
       setActiveView('agreements');
     } catch (err: any) {
       addToast('Creation Failed', err?.message || 'Failed to create agreement.', 'error');

@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { api } from '../../services/api';
 import { AgreementStatus } from '../../types';
 import { canSignAgreementStatus } from '../../utils/agreementUi';
 import {
@@ -32,6 +33,7 @@ export const DashboardView: React.FC = () => {
     setActiveView,
     setRecipientModalOpen,
     setSigningAgreement,
+    setSigningToken,
     setNewAgreementModalOpen,
   } = useApp();
 
@@ -375,11 +377,25 @@ export const DashboardView: React.FC = () => {
                     {canSignAgreementStatus(ag.status) && (
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={async () => {
                           setSigningAgreement(ag);
+                          try {
+                            const reqs = await api.getSigningRequestsForAgreement((ag as any).uuid || ag.id);
+                            const activeReq = Array.isArray(reqs) ? reqs.find((r: any) => r.status === 'ACTIVE') : null;
+                            const pendingRec = activeReq?.recipients?.find((r: any) => r.status !== 'SIGNED');
+                            if (activeReq && pendingRec) {
+                              const resent = await api.resendSigningRecipientInvite(activeReq.id, pendingRec.id);
+                              if (resent?.signing_token) {
+                                setSigningToken(resent.signing_token);
+                              }
+                            }
+                          } catch {
+                            // Modal will still allow selecting/issuing if token lookup fails
+                          }
                           setRecipientModalOpen(true);
                         }}
                         title="Open Signing Portal"
+                        aria-label={`Open Signing Portal for ${ag.id}`}
                         className="p-1.5 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400 hover:bg-violet-500/20 cursor-pointer"
                       >
                         <PenTool size={12} />

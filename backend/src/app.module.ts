@@ -25,6 +25,7 @@ import { EmployeesModule } from './employees/employees.module';
 import { VaultModule } from './vault/vault.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { OperationsModule } from './operations/operations.module';
+import { InvoicesModule } from './invoices/invoices.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { OperationsModule } from './operations/operations.module';
     VaultModule,
     OnboardingModule,
     OperationsModule,
+    InvoicesModule,
   ],
 })
 export class AppModule {}

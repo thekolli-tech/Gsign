@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
-import { CurrentTenant } from '../common/decorators/auth.decorators';
+import { CurrentTenant, RequireFeature } from '../common/decorators/auth.decorators';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { PlatformOwnerGuard } from '../common/guards/platform-owner.guard';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
@@ -33,6 +33,7 @@ export class ReportsController {
   }
 
   @UseGuards(SubscriptionGuard)
+  @RequireFeature('reports')
   @Get('dashboard')
   @ApiOperation({ summary: 'Get tenant Reports & Analytics dashboard KPIs, trends, usage, and team activity' })
   async getDashboard(
@@ -55,6 +56,7 @@ export class ReportsController {
   }
 
   @UseGuards(SubscriptionGuard)
+  @RequireFeature('reports')
   @Get('advanced')
   @ApiOperation({ summary: 'Get filtered advanced report table (agreements, recipients, team, usage, payments, audit)' })
   async getAdvanced(
@@ -77,6 +79,7 @@ export class ReportsController {
   }
 
   @UseGuards(SubscriptionGuard)
+  @RequireFeature('reports')
   @Get('export')
   @ApiOperation({ summary: 'Export filtered report as CSV, Excel (.xlsx), or PDF' })
   async exportReport(

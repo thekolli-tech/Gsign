@@ -577,6 +577,20 @@ export class AgreementsService {
         this.logger.warn(
           `Auto signing dispatch failed for ${mapped.id}: ${err?.message || 'Unknown error'}`,
         );
+        return {
+          ...mapped,
+          email_delivery: [
+            {
+              recipient_email: mapped.recipientEmail,
+              outbox_id: null,
+              delivered: false,
+              status: 'failed',
+              retryable: true,
+              error_code: err?.code || 'SIGNING_DISPATCH_ERROR',
+            },
+          ],
+          signing_dispatch_warning: err?.message || 'Signing invitation dispatch failed.',
+        };
       }
     }
 

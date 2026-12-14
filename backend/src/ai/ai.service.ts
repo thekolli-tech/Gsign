@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { AgreementsService } from '../agreements/agreements.service';
+import { EntitlementService } from '../subscriptions/entitlement.service';
 import {
   AiProviderName,
   AiProviderOrchestrator,
@@ -83,6 +84,7 @@ export class AiService implements OnModuleInit {
     private readonly agreementsService: AgreementsService,
     @Optional() customOrchestrator?: AiProviderOrchestrator,
     @Optional() private readonly aiMemoryService?: AiMemoryService,
+    @Optional() private readonly entitlementService?: EntitlementService,
   ) {
     this.orchestrator = customOrchestrator || new AiProviderOrchestrator();
   }
@@ -164,6 +166,26 @@ export class AiService implements OnModuleInit {
 
     const language = normalizeLanguageCode(payload.language);
     const agreementLanguage = normalizeLanguageCode(payload.agreementLanguage);
+
+    if (this.entitlementService && tenantId) {
+      const ent = await this.entitlementService.getTenantEntitlements(tenantId, user);
+      if (ent && !ent.exempt_from_quotas && !ent.can_access_paid_services) {
+        throw new BadRequestException(
+          'Your workspace subscription is inactive. Please renew or upgrade to use the AI Assistant.',
+        );
+      }
+      if (
+        ent &&
+        !ent.exempt_from_quotas &&
+        typeof ent.remaining_agreements === 'number' &&
+        ent.remaining_agreements <= 0 &&
+        Number(ent.credits_remaining || 0) <= 0
+      ) {
+        throw new BadRequestException(
+          'Monthly quota and document credits exhausted for your current plan. Upgrade or purchase additional credits to continue.',
+        );
+      }
+    }
 
     if (!this.orchestrator.hasOpenAiCredentials()) {
       throw new ServiceUnavailableException(

@@ -244,6 +244,49 @@ export class SigningController {
 
   @Public()
   @SkipSubscription()
+  @Post('portal/:token/signature-image')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 2 * 1024 * 1024 },
+    }),
+  )
+  async uploadPortalSignaturePng(
+    @Param('token') token: string,
+    @UploadedFile() file: any,
+    @Req() req: Request,
+  ) {
+    return this.signingService.uploadPortalSignaturePng(token, file, req.ip);
+  }
+
+  @Public()
+  @SkipSubscription()
+  @Get('portal/:token/signature-image')
+  async getPortalSignaturePng(
+    @Param('token') token: string,
+    @Query('key') key: string,
+    @Res() res: Response,
+  ) {
+    const buf = await this.signingService.getPortalSignaturePng(token, key);
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.send(buf);
+  }
+
+  @Public()
+  @SkipSubscription()
+  @Post('portal/:token/signature-image/remove')
+  @HttpCode(HttpStatus.OK)
+  async removePortalSignaturePng(
+    @Param('token') token: string,
+    @Body() body: { key?: string },
+    @Req() req: Request,
+  ) {
+    return this.signingService.removePortalSignaturePng(token, body?.key || '', req.ip);
+  }
+
+  @Public()
+  @SkipSubscription()
   @Post('portal/:token/sign')
   @HttpCode(HttpStatus.OK)
   async submitSignature(
